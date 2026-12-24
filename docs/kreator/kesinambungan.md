@@ -2,7 +2,9 @@
 
 [Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
 
-**Posisi cerita selepas 4.8.** [Levan Orr](../karakter/levan-orr.md) dan temannya baru memiliki satu dayung dalam serial. Di permainan, identitas penyelidik di Alur Penenun tetap terbuka. Selanjutnya ikuti kontrak peminjaman perahu dari [rumah dayung](../ardela/lintas-rami.md) dan arus barang dari Dusun Tanggul ke Laren. Masih ada pekerjaan di depan mata. Tesa ingin mencoba sol buatannya. Jori ingin magang di Palu Tiga. Mira memerlukan orang yang mau mencoba membawa tandu kosong lewat jalur hujan. Di Bukit Piagam, satu kursi kosong di ruang tunggu biasa ditempati keluarga pekerja saluran yang meminta salinan laporan.
+**Posisi cerita selepas 4.9.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
+
+Hal yang tetap berjalan di luar pelabuhan mencakup sol sepatu Tesa, pengujian jalur tandu setelah hujan, serta keluarga pekerja yang masih menunggu salinan laporan dari Bukit Piagam.
 
 ## Empat jenis keterangan
 
@@ -53,3 +55,9 @@ Irena berasal dari keluarga biasa, punya rahasia mengenai pekerja saluran, dan m
 ## Batas pengetahuan di Dermaga Timur
 
 Mira menyaksikan kesalahan daftar lama dari meja pulang. Perbaikan berupa pertanyaan tambahan terjadi setelah Tesa selamat. Persekutuan Lintas Rami dapat menyediakan saksi dan pendamping. Balai menangani catatan publik. Syahbandar menentukan kapan alur kapal boleh dipakai. Nama yang tercantum dalam versi [serial](../cerita/kuahnya-dipisah.md) hanya berlaku untuk versi tersebut.
+
+## Batas cerita di galangan
+
+Jori mengenali tanda pasak dari pesanan yang pernah disortirnya. Penguji galangan yang memastikan fungsi pasak dan keadaan dudukan. Mira menyimpan posisi Rimba Hanyut bersama waktunya, kemudian memperbarui kertas minyak yang diletakkan di atas peta dasar. Arah rumpun dapat berubah tanpa menghapus riwayat pengamat.
+
+Kantong akar bakau layar hanya menopang rumpun dalam waktu singkat. Sifat ini tidak membuktikan adanya hubungan dengan Ilyon atau Nivara. Perahu dan rakit di Teluk Laren tetap tunduk pada batas musim.

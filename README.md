@@ -2,7 +2,13 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Bab terbaru • 4.8
+## Bab terbaru • 4.9
+
+Di Teluk Laren, satu rumpun pohon sedang melintasi jalur perahu. *Pipit* terpaksa berbalik. Saat sandar, para awak menerima tagihan perbaikan. Baca [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) atau mulai dari [magang Jori di Palu Tiga](docs/ardela/serikat-profesi.md).
+
+[Guild di Laren](docs/ardela/guild-laren.md) memperlihatkan tiga cara warga mengelola usaha bersama. [Rancangan guild pemain](docs/desain/guild-pemain.md) merinci kepemilikan, upah dan pembagian risiko tanpa mewajibkan pemain solo mendaftar.
+
+## 4.8 • Penjelajahan
 
 [Balai Ekspedisi Laren](docs/ardela/balai-ekspedisi.md) mencatat siapa yang berangkat, siapa yang kembali dan siapa yang masih perlu dicari. Di seberang halamannya, [Persekutuan Lintas Rami](docs/ardela/lintas-rami.md) menyediakan rekan, latihan dan peralatan. Pendatang bebas memakai layanan kota tanpa bergabung.
 
@@ -45,6 +51,7 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 | 4.6 · Penemuan dan dampak | [Lebar Sebuah Jalan](docs/cerita/lebar-sebuah-jalan.md) · [Pencatatan jasa](docs/desain/jasa-penemuan.md) |
 | 4.7 · Serial | [Levan Orr](docs/karakter/levan-orr.md) · [Episode pembuka](docs/cerita/kuahnya-dipisah.md) |
 | 4.8 · Penjelajahan | [Balai Ekspedisi](docs/ardela/balai-ekspedisi.md) · [Lintas Rami](docs/ardela/lintas-rami.md) · [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md) |
+| 4.9 · Guild dan profesi | [Guild Laren](docs/ardela/guild-laren.md) · [Serikat dan magang](docs/ardela/serikat-profesi.md) · [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) · [Aturan permainan](docs/desain/guild-pemain.md) |
 
 ## Daftar bacaan
 

@@ -61,6 +61,10 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 4. Catat ekspedisi pertama yang mencapai Soreth. Pelayaran umum memerlukan jalur yang terbukti aman, bukan hanya satu pendaratan.
 5. Bangun perdagangan yang membuat pelabuhan asal, galangan dan petani di Ardela tetap dibutuhkan.
 
+## Guild, serikat dan pilihan bermain sendiri
+
+Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas banyak pekerjaan dapat [mendirikan guild](guild-pemain.md). Pengrajin dapat belajar di [serikat](../ardela/serikat-profesi.md) atau menguji barang tanpa menjadi anggota. Keahlian bertahan ketika seseorang keluar. [Kasus Pipit](../cerita/pasak-yang-harus-patah.md) menguji konsekuensi ketika pelayaran dihentikan demi keselamatan.
+
 ## Keputusan desain yang belum dibuat
 
 Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, kematian dan respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.

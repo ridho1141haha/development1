@@ -102,3 +102,5 @@ Levan tiba di penginapan membawa dayung di bahu. Di ambang pintu ia berpapasan d
 Aldren memandang dayung itu beberapa saat.
 
 “Kalau begitu, pakai pintu samping. Kemarin aku baru ganti kaca.”
+
+[Berikutnya, dua pemilik satu dayung berangkat menumpang Pipit](pasak-yang-harus-patah.md)

@@ -18,8 +18,10 @@ Ia mudah menerima pekerjaan tambahan karena terlalu yakin semua bisa selesai dal
 
 Mira terbiasa menanyakan bagaimana seseorang pulang. Levan cenderung memikirkan seberapa cepat ia bisa sampai. Dalam perjalanan berikutnya, sesekali Levan yang perlu mengingatkan Mira bahwa menunggu laporan lengkap terlalu lama dapat membahayakan orang yang sedang menggunakan peta hari ini.
 
-## Dua penampilan pertama
+## Tiga kisah pertama
 
 Di [Kuahnya Dipisah](../cerita/kuahnya-dipisah.md), pekerjaannya di rumah membuatnya keluar dari permainan. Ia kembali terlambat untuk menjadi penemu jalan, tetapi masih bisa membantu Tesa. Di [Dua Lampu di Air](../cerita/dua-lampu-di-air.md), ia mengira bisa menghemat ongkos dengan mengamati dari darat. Ia pulang membawa satu dayung dan sebuah pertanyaan baru tentang siapa yang sebenarnya memakai laporannya.
+
+Di [Pasak yang Harus Patah](../cerita/pasak-yang-harus-patah.md), Levan hampir menggunakan uang tabungan untuk mengganti bagian kapal yang sudah retak sebelum mereka berangkat. Ia menyimpan dayung pertama di penginapan dengan kait buatan Jori. Perahu mereka sendiri masih harus ditabung.
 
 **Batas lintas media.** Dalam serial ia memiliki akun, teman, jadwal dan pilihan pribadi. Dalam MMORPG publik tidak ada NPC Levan yang diwajibkan memimpin pencarian, membeli perahu, mendampingi Mira atau mengisi halaman pertama atlas. Semua kesempatan itu tetap terbuka bagi pemain.

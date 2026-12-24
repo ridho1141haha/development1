@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • Fase 4.8 terdokumentasi.** Laren memiliki sejarah, pemerintahan, keluarga berpengaruh, usaha warga, rute awal dan satu alur lokal. Fase 5 mulai memiliki rancangan pencatatan penemuan. Pembuka serial sudah memiliki alur. Belum ada build yang membuktikan rancangan ini berfungsi.
+**Posisi saat ini • Bagian 4.9 terdokumentasi.** Laren memiliki sejarah, pemerintahan, keluarga berpengaruh, usaha warga, rute awal, organisasi penjelajah, guild dan serikat. Fase 5 memiliki rancangan pengakuan penemuan serta kontrak bersama. Serial memiliki tiga kisah awal. Belum ada build yang membuktikan rancangan ini berfungsi.
 
 ## Sepuluh fase kerja
 
@@ -84,9 +84,17 @@ Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya nas
 | [Dua Lampu di Air](cerita/dua-lampu-di-air.md) | Tiga temuan dapat masuk dalam urutan berbeda. Alur tidak dibuka hanya karena lampunya diperbaiki. |
 | [Levan Orr](karakter/levan-orr.md) | Peran Levan dalam serial tidak mengunci pencapaian pemain. |
 
-## Berikutnya • 4.9, guild dan serikat profesi
+## 4.9 • Guild dan serikat profesi
 
-Mulai dengan peminjaman kapal, pembagian risiko saat perjalanan harus berbalik dan tanggung jawab pemilik modal. Hubungkan dengan magang Jori di Palu Tiga dan pesanan pertama dari pelabuhan. Sesudahnya bahas ekonomi, kepercayaan, kalender, organisasi kriminal, desa, ekosistem dan dungeon awal.
+| Sudah ditulis | Uji berikutnya |
+|---|---|
+| [Tiga guild Laren](ardela/guild-laren.md) dan [serikat profesi](ardela/serikat-profesi.md) | Jori dapat magang sambil tetap bisa ditemui. Pekerja lepas bisa meminta uji setara. |
+| [Aturan pemain dan contoh biaya](desain/guild-pemain.md) | Uji kepemilikan bersama, titipan saat anggota keluar, pengganti pengurus dan sengketa giliran. |
+| [Pasak yang Harus Patah](cerita/pasak-yang-harus-patah.md) | Temukan retak sebelum berangkat, hindari akar atau buktikan penyebab kerusakan setelah pulang. |
+
+## Berikutnya • 4.10, mata uang dan biaya hidup
+
+Mulai dari satu hari kerja di Laren. Bandingkan upah awak dengan makan malam, sewa ranjang, penggantian alat dan tabungan perahu. Uji pengaruh pasokan gandum, biaya gudang dan cuaca pada harga roti. Sesudahnya bahas kepercayaan, kalender, organisasi kriminal, desa, ekosistem dan dungeon awal.
 
 ## Uji terpenting sebelum memperluas area
 

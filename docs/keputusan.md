@@ -25,6 +25,14 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - Mira bertugas di Peta dan Pengukuran sekaligus mendapat giliran di meja pulang. Jika Mira ikut menjelajah, petugas lain memeriksa bukti kontribusi Mira.
 - Di serial, [Dua Lampu di Air](cerita/dua-lampu-di-air.md) memberi Levan dan temannya dayung pertama. Hasil penyelidikan, pelaku dan perubahan jalur pada versi permainan mengikuti tindakan di dunia itu.
 
+### 4.9 • Guild dan serikat profesi
+
+[Guild](ardela/guild-laren.md) dapat memiliki barang dan menerima pekerjaan bersama. [Serikat profesi](ardela/serikat-profesi.md) menangani pelatihan, mutu dan pengujian keterampilan. Kedua bentuk perkumpulan ini terpisah dari Balai dan Lintas Rami.
+
+- **Keputusan penulis.** Lunas Hijau, Roda Pagi dan Tanduk Retak aktif di Laren. Pemain lepas tetap bisa membuat barang, memperoleh pengakuan dan ikut ekspedisi.
+- **Versi serial.** Jori diterima magang. Perahu sewaan Levan kembali sebelum pengukuran selesai dalam [Pasak yang Harus Patah](cerita/pasak-yang-harus-patah.md). Pemain dapat menghindari kerusakan atau menemukan cacat perahu lebih awal.
+- **Rancangan uji.** [Pendirian guild, pemungutan suara, jaminan dan nilai kontrak](desain/guild-pemain.md) belum diuji di dalam permainan. Hak atas laba tidak memindahkan nama penemu.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

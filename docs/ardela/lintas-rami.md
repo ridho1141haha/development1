@@ -87,6 +87,6 @@ Pemain yang tidak mau bergabung tetap bisa membeli tali di pasar, menjalankan pe
 
 Bila seorang pemain keluar dari permainan, pencarian darurat tidak otomatis dimulai. Rombongan dapat melanjutkan perjalanan sesuai pembagian tugas atau menyerahkan tanggung jawab kepada pengganti. Sistem orang hilang dalam kisah Tesa berlaku bagi peristiwa dalam dunia. Putus sambungan pemain memerlukan penanganan teknis sendiri.
 
-**Persoalan yang tersisa untuk 4.9.** Begitu sebuah guild menyediakan kapal, siapa menanggung kerusakan jika pemimpin rombongan memutuskan putar balik sebelum mencapai tujuan? Perjanjian peminjaman pertama akan mempertemukan pengurus rumah dayung, bengkel Palu Tiga dan pemilik kapal.
+**Pekerjaan berikut dari rumah dayung.** [Roda Pagi menyewa perahu Lunas Hijau](guild-laren.md) untuk mengukur alur pengiriman tepung. Ketika perahu pulang lebih cepat, [seorang pemagang dari Palu Tiga](serikat-profesi.md) membantu menerangkan mengapa sebuah pasak yang patah justru menyelamatkan perahu. [Lihat pembagian biaya](../desain/guild-pemain.md).
 
 [Baca kisah Dua Lampu di Air](../cerita/dua-lampu-di-air.md)

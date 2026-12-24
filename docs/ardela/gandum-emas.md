@@ -46,7 +46,7 @@ Mereka akhirnya sepakat menyediakan satu bangku makan bagi siapa pun yang bersed
 
 Ia ingin menjadi pembuat roda. Ia sedang menabung untuk membeli seperangkat alat bekas di Palu Tiga. Ketika gerobak masuk, ia biasa berjongkok di belakangnya, mengamati bekas tiap lingkar besi di tanah basah. Ia bisa mengenali satu gerobak dari bekas paku yang menonjol. Ia sering salah menebak siapa yang sedang mengendarainya.
 
-Jori bersedia mengantar pendatang ke bengkel. Syaratnya sederhana. Biarkan dia melihat cara tukang memperbaiki roda. Jika suatu hari ia diterima magang, penghuni penginapan harus melatih penggantinya. Pemain yang datang belakangan akan menemukan dia lebih sering di Palu Tiga.
+Jori bersedia mengantar pendatang ke bengkel. Syaratnya sederhana. Biarkan dia melihat cara tukang memperbaiki roda. Dalam serial, ia [mulai magang dua pagi tiap pekan](serikat-profesi.md). Dalam permainan, jadwal di kandang perlu diatur lebih dulu. Pemain yang datang sesudahnya bisa menemukannya di Palu Tiga saat giliran bengkel.
 
 ## Mengapa orang asing diterima?
 
