@@ -1,6 +1,6 @@
 # MMORPG • Penemuan yang mengubah dunia
 
-[Indeks](../../README.md) · [Laren](../ardela/laren.md) · [Serial animasi](anime.md) · [Roadmap](../roadmap.md)
+[Indeks tematik](../../README.md) · [Laren](../ardela/laren.md) · [Serial animasi](anime.md) · [Roadmap](../roadmap.md)
 
 ## Janji kepada pemain
 
@@ -17,12 +17,14 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 | Keadaan | Bukti atau pekerjaan | Pengaruh yang dapat dirasakan orang lain |
 |---|---|---|
 | Jalan belum dikenal | Pemandu kesembilan meninggalkan jejak. Buku upah dan laporan rombongan tidak cocok. | Kafilah memakai jalan lama yang jauh. |
-| Jalan ditemukan | Pemandu terselamatkan. Seorang penjelajah mencatat kedua ujung rute dan titik berbahaya. | Setelah laporan diverifikasi, nama penemu tercantum. Catatan risiko tersedia bagi penjelajah berikutnya. |
+| Jalan ditemukan | Dalam contoh ini pemandu sudah diselamatkan. Seorang penjelajah mencatat kedua ujung rute dan titik berbahaya. | Setelah laporan diverifikasi, nama penemu tercantum. Catatan risiko tersedia bagi penjelajah berikutnya. |
 | Layak untuk pejalan kaki | Orang lain menguji jalan pulang dan menandai batas beban. | Pedagang bisa menyewa pengangkut lokal. Gerobak masih memutar. |
 | Layak untuk kafilah | Perajin memperkuat bagian rusak. Pengemudi menguji muatan dan ruang putar. | Jadwal kafilah berubah. Pasokan dapat memengaruhi harga tanpa menjamin harga selalu turun. |
 | Rute terganggu | Banjir, kerusakan atau konflik menghalangi jalan sementara. | Perawatan, pengawalan dan rute alternatif muncul. Penghargaan atas penemuan awal tetap ada. |
 
-### Pertanyaan yang menentukan aturan
+### Pertanyaan untuk pengujian
+
+[Rancangan Punggung Kapur](jasa-penemuan.md) memberi jawaban awal untuk satu dunia permainan. Pengujian berikut menentukan apakah aturan tersebut cukup adil.
 
 - **Siapa penemunya?** Uji pemisahan kredit orang yang menemukan rute, orang yang memetakan, dan kelompok yang membuatnya layak dilalui. Abaikan gagasan bahwa pemilik gudang otomatis menjadi penemu.
 - **Dua laporan bersamaan.** Tentukan bukti minimum, waktu pengesahan di server dan cara menangani temuan kelompok sebelum membagi penghargaan langka.
@@ -30,6 +32,10 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 - **Bisakah guild menutup kemajuan dunia?** Siapkan saksi, kantor pencatat dan jalur alternatif. Satu barang yang sengaja ditahan tidak boleh membuat satu musim mustahil diselesaikan.
 - **Apa yang dialami pemain berikutnya?** Setelah penyelamatan publik berhasil, ia dapat mengawal kafilah, melengkapi peta lama atau merawat jalur. Kisah penyelamatan tercatat di arsip.
 - **Apa yang dapat dibatalkan?** Jalur dapat tertutup lagi. Catatan sejarah tetap menyebut orang yang menemukannya.
+
+## Penjelajah tanpa guild
+
+[Balai Ekspedisi](../ardela/balai-ekspedisi.md) menerima laporan dari pendatang. [Lintas Rami](../ardela/lintas-rami.md) menyediakan rekan, peminjaman dan pendampingan secara sukarela. [Dua Lampu di Air](../cerita/dua-lampu-di-air.md) menguji penemuan dari darat, perahu dan bengkel. Seorang pengamat dapat menyumbang bukti tanpa terikat pada tokoh utama serial. Peringatan bahaya muncul sebelum pemeriksaan imbalan selesai.
 
 ## Politik pemain
 

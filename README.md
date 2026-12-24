@@ -2,28 +2,49 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-Di Laren, delapan orang pulang dari sebuah ekspedisi. Buku keberangkatan mencatat delapan nama. Hanya selembar tanda terima upah yang mengisyaratkan bahwa seseorang masih tertinggal di jalan.
+## Bab terbaru • 4.8
 
-Itulah salah satu usulan pembuka untuk dunia ini. Pemain yang mencari orang kesembilan bisa menemukan jalan yang kelak dipakai kafilah, mengubah harga barang, dan meninggalkan namanya di atlas. Pemain lain kemudian hidup dengan hasil penemuan itu.
+[Balai Ekspedisi Laren](docs/ardela/balai-ekspedisi.md) mencatat siapa yang berangkat, siapa yang kembali dan siapa yang masih perlu dicari. Di seberang halamannya, [Persekutuan Lintas Rami](docs/ardela/lintas-rami.md) menyediakan rekan, latihan dan peralatan. Pendatang bebas memakai layanan kota tanpa bergabung.
+
+Ikuti [Levan Orr](docs/karakter/levan-orr.md) dalam [Kuahnya Dipisah](docs/cerita/kuahnya-dipisah.md), lalu [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md). Versi permainan membiarkan penemu dan urutan kejadian ditentukan oleh pemain.
+
+## Cerita awal
+
+Di Laren, delapan orang pulang dari sebuah ekspedisi. Buku keberangkatan mencatat delapan nama. Di penginapan, satu porsi sup tak diambil. Keesokan paginya, Mira menerima bukti upah untuk sembilan orang.
+
+Itulah pembuka kisah [Satu Nama Kurang](docs/cerita/satu-nama-kurang.md). Pemain yang mencari orang kesembilan bisa menemukan jalan yang kelak dipakai kafilah, mengubah harga barang, dan meninggalkan namanya di atlas. Pemain lain kemudian hidup dengan hasil penemuan itu.
 
 Ardela adalah benua pertama. Judul game dan serial masih terbuka. Keduanya berbagi sejarah awal yang sama, lalu pilihan pemain dan tokoh utama anime bisa menghasilkan dua sejarah berbeda.
 
-> **Peringatan spoiler.** Repositori ini memuat bahan kerja kreator, termasuk asal-usul tokoh, sejarah tersembunyi, dan kemungkinan kejadian setelah musim pertama. Penanda spoiler hanya membantu navigasi. Semua berkas di repositori publik dapat dibaca siapa pun.
+> **Peringatan spoiler.** Bagian khusus kreator memuat informasi yang belum diketahui tokoh dan pemain. Semua berkas di repositori publik dapat dibaca siapa pun. Untuk mengikuti alur tanpa membongkar rahasia, mulai dari [Penginapan Gandum Emas](docs/ardela/gandum-emas.md).
 
 ## Cara membaca
 
 - **Disepakati** berarti keputusan yang telah dipilih untuk menjadi fondasi proyek.
-- **Usulan** berarti rancangan yang masih dapat diubah, termasuk detail Laren pada edisi ini.
+- **Usulan** berarti rancangan yang masih dapat diubah, termasuk pilihan lama yang belum diterapkan dalam cerita.
+- **Keputusan penulis** mengisi rincian kreatif di luar fondasi awal. [Panduan kesinambungan](docs/kreator/kesinambungan.md) merinci batas pengetahuan dan keputusan penting.
 - **Terbuka** berarti belum ada keputusan atau rincian awalnya belum bisa dipastikan.
 - **Rahasia kreator** menjelaskan batas pengetahuan tokoh dan pemain. Sebuah rahasia bisa berstatus disepakati maupun usulan.
 
-Edisi 24 Desember 2026 · Bahasa Indonesia · Dokumentasi desain dan cerita.
+Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain dan cerita.
 
 ## Mulai di Laren
 
 [**Baca asal-usul, delapan distrik dan fasilitas Laren**](docs/ardela/laren.md) · [Keputusan terbaru](docs/keputusan.md) · [Roadmap dan progres](docs/roadmap.md)
 
-![Usulan denah kota awal Laren dengan dua tepi sungai dan tiga jembatan](docs/peta/laren.webp)
+![Denah kota awal Laren dengan dua tepi sungai dan tiga jembatan](docs/peta/laren.webp)
+
+## Dari Gerbang Gandum sampai pelabuhan
+
+| Bagian | Bacaan |
+|---|---|
+| 4.1 · Kota awal | [Sejarah, distrik dan fasilitas Laren](docs/ardela/laren.md) |
+| 4.2 · Pemerintahan | [Irena dan Dewan Delapan](docs/ardela/pemerintahan-laren.md) · [Keluarga bangsawan](docs/ardela/bangsawan-laren.md) |
+| 4.3 · Kehidupan warga | [Penginapan Gandum Emas](docs/ardela/gandum-emas.md) |
+| 4.4–4.5 · Tesa dan siput gema | [Satu Nama Kurang](docs/cerita/satu-nama-kurang.md) |
+| 4.6 · Penemuan dan dampak | [Lebar Sebuah Jalan](docs/cerita/lebar-sebuah-jalan.md) · [Pencatatan jasa](docs/desain/jasa-penemuan.md) |
+| 4.7 · Serial | [Levan Orr](docs/karakter/levan-orr.md) · [Episode pembuka](docs/cerita/kuahnya-dipisah.md) |
+| 4.8 · Penjelajahan | [Balai Ekspedisi](docs/ardela/balai-ekspedisi.md) · [Lintas Rami](docs/ardela/lintas-rami.md) · [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md) |
 
 ## Daftar bacaan
 
@@ -34,7 +55,7 @@ Edisi 24 Desember 2026 · Bahasa Indonesia · Dokumentasi desain dan cerita.
 | [Kronologi dan Edrava](docs/ardela/sejarah.md) | Persekutuan pangan, wilayah kekaisaran, dua meterai dan lahirnya negara modern. |
 | [Delapan kerajaan](docs/ardela/kerajaan.md) | Pemerintahan, kepentingan, semua 28 hubungan bilateral dan kemungkinan quest. |
 | [Lima kerajaan yang runtuh](docs/ardela/kerajaan-runtuh.md) | Ostara, Kordun, Belora, Dalmor dan Selka. |
-| [Kota Laren](docs/ardela/laren.md) | Usulan sejarah kota, ukuran, fasilitas, kehidupan sehari-hari dan rute pertama. |
+| [Kota Laren](docs/ardela/laren.md) | Sejarah kota, ukuran, fasilitas, kehidupan sehari-hari dan rute pertama. |
 | [Desain MMORPG](docs/desain/mmorpg.md) | Eksplorasi, dampak bagi pemain lain, politik dan pembukaan musim. |
 | [Serial animasi](docs/desain/anime.md) | Dua sejarah, hubungan MC dan Mira serta arah episode awal. |
 
@@ -42,10 +63,11 @@ Edisi 24 Desember 2026 · Bahasa Indonesia · Dokumentasi desain dan cerita.
 
 | Bab | Isi |
 |---|---|
+| [Arsip Kedalaman](docs/kreator/arsip-kedalaman.md) | Fasilitas Edrava, tiga keluarga tua dan laporan yang ditutup. |
 | [Kosmologi](docs/kreator/kosmologi.md) | Sembilan dewa, Nhalis, tiga Primordial, perjanjian, Raja Iblis dan Benteng Sunyi. |
 | [Nivara dan Sairen](docs/kreator/nivara.md) | Sejarah pulau, tujuh dusun, pemerintahan, Avelin dan empat ekspedisi. |
 | [Aldren](docs/karakter/aldren.md) | Riwayat keluarga, kekuatan dan batas pengetahuan pemilik penginapan. |
-| [Mira Senn](docs/karakter/mira.md) | Profil terbaru, silsilah, petunjuk, tiga usulan quest dan batas pengungkapan. |
+| [Mira Senn](docs/karakter/mira.md) | Profil terbaru, silsilah, petunjuk, dua kisah awal, satu kemungkinan lanjutan dan batas pengungkapan. |
 
 ## Enam lembar peta
 

@@ -1,12 +1,12 @@
 # Aldren • Penginapan Gandum Emas
 
-[Indeks](../../README.md) · [Laren](../ardela/laren.md) · [Mira Senn](mira.md)
+[Indeks tematik](../../README.md) · [Laren](../ardela/laren.md) · [Mira Senn](mira.md)
 
 ## Yang diketahui orang Laren
 
 **Disepakati.** Aldren dikenal sebagai petani dan pemilik Penginapan Gandum Emas. Ia mengelola ladang dekat gerbang barat. Pemain dapat bertemu dengannya sejak awal. Mira Senn telah mengenalnya sejak kecil. Aldren menyayanginya seperti cucu sendiri.
 
-**Usulan adegan.** Seorang kusir masuk ketika Aldren menghitung karung. Ia membayar untuk sembilan mangkuk, tetapi meminta satu dibungkus. Keesokan harinya di pasar, pemain dapat menemukan tanda terima upah untuk sembilan orang. Keterangan Aldren menjadi salah satu jalan menyusun kembali perjalanan rombongan. Pemain yang belum mengenal Aldren masih bisa memeriksa buku upah.
+**Adegan di [Gandum Emas](../ardela/gandum-emas.md).** Seorang kusir masuk ketika Aldren menghitung karung. Ia membayar untuk sembilan mangkuk, tetapi meminta satu dibungkus. Keesokan harinya di pasar, pemain dapat menemukan tanda terima upah untuk sembilan orang. Porsi untuk Tesa dititipkan kepada Bera. Keterangan Aldren menjadi salah satu jalan menyusun kembali perjalanan rombongan. Pemain yang belum mengenal Aldren masih bisa memeriksa buku upah.
 
 Di ladang ada cincin tambat yang sukar dijelaskan bila melihat sungai sekarang. Menemukan bekas terusan dapat memindahkan arus barang dan mengurangi ketergantungan pada gudang tertentu. Cincin itu petunjuk sejarah kota. Ia tidak mengungkap identitas pemilik ladang.
 

@@ -1,0 +1,55 @@
+# Kesinambungan cerita • Rahasia kreator
+
+[Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
+
+**Posisi cerita selepas 4.8.** [Levan Orr](../karakter/levan-orr.md) dan temannya baru memiliki satu dayung dalam serial. Di permainan, identitas penyelidik di Alur Penenun tetap terbuka. Selanjutnya ikuti kontrak peminjaman perahu dari [rumah dayung](../ardela/lintas-rami.md) dan arus barang dari Dusun Tanggul ke Laren. Masih ada pekerjaan di depan mata. Tesa ingin mencoba sol buatannya. Jori ingin magang di Palu Tiga. Mira memerlukan orang yang mau mencoba membawa tandu kosong lewat jalur hujan. Di Bukit Piagam, satu kursi kosong di ruang tunggu biasa ditempati keluarga pekerja saluran yang meminta salinan laporan.
+
+## Empat jenis keterangan
+
+| Penanda | Pemakaian |
+|---|---|
+| Fondasi atau disepakati | Keputusan langsung dari penggagas. Contohnya delapan distrik, lapisan bawah tanah, identitas Aldren dan urutan Ardela lalu Soreth. |
+| Keputusan penulis | Pengembangan yang dipakai untuk menjaga kesinambungan cerita. Misalnya Irena, keluarga bangsawan, Tesa dan siput gema. Detail ini bisa diperbaiki bila kelak berbenturan dengan fondasi. |
+| Versi permainan atau serial | Kejadian yang boleh mempunyai hasil berbeda. Nama penemu, hasil musyawarah, urutan pertemuan dan keikutsertaan tokoh termasuk di sini. |
+| Usulan atau rancangan uji | Parameter, detail lama yang belum diambil, mekanik dan perkiraan teknis yang masih membutuhkan pengujian. |
+
+Keterangan *rahasia* menyatakan siapa yang boleh mengetahui sesuatu. Keterangan itu terpisah dari status keputusan. Nama kerja tetap boleh diperbaiki tanpa mengubah riwayat pemilik nama.
+
+## Apa yang diketahui siapa?
+
+| Tokoh | Pengetahuan sekarang | Batas yang dijaga |
+|---|---|---|
+| Levan Orr | Di serial ia mengenal pekerjaan pengantaran, kebiasaan Tesa dan masalah lampu pandu. | Tidak memegang pengetahuan kreator atau hak menentukan penemu dalam permainan publik. |
+| Aldren | Ingatan panjang, riwayat ladang, keluarga yang dijaga diam-diam. | Hidup pada zaman tertentu tak berarti hadir di setiap peristiwa. Ia belum dipastikan mengenal Sava. |
+| Mira | Bukti upah, peta terukur, warisan keluarga, kepekaan pada perubahan udara. | Ia belum tahu garis keturunannya. Keping kuningan tidak otomatis membuktikan asal-usulnya. |
+| Irena | Laporan pekerja saluran, lokasi pintu masuk lama dan cerita masa kecil mengenai seorang petani. | Ia tidak mengetahui isi terdalam fasilitas atau identitas asli pemilik penginapan. |
+| Tesa | Jalan lama, sumur, kebiasaan pekerja kapur, bunyi siput. | Ia belum pernah menempuh sambungan baru sebelum longsor. Ia tidak mengetahui penelitian Edrava. |
+| Orang Laren | Cerita banjir, pengungsian, letak distrik, legenda tentang ras lain. | Pengetahuan pemain atau pembaca buku ini tidak otomatis menjadi pengetahuan penduduk. |
+
+## Irena dan lelaki yang membelah roti
+
+Ketika berusia tujuh tahun, Irena makan di dapur rumah singgah setelah perahu ayahnya rusak. Seorang lelaki mengajarinya membelah sepotong roti memanjang supaya kedua anak di meja sama-sama memperoleh ujung yang garing. Ia mengingat bekas luka miring pada pangkal jempol lelaki itu.
+
+Empat puluh tahun kemudian, Aldren memotong roti dengan cara yang sama. Letak lukanya juga sama. Ketika Irena bertanya apakah mereka pernah bertemu, ia memperoleh jawaban yang sangat masuk akal.
+
+> “Aku pernah membawakan tepung ke rumah singgah. Kau dulu sering makan di sana?”
+
+Nama pemilik penginapan yang sekarang baru tercantum sejak ia kembali ke Laren setelah lama pergi. Pada kunjungan terdahulu ia memakai nama lain. Foto tidak beredar di kota. Ingatan masa kecil itu belum cukup untuk memastikan identitas seseorang. Ia belum memilih untuk menyelidiki lebih jauh. Ini menjelaskan mengapa Aldren yang biasa berganti nama masih mungkin dikenali.
+
+## Benda yang mudah tertukar
+
+| Benda | Apa yang dapat dibuktikan | Apa yang tidak dapat dibuktikan |
+|---|---|---|
+| Cincin tambat di ladang | Air pernah mencapai bagian barat Laren. | Siapa yang menghancurkan tanggul Edrava. |
+| Ubin biru | Ingatan warga mengenai batas banjir dan jalur menuju tempat tinggi. | Letak pasti pintu rahasia atau usia batu di bawahnya. |
+| Keping kuningan Mira | Ada benda warisan dengan pola khas. | Identitas Sava tanpa arsip dan riwayat keluarga. |
+| Kayu milik Dornell | Awak membawa pulang material yang tak dikenali penguji setempat. | Koordinat benua lain. |
+| Lempeng dalam Arsip Kedalaman | Sebuah benda lebih tua dari fasilitas yang mengelilinginya. | Bahwa seluruh Laren selamat sejak Patah Zaman. |
+
+## Apa yang sudah diputuskan untuk edisi ini?
+
+Irena berasal dari keluarga biasa, punya rahasia mengenai pekerja saluran, dan menyimpan kecurigaan lemah tentang Aldren. Laren tampak tenang menjelang pergantian masa jabatan. Kreditur asing mengincar hak sandar, keluarga Dornell berdebat soal aset dan keluarga Ravelle berdebat soal jalan. Cerita pemusnahan sebuah keluarga keenam diperlakukan sebagai kabar turun-temurun yang dapat diuji. Hak istimewa lama mereka memang berakhir. Nasib keturunannya jauh lebih biasa.
+
+## Batas pengetahuan di Dermaga Timur
+
+Mira menyaksikan kesalahan daftar lama dari meja pulang. Perbaikan berupa pertanyaan tambahan terjadi setelah Tesa selamat. Persekutuan Lintas Rami dapat menyediakan saksi dan pendamping. Balai menangani catatan publik. Syahbandar menentukan kapan alur kapal boleh dipakai. Nama yang tercantum dalam versi [serial](../cerita/kuahnya-dipisah.md) hanya berlaku untuk versi tersebut.

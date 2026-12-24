@@ -1,8 +1,8 @@
 # Roadmap dan progres proyek
 
-[Indeks](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
+[Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • Fase 4.** Fondasi dunia, geografi dan sejarah politik sudah cukup untuk merancang pengalaman pertama di Laren. Profil Mira telah diterima. Denah, usia, distrik dan fasilitas Laren masih usulan. Belum ada dasar untuk menghitung persentase produksi, menjanjikan tanggal rilis, atau menyatakan sistem telah berfungsi.
+**Posisi saat ini • Fase 4.8 terdokumentasi.** Laren memiliki sejarah, pemerintahan, keluarga berpengaruh, usaha warga, rute awal dan satu alur lokal. Fase 5 mulai memiliki rancangan pencatatan penemuan. Pembuka serial sudah memiliki alur. Belum ada build yang membuktikan rancangan ini berfungsi.
 
 ## Sepuluh fase kerja
 
@@ -11,7 +11,7 @@
 | 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
-| 4 | Kehidupan masyarakat, kota awal dan NPC | Sedang dibahas. Aldren dan Mira sudah memiliki peran. Laren menunggu tinjauan. |
+| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa menghubungkan Laren dengan Dusun Tanggul. Lembaga penjelajahan dan satu kasus pesisir sudah ditulis. |
 | 5 | Sistem inti MMORPG | Tujuan eksplorasi dan konsekuensi politik sudah ada. Aturan teknis belum selesai. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
 | 7 | Prototipe | Sasaran uji di bawah. Implementasi belum terverifikasi. |
@@ -23,23 +23,23 @@ Jalur anime berjalan paralel setelah pengalaman di Laren cukup jelas. Urutan fas
 
 ## Daftar kerja berikutnya
 
-Seluruh kotak berikut adalah pekerjaan lanjutan. Centang setelah hasil yang dicari benar-benar ada. Adanya naskah desain tidak membuktikan hasil implementasi.
+Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya naskah desain tidak membuktikan hasil implementasi.
 
 ### Satu perjalanan di Laren
 
 - [ ] Uji denah yang menghubungkan pelabuhan, pasar, Penginapan Gandum Emas, ladang Aldren, dan gerbang kota.
-- [ ] Tetapkan kebutuhan, pekerjaan, dan rahasia NPC yang ditemui dalam satu perjalanan awal.
-- [ ] Rancang satu jalur untuk penjelajah, perajin, dan pedagang agar mereka bisa berkontribusi pada penemuan yang sama.
-- [ ] Buat keadaan dunia sebelum dan sesudah jalur itu dibuka.
+- [x] Tetapkan kebutuhan, pekerjaan, dan rahasia NPC yang ditemui dalam satu perjalanan awal.
+- [x] Rancang satu jalur untuk penjelajah, perajin, dan pedagang agar mereka bisa berkontribusi pada penemuan yang sama.
+- [x] Buat keadaan dunia sebelum dan sesudah jalur itu dibuka.
 
 **Hasil yang dicari.** Pemain baru memahami sendiri mengapa menjelajah bermanfaat bagi pemain lain.
 
 ### Aturan penemuan dan rancangan MMORPG
 
 - [ ] Tentukan bukti penemuan, cara pengesahan, cakupan perubahan dunia, dan pencatatan kontribusi individu serta kelompok.
-- [ ] Putuskan penanganan penemuan serentak, informasi yang ditahan guild, jalur yang belum aman, dan pemain yang terlambat bergabung.
+- [x] Putuskan penanganan penemuan serentak, informasi yang ditahan guild, jalur yang belum aman, dan pemain yang terlambat bergabung.
 - [ ] Hubungkan eksplorasi dengan pertarungan, sihir, profesi, perdagangan, kematian, perjalanan, dan reputasi.
-- [ ] Pisahkan perubahan yang dapat dipulihkan dari peristiwa sejarah permanen.
+- [x] Pisahkan perubahan yang dapat dipulihkan dari peristiwa sejarah permanen.
 
 **Hasil yang dicari.** Contoh jalur Laren dapat dimainkan melalui beberapa profesi dan tetap bermakna setelah penemuan pertama.
 
@@ -69,14 +69,24 @@ Seluruh kotak berikut adalah pekerjaan lanjutan. Centang setelah hasil yang dica
 
 ### Jalur paralel • Anime
 
-- [ ] Tentukan identitas MC di dunia nyata, alasan bermain, batas waktu bermain, dan konflik pribadinya.
-- [ ] Tentukan bagaimana kegiatan di game memengaruhi hidupnya di luar permainan.
-- [ ] Tulis premis episode pertama dan garis besar musim pertama. Pilih satu peristiwa yang menyimpang dari sejarah game.
+- [x] Tentukan identitas MC di dunia nyata, alasan bermain, batas waktu bermain, dan konflik pribadinya.
+- [x] Tentukan bagaimana kegiatan di game memengaruhi hidupnya di luar permainan.
+- [x] Tulis premis episode pertama dan contoh perbedaan sejarah antara serial dan permainan.
+- [ ] Susun garis besar satu musim tayang, termasuk pilihan pribadi Levan di luar permainan.
 - [ ] Buat naskah, storyboard, dan uji visual singkat setelah arah cerita dipilih.
 
-## Topik fase 4 yang masih terbuka
+## 4.8 • Balai Ekspedisi dan organisasi penjelajah
 
-Setelah tata ruang Laren diputuskan, bahas siapa yang memerintah, keluarga Aldren dan orang yang bekerja di penginapan, struktur Balai Ekspedisi, guild, organisasi kriminal dan rahasia, agama, kalender, rutinitas warga, desa sekitar, ekosistem monster dan dungeon awal. Draf ini belum menetapkan daftar final orang, bangunan, biaya dan jam buka.
+| Dokumentasi yang sudah tersedia | Yang perlu diuji saat ada prototipe |
+|---|---|
+| [Empat bagian Balai, alur informasi dan wewenang](ardela/balai-ekspedisi.md) | Laporan darurat dan pengesahan atlas dapat diproses terpisah. Tugas tetap tersedia saat Mira pergi. |
+| [Lintas Rami dan tiga kelompok lapangan](ardela/lintas-rami.md) | Pemain solo dapat melapor tanpa guild. Pendamping pengganti tersedia. Putus sambungan tidak dianggap hilang. |
+| [Dua Lampu di Air](cerita/dua-lampu-di-air.md) | Tiga temuan dapat masuk dalam urutan berbeda. Alur tidak dibuka hanya karena lampunya diperbaiki. |
+| [Levan Orr](karakter/levan-orr.md) | Peran Levan dalam serial tidak mengunci pencapaian pemain. |
+
+## Berikutnya • 4.9, guild dan serikat profesi
+
+Mulai dengan peminjaman kapal, pembagian risiko saat perjalanan harus berbalik dan tanggung jawab pemilik modal. Hubungkan dengan magang Jori di Palu Tiga dan pesanan pertama dari pelabuhan. Sesudahnya bahas ekonomi, kepercayaan, kalender, organisasi kriminal, desa, ekosistem dan dungeon awal.
 
 ## Uji terpenting sebelum memperluas area
 

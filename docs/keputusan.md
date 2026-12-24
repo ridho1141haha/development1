@@ -1,6 +1,6 @@
 # Keputusan kreatif dan pertanyaan terbuka
 
-[Indeks](../README.md) · [Roadmap](roadmap.md) · [Denah Laren](ardela/laren.md)
+[Indeks tematik](../README.md) · [Roadmap](roadmap.md) · [Denah Laren](ardela/laren.md)
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
@@ -10,9 +10,20 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 |---|---|---|
 | Mira Senn | Kartografer muda di Laren, keturunan penyintas ekspedisi dengan sedikit kemampuan sihir angin yang belum sepenuhnya disadari. | Cara visual memperlihatkan bakat, imbalan quest dan waktu pengungkapan terperinci. |
 | Mira dan Aldren | Ia mengenal Mira sejak kecil dan menganggapnya seperti cucu. | Apakah ia mengenal Sava atau tahu asal kalung. Tidak ada keputusan tentang hubungan darah. |
-| Mira dan MC | Hubungan dekat, kesempatan mengikuti ekspedisi, serta cerita sampingan sendiri. | Romansa, urutan episode dan hasil akhir. |
-| Laren | Kota awal di bawah Valeris, piagam dagang, Mira di Balai Ekspedisi dan Aldren dekat gerbang barat. | Rancangan kota berusia sekitar 710 tahun dengan 8 distrik, 6,40 km², 48.000 penduduk tetap dan 3 jembatan masih usulan. |
+| Mira dan Levan | Hubungan dekat, kesempatan mengikuti ekspedisi, serta cerita sampingan sendiri. | Romansa, urutan episode dan hasil akhir. |
+| Laren | Riwayat sekitar 710 tahun, luas 6,40 km², delapan distrik di permukaan, kawasan tersembunyi, fasilitas rahasia Edrava, keluarga lama dan pemerintahan gabungan. | Kepadatan NPC di layar, skala area permainan dan waktu tempuh. Angka 48.000 penduduk merupakan acuan cerita. |
 | Pelayaran | Ardela untuk Season 1, Soreth untuk Season 2, lalu urutan dipengaruhi pengembang dan pencapaian pemain. | Syarat tiap ekspedisi dan aturan pembukaan lintas server. |
+
+## Keputusan penulis dalam edisi kedua
+
+[Penginapan, Bera dan Jori](ardela/gandum-emas.md), [Tesa dan siput gema](cerita/satu-nama-kurang.md), [Punggung Kapur](cerita/lebar-sebuah-jalan.md), [Irena dan Dewan Delapan](ardela/pemerintahan-laren.md), [lima keluarga besar serta tiga keluarga kecil](ardela/bangsawan-laren.md), [Arsip Kedalaman](kreator/arsip-kedalaman.md) dan [Levan Orr dalam versi serial](karakter/levan-orr.md) kini menjadi acuan. Hasil akhir politik, jasa penemuan pemain serta perkembangan jalur dagang tetap bergantung pada versi sejarahnya.
+
+### 4.8 • Keputusan penulis
+
+- Nama tokoh utama serial adalah **Levan Orr**. Panggilan di rumah **Van**, nama karakternya **Levan**. Ia tidak menjadi NPC wajib di MMORPG.
+- [Balai Ekspedisi](ardela/balai-ekspedisi.md) berada di bawah kota. [Persekutuan Lintas Rami](ardela/lintas-rami.md) dimiliki anggota. Keanggotaan sukarela. Pendatang tetap bisa melapor dan mendapat kredit penemuan.
+- Mira bertugas di Peta dan Pengukuran sekaligus mendapat giliran di meja pulang. Jika Mira ikut menjelajah, petugas lain memeriksa bukti kontribusi Mira.
+- Di serial, [Dua Lampu di Air](cerita/dua-lampu-di-air.md) memberi Levan dan temannya dayung pertama. Hasil penyelidikan, pelaku dan perubahan jalur pada versi permainan mengikuti tindakan di dunia itu.
 
 ## Garis keputusan yang lebih awal
 
@@ -38,7 +49,7 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 
 ## Titik yang memerlukan keputusan berikutnya
 
-- Usulan Laren perlu dinilai dari waktu tempuh, jalur air dan fungsi layanan yang berulang. Ukur perjalanan sebelum mengunci ukuran area permainan.
+- Penerapan denah Laren dalam permainan perlu dinilai dari waktu tempuh, jalur air dan fungsi layanan yang berulang. Ukur perjalanan sebelum mengunci ukuran area permainan.
 - Aturan penemuan, atribusi kelompok, ekonomi dan kepemilikan tanah belum diuji. Penyelesaian quest yang ada di dokumen masih menggambarkan pilihan desain.
 - Judul proyek, nama planet, rincian tatanan peradaban kuno, nama lembaga penelitian, hukum sihir, daftar pejuang terakhir dan sanksi perjanjian belum dipastikan dalam catatan ini.
 - Naskah awal karakter dapat berubah. Detail yang tidak dapat dipulihkan dari pembicaraan lama dibiarkan terbuka alih-alih ditetapkan dari kode pilihan tanpa uraian.

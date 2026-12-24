@@ -1,6 +1,6 @@
 # Mira Senn • Orang yang menghitung kepulangan
 
-[Indeks](../../README.md) · [Laren](../ardela/laren.md) · [Aldren](aldren.md) · [Nivara](../kreator/nivara.md)
+[Indeks tematik](../../README.md) · [Laren](../ardela/laren.md) · [Aldren](aldren.md) · [Nivara](../kreator/nivara.md)
 
 **Keputusan terbaru.** Profil Mira diterima dengan sedikit bakat sihir angin yang belum sepenuhnya ia sadari. Aldren mengenalnya sejak kecil dan menganggapnya seperti cucu. Dalam serial, Mira dekat dengan tokoh utama, ikut dalam ekspedisi pada perkembangan berikutnya, dan memiliki cerita sampingan sendiri.
 
@@ -13,6 +13,10 @@
 | Keahlian | Menggambar peta, membaca cuaca, navigasi dan memeriksa kesaksian |
 | Keterbatasan | Kemampuan bertarung rendah. Kadang terlalu protektif. Belum berani meninggalkan keluarga untuk menjelajah jauh. |
 | Sihir | Angin tingkat rendah. Sebagian kepekaan belum ia kenali sebagai bakat sihir. |
+
+## Giliran jaga di Dermaga Timur
+
+Mira bekerja di bagian Peta dan Pengukuran, di bawah Havel Noss. Pada giliran meja pulang di [Balai Ekspedisi](../ardela/balai-ekspedisi.md), Lida Kern mengatur tugasnya. Mira memeriksa rute yang pernah ia gambar langsung bersama penggunanya. Ia dapat mencatat pengakuan, tetapi tidak mengesahkan jasa ekspedisinya sendiri. Dalam [Dua Lampu di Air](../cerita/dua-lampu-di-air.md) ia memisahkan jasa nelayan setempat, pengamat dan pembaca tinggi air.
 
 ## Hubungan di Laren
 
@@ -50,13 +54,13 @@ Mira hanya memiliki sisi tanpa nama dengan tujuh lubang yang mewakili tujuh dusu
 
 ## Peran Mira di Season 1
 
-Peran Mira sebagai penghubung eksplorasi sudah diterima. Tiga quest berikut menjabarkan konsep tersebut. Tata cara pengesahan, percabangan dan konsekuensi mekanis masih usulan untuk diuji. Pemain boleh menemui Mira tanpa harus mengikuti seluruh quest. Ia tidak memegang syarat tunggal untuk membuka benua baru.
+Peran Mira sebagai penghubung eksplorasi sudah diterima. Dua quest pertama sudah menjadi alur lokal di [Satu Nama Kurang](../cerita/satu-nama-kurang.md) dan [Lebar Sebuah Jalan](../cerita/lebar-sebuah-jalan.md). Quest ketiga masih merupakan kemungkinan lanjutan. Tata cara pengesahan, percabangan dan konsekuensi mekanis masih usulan untuk diuji. Pemain boleh menemui Mira tanpa harus mengikuti seluruh quest. Ia tidak memegang syarat tunggal untuk membuka benua baru.
 
 ### 01 • Satu Nama Kurang
 
 Delapan anggota ekspedisi pulang dan delapan nama sudah dicoret. Mira menemukan pembayaran upah bagi orang kesembilan. Rombongan menyewa seorang penunjuk jalan di tengah perjalanan dan mengira ia kembali sendiri.
 
-Pemain dapat memeriksa buku upah, berbicara dengan keluarga pemandu, lalu mengikuti bekas gerobak menuju rumah singgah yang tertutup longsor. Pemandu masih hidup. Ia menunjukkan jalan memutar yang bisa dilewati pengangkut barang.
+Pemain dapat memeriksa buku upah, berbicara dengan keluarga pemandu, lalu mengikuti bekas gerobak menuju Pondok Kapur yang tertutup longsor. Tesa, pemandu yang dicari, masih hidup. Ia menunjukkan jalan angkut di sisi barat yang kini mungkin tersambung ke kincir.
 
 **Perubahan dunia yang diusulkan.** Setelah jalur dipetakan, diperiksa, dan diperbaiki, kafilah mulai menggunakannya. Nama pemandu tercatat dalam kisah lokal. Kontribusi pemain tercatat di atlas. Pemain yang baru datang tetap dapat mengawal kafilah, merawat rambu, atau menelusuri jalur lama tanpa mengulang penyelamatan yang sudah terjadi.
 

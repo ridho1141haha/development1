@@ -1,6 +1,6 @@
 # Ardela • Dari Nivara sampai era penjelajahan
 
-[Indeks](../../README.md) · [Patah Zaman](../dunia/patah-zaman.md) · [Kerajaan masa kini](kerajaan.md) · [Lima kerajaan yang runtuh](kerajaan-runtuh.md)
+[Indeks tematik](../../README.md) · [Patah Zaman](../dunia/patah-zaman.md) · [Kerajaan masa kini](kerajaan.md) · [Lima kerajaan yang runtuh](kerajaan-runtuh.md)
 
 **Disepakati.** Tahun dihitung mundur dari awal permainan. Angka ini membantu penulis menjaga urutan peristiwa. Penduduk Ardela belum tentu memiliki tanggal yang akurat. Tahun pasti Patah Zaman tetap berupa rentang.
 
@@ -29,7 +29,7 @@
 | 23 | Selka menyatu dengan Namar. Mira Senn lahir di Laren pada tahun yang sama. |
 | Sekarang | Era Penjelajahan Baru. Pergantian zaman ini tidak memulihkan pengetahuan dunia secara otomatis. |
 
-Tanggal pendirian dan perkembangan lokal Laren masih berada di [bab usulan kota](laren.md). Pisahkan tanggal tersebut dari kronologi yang sudah diterima di atas.
+Riwayat permukiman sejak sekitar 710 tahun lalu serta Piagam Laren sekitar 118 tahun lalu tercatat di [sejarah kota](laren.md).
 
 ## Mengapa kota-kota bersatu?
 
