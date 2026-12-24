@@ -1,0 +1,60 @@
+# MMORPG • Penemuan yang mengubah dunia
+
+[Indeks](../../README.md) · [Laren](../ardela/laren.md) · [Serial animasi](anime.md) · [Roadmap](../roadmap.md)
+
+## Janji kepada pemain
+
+**Disepakati.** MMORPG orisinal bergenre fantasi tinggi untuk PC dan mobile. Eksplorasi menjadi kegiatan utama. Pertarungan, pembuatan barang, ekonomi, profesi, guild dan politik memberi alasan serta cara berbeda untuk menjelajah. Shangri-La Frontier, Sword Art Online dan Overgeared merupakan referensi awal untuk mendiskusikan dunia permainan, kehidupan pemain, profesi dan pencapaian. Dunia, pemeran, konflik dan sejarah proyek ini dikembangkan sendiri.
+
+Semua pemain memulai perjalanan di Laren sebagai manusia biasa tanpa kewarganegaraan. Tidak ada pahlawan pilihan yang harus diikuti. Tindakan dapat membuat seseorang dikenal sebagai legenda. Peta awal mencerminkan pengetahuan penduduk Ardela. Sebagian besar manusia tidak memiliki bukti terbuka tentang ras lain.
+
+Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi orang lain. Nama penemu dicatat dalam sejarah dunia. Pemain yang datang terlambat harus tetap memiliki kegiatan yang masuk akal setelah dunia berubah.
+
+## Contoh yang bisa diuji di Laren
+
+**Usulan.** Pisahkan penemuan jalan dari pembukaan perdagangan. Seseorang yang berhasil menyeberang belum membuktikan sebuah gerobak dapat menempuh rute yang sama.
+
+| Keadaan | Bukti atau pekerjaan | Pengaruh yang dapat dirasakan orang lain |
+|---|---|---|
+| Jalan belum dikenal | Pemandu kesembilan meninggalkan jejak. Buku upah dan laporan rombongan tidak cocok. | Kafilah memakai jalan lama yang jauh. |
+| Jalan ditemukan | Pemandu terselamatkan. Seorang penjelajah mencatat kedua ujung rute dan titik berbahaya. | Setelah laporan diverifikasi, nama penemu tercantum. Catatan risiko tersedia bagi penjelajah berikutnya. |
+| Layak untuk pejalan kaki | Orang lain menguji jalan pulang dan menandai batas beban. | Pedagang bisa menyewa pengangkut lokal. Gerobak masih memutar. |
+| Layak untuk kafilah | Perajin memperkuat bagian rusak. Pengemudi menguji muatan dan ruang putar. | Jadwal kafilah berubah. Pasokan dapat memengaruhi harga tanpa menjamin harga selalu turun. |
+| Rute terganggu | Banjir, kerusakan atau konflik menghalangi jalan sementara. | Perawatan, pengawalan dan rute alternatif muncul. Penghargaan atas penemuan awal tetap ada. |
+
+### Pertanyaan yang menentukan aturan
+
+- **Siapa penemunya?** Uji pemisahan kredit orang yang menemukan rute, orang yang memetakan, dan kelompok yang membuatnya layak dilalui. Abaikan gagasan bahwa pemilik gudang otomatis menjadi penemu.
+- **Dua laporan bersamaan.** Tentukan bukti minimum, waktu pengesahan di server dan cara menangani temuan kelompok sebelum membagi penghargaan langka.
+- **Seberapa luas perubahan?** Lingkup per server, lintas server, atau dunia bersama belum diputuskan. Uji dengan dua pemain pada dunia yang sama dahulu.
+- **Bisakah guild menutup kemajuan dunia?** Siapkan saksi, kantor pencatat dan jalur alternatif. Satu barang yang sengaja ditahan tidak boleh membuat satu musim mustahil diselesaikan.
+- **Apa yang dialami pemain berikutnya?** Setelah penyelamatan publik berhasil, ia dapat mengawal kafilah, melengkapi peta lama atau merawat jalur. Kisah penyelamatan tercatat di arsip.
+- **Apa yang dapat dibatalkan?** Jalur dapat tertutup lagi. Catatan sejarah tetap menyebut orang yang menemukannya.
+
+## Politik pemain
+
+**Disepakati.** Pemain dapat memengaruhi hubungan negara, meraih jabatan bangsawan, pejabat, jenderal atau penguasa daerah, mendirikan desa, kota dan kerajaan, serta membantu atau menggagalkan kebangkitan negara lama. Mendirikan kekaisaran baru harus sangat sulit. NPC dapat memulai gerakan politik sendiri.
+
+**Masih bersyarat.** Penggulingan pemerintahan atau penggantian dinasti dipertimbangkan dengan syarat sangat berat. Usulan penilaian mencakup krisis legitimasi, dukungan warga dan bangsawan, kemampuan memasok penduduk, penguasaan wilayah penting, pengakuan atau netralitas negara tetangga, dan ketahanan pemerintahan baru. Kemenangan perang tunggal belum cukup. Perang saudara dan pemberontakan lanjutan mungkin terjadi.
+
+## Pembukaan benua
+
+| Tahap | Keputusan | Rancangan yang belum final |
+|---|---|---|
+| Season 1 | Hanya Ardela dapat dijelajahi. | Kenalkan Laren, sengketa regional, ekspedisi Belora, bekas Nivara dan Dalmor sebagai tantangan akhir. Tanam petunjuk Tiga Suar tanpa membuka benua kedua lebih awal. |
+| Season 2 | Soreth adalah benua kedua. | Buka beberapa jalur pencarian bukti. Catatan Edrava, pengalaman pelaut Selka, persiapan armada dan pemetaan suar dapat memperkuat satu sama lain. |
+| Musim selanjutnya | Pengembang menyiapkan beberapa kemungkinan. Pencapaian pemain memengaruhi urutan penemuan. | Liraya, Kharven, Tavora, Ilyon dan Anuva belum memiliki nomor musim yang mengikat. Ordal serta Cekungan Nila dapat dibuka di antaranya. |
+
+**Contoh lama, tidak mengikat.** Urutan Liraya, Kharven, Tavora, Ilyon lalu Anuva pernah dipertimbangkan. Keputusan campuran menggantikan urutan tetap sesudah Soreth. Gagasan membuka satu benua tambahan per musim menjadi arah perencanaan, dengan rincian kecepatan dan kondisi akses masih terbuka.
+
+### Ekspedisi menuju Soreth
+
+1. Bandingkan salinan arsip kekaisaran, peninggalan Selka dan keterangan nelayan di Tanjung Suri.
+2. Uji cara membaca penunjuk arah dan cari lokasi suar lain. Seorang perajin dapat berperan tanpa menjadi petarung terkuat.
+3. Siapkan kapal, persediaan, awak, rute cadangan dan kesempatan kembali.
+4. Catat ekspedisi pertama yang mencapai Soreth. Pelayaran umum memerlukan jalur yang terbukti aman, bukan hanya satu pendaratan.
+5. Bangun perdagangan yang membuat pelabuhan asal, galangan dan petani di Ardela tetap dibutuhkan.
+
+## Keputusan desain yang belum dibuat
+
+Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, kematian dan respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.
