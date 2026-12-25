@@ -83,6 +83,8 @@ Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas ba
 
 [Perilaku per orang](kehidupan-npc.md) menentukan jadwal, pilihan dan cara warga memenuhi kebutuhan sendiri. [Pendamping dan hubungan](pendamping-dan-nasib-npc.md) membahas dua permintaan yang berbenturan, pernikahan, cedera menetap serta kematian. [Satu petak di ujung parit](../cerita/satu-petak-di-ujung-parit.md) memperlihatkan tiga cara menyelesaikan pengukuran tanpa mengulang peristiwa besar atau menghapus sumber pengetahuan.
 
-## Keputusan desain yang belum dibuat
+## Progresi dan pertanyaan produksi
 
-Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, durasi penalti kematian dan urutan lokasi respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.
+[D3 • Progresi karakter](d3-progresi-karakter.md) menetapkan arah level, atribut, spesialisasi tanpa kelas tetap, equipment, NPC dan privasi statistik. G6–G7 tetap acuan prototipe.
+
+Rumus atribut, kurva level, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, durasi penalti kematian dan urutan lokasi respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.

@@ -10,6 +10,12 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## D3 • Progresi karakter
+
+[D3 • Progresi karakter](desain/d3-progresi-karakter.md) • 25 Desember 2026. D3.1–17 menetapkan progresi dominan horizontal tanpa kelas tetap. Batas manusia normal 100, pertumbuhan melambat setelah 70. Sebelas atribut utama mendukung jalur magis dan nonmagis. Latihan terjadi saat aktif, offline hanya memulihkan dan mengonversi stimulus sebelumnya.
+
+Satu karakter playable per akun per server. Bedakan rekor pribadi, penguasaan aktual dan pengakuan masyarakat. Pemilik memilih informasi yang dibagikan. Rumus, kurva dan detail UI masih memerlukan uji.
+
 ## D2 • Hukum, keamanan dan pemerintahan
 
 [Acuan D2.1–D2.20](desain/d2-hukum-dan-pemerintahan.md) • 25 Desember 2026. Keputusan desain jangka panjang MMORPG. Prosedur dan angka yang masih berupa usulan ditandai dalam acuan.

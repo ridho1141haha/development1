@@ -22,6 +22,12 @@ Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 te
 - [ ] Setelah pembuka Hulu Laren siap, uji perlindungan korban, putus koneksi dan penangkapan tanpa menggandakan hukuman atau hadiah.
 - [ ] Sebelum produksi peradilan dan politik, uji konflik kepentingan, banding, pemulihan korban serta pelantikan lintas negara. Seluruh skenario D2 masih berupa rencana.
 
+## D3 • Perkembangan jangka panjang
+
+- [x] Catat [D3 • Progresi karakter](desain/d3-progresi-karakter.md) dan pisahkan rincian naratif dari materi publik.
+- [ ] Sesudah observasi pembuka, bandingkan lintasan kedua, jalur nonmagis dan kesempatan pemain terlambat. Uji privasi profil sebelum menampilkan statistik multiplayer.
+- [ ] Tunda sistem generasi, simulasi NPC skala besar dan endgame. Tetap fokus pada Hulu Laren.
+
 ## Fase G • Fondasi gameplay
 
 Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik. Pembuatan dan pengujian kode boleh berjalan bersama penulisan.
