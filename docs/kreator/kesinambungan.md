@@ -67,3 +67,9 @@ Kantong akar bakau layar hanya menopang rumpun dalam waktu singkat. Sifat ini ti
 Anggaran 48 keping untuk *Pipit* mencakup beberapa penerima. Levan memperoleh 6 keping, sama seperti masing-masing dari dua awak lain. Target bersama 120 keping mencakup 12 keping cadangan. Harga sup dan roti di Gandum Emas biasanya 1 keping. Kelangkaan yang berkepanjangan dapat menaikkannya menjadi 2. Hujan tidak otomatis berarti pasokan kurang.
 
 [Dialog NPC](../desain/dialog-npc.md) memakai informasi yang sudah diketahui tokoh pada waktu tersebut. Kebenaran untuk penulis dan apa yang boleh diceritakan kepada tamu disimpan terpisah. Jangan berikan seluruh buku ini sebagai konteks percakapan pemain.
+
+## Satu riwayat dan beberapa percobaan
+
+[Nela](../cerita/satu-petak-di-ujung-parit.md) hidup di Dusun Tanggul pada contoh setelah jalan kaki ke kincir tersedia. Salinan pengamatan keluarga dititipkan lebih dahulu. Petugas yang menerima salinan tidak mewarisi ingatan Nela. Jangan menulis keempat cabang sebagai kejadian berurutan. Bencana dalam cabang uji tidak mengubah penyelamatan Tesa.
+
+Aldren mengurus penginapan sekaligus menyimpan rahasia besar. [Layanan tetap berjalan](../desain/pendamping-dan-nasib-npc.md) ketika ia berada di ladang atau sedang pergi. Tugas di meja penginapan tidak menentukan batas kekuatan maupun kerentanan dirinya. Riwayat tokoh untuk penulis tetap terpisah dari konteks dialog.

@@ -2,7 +2,15 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Bab terbaru • 4.10
+## Terbaru • Kehidupan NPC di Ardela
+
+Dua orang mengajak seorang petani pergi. Ia mengulurkan tali dan meminta mereka mengikat gandum. Apa yang terjadi bila tak satu pun bersedia membantunya?
+
+[Kisah Nela](docs/cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](docs/desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](docs/desain/pendamping-dan-nasib-npc.md)
+
+Pengembangan bagian 4.10 ini menguji rutinitas, tindakan sukarela, cedera menetap dan sebuah quest yang bisa dilanjutkan dari bukti lama. Nasib Nela dalam tiap cabang hanya berlaku untuk simulasi.
+
+## 4.10 • Ekonomi dan percakapan
 
 Berapa lama Levan dan temannya harus bekerja untuk membeli perahu pertama? Ikuti [enam keping upah di Laren](docs/ardela/uang-dan-biaya-hidup.md), lalu telusuri [perjalanan gandum dari ladang sampai menjadi roti](docs/desain/ekonomi-laren.md).
 
@@ -58,6 +66,7 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 | 4.7 · Serial | [Levan Orr](docs/karakter/levan-orr.md) · [Episode pembuka](docs/cerita/kuahnya-dipisah.md) |
 | 4.8 · Penjelajahan | [Balai Ekspedisi](docs/ardela/balai-ekspedisi.md) · [Lintas Rami](docs/ardela/lintas-rami.md) · [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md) |
 | 4.9 · Guild dan profesi | [Guild Laren](docs/ardela/guild-laren.md) · [Serikat dan magang](docs/ardela/serikat-profesi.md) · [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) · [Aturan permainan](docs/desain/guild-pemain.md) |
+| Pendalaman 4.10 · Hidup warga | [Kisah Nela](docs/cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](docs/desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](docs/desain/pendamping-dan-nasib-npc.md) |
 | 4.10 · Ekonomi dan dialog | [Harga di Laren](docs/ardela/uang-dan-biaya-hidup.md) · [Pasar dan perdagangan](docs/desain/ekonomi-laren.md) · [AI untuk NPC](docs/desain/dialog-npc.md) |
 
 ## Daftar bacaan
@@ -87,4 +96,4 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 
 [Dunia](docs/peta/dunia.webp) · [Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Nivara](docs/peta/nivara.webp) · [Laren](docs/peta/laren.webp)
 
-Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Demo dialog lokal terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.
+Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Simulasi lokal Aldren dan Nela terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.

@@ -40,6 +40,12 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - **Rancangan teknis.** [Aldren](desain/dialog-npc.md) menjadi uji pertama. Riwayat dipisahkan per karakter. AI tidak dapat mengubah harga, reputasi atau status dunia melalui percakapan.
 - **Belum terkunci.** Harga akhir, lama satu giliran, ambang kelangkaan, model generatif, anggaran layanan, cara penerapan pada engine dan penyimpanan lintas sesi harus diuji dulu.
 
+### Pendalaman 4.10 • Kehidupan warga
+
+- **Arah penggagas.** Setiap warga punya perilaku, kebiasaan, kepribadian, gaya bicara dan kehidupannya sendiri. Ia dapat bekerja, mengambil inisiatif dan ikut ekspedisi. Pertimbangkan percakapan teks atau suara, pilihan resmi pada keputusan quest, pernikahan, cedera menetap dan kematian permanen dengan perlindungan untuk penjaga layanan.
+- **Keputusan penulis untuk uji.** [Nela Vard](cerita/satu-petak-di-ujung-parit.md) adalah petani dewasa yang menyimpan salinan pengamatan tinggi air. [Keputusan pribadi](desain/kehidupan-npc.md) dan [layanan warga](desain/pendamping-dan-nasib-npc.md) diatur terpisah. Simulasi memakai dua pemain pada satu perangkat. Catatan asli dan identitas sumber tetap terlihat sesudah pengukuran dilaporkan.
+- **Usulan terbuka.** Eksklusivitas pernikahan, masa absen, penanganan perpisahan, batas risiko, NPC yang terlibat dan ukuran populasi aktif memerlukan pengujian. Tidak ada perubahan pada nasib Aldren, Mira, Jori atau Tesa. Percobaan tidak menetapkan kejadian wajib bagi versi mana pun.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

@@ -4,6 +4,10 @@
 
 **Arah desain dari penggagas.** Sebagian interaksi NPC bersifat dinamis, terutama percakapan di luar quest. **Keputusan penulis untuk percobaan pertama.** Mulai dengan Aldren, dalam bentuk teks dan percakapan pribadi. Terapkan ke tokoh lain hanya jika hasilnya lebih berguna dan lebih menyenangkan daripada dialog yang sudah ditulis.
 
+## Setelah percobaan Aldren
+
+[Contoh Nela](../cerita/satu-petak-di-ujung-parit.md) memperluas gagasan ini. [Kehidupan warga](kehidupan-npc.md) menentukan apa yang ingin mereka lakukan sebelum mengucapkan sesuatu. Pemain yang memiliki quest di jurnal tetap dapat mengobrol. Pilihan tetap berlaku selama adegan yang menentukan hasil. Periksa [aturan hubungan dan nasib](pendamping-dan-nasib-npc.md) sebelum menjanjikan seorang pendamping atau menyebut peristiwa yang belum disaksikan tokoh.
+
 ## Kenapa “di luar quest” masih terlalu luas?
 
 Seorang tamu bertanya, “Pak, ada orang yang belum pulang tadi malam?” Baginya itu obrolan biasa. Bagi Tesa, jawabannya bisa memulai pencarian. Tamu lain berkata, “Bera bilang aku boleh makan gratis.” Itu bisa terdengar seperti percakapan akrab, tetapi mengandung permintaan untuk mengubah harga.

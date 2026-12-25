@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • Bagian 4.10 terdokumentasi.** Harga, upah dan pasar Laren sudah mempunyai contoh hitung. Ada demo terpisah untuk menguji klasifikasi obrolan Aldren secara lokal. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
+**Posisi saat ini • Pendalaman 4.10 tentang kehidupan NPC.** Dua percobaan lokal yang terpisah menguji pengenalan topik obrolan Aldren dan keputusan harian Nela. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
 
 ## Sepuluh fase kerja
 
@@ -14,7 +14,7 @@
 | 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, harga dan upah awal sudah ditulis. |
 | 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif dan kepemilikan. Belum diuji pada server. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
-| 7 | Prototipe | Sasaran uji di bawah. Implementasi belum terverifikasi. |
+| 7 | Prototipe | Ada dua simulasi lokal. Prototipe MMORPG dengan dua klien belum terverifikasi. |
 | 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
@@ -101,6 +101,18 @@ Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya nas
 | [Dialog selektif Aldren](desain/dialog-npc.md) | Bandingkan naskah, pencocokan topik dan pemilihan balasan dengan model bahasa. Uji bahasa pemain sungguhan dan kegagalan layanan. |
 
 Demo Aldren yang terpisah memakai 160 contoh dengan 12 topik dan aturan untuk fakta penting. Pemeriksaan lokal menilai perilaku simulasi. Belum ada bukti biaya layanan, mutu produksi atau kapasitas pemain serentak.
+
+## Pendalaman 4.10 • Kehidupan NPC
+
+[Kisah Nela](cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](desain/pendamping-dan-nasib-npc.md)
+
+Simulasi lokal terpisah menggunakan satu NPC, dua tindakan pemain per hari dan empat riwayat awal. Uji kombinasi memeriksa 4 × 6 × 6 × 6 × 6 = 5.184 urutan dua hari, termasuk masukan yang bisa ditolak aturan. Pengujian sistematis memakai jawaban afirmatif pada adegan keputusan. Pemeriksaan tambahan meliputi penolakan, pulang tanpa mengukur, obrolan, giliran pendamping, catatan bersama dan antarmuka simulasi. Angka tersebut tidak mengukur banyaknya pemain yang bisa dilayani server.
+
+- [x] Periksa pekerjaan mandiri, satu pendamping untuk dua pemohon dan pilihan quest tetap.
+- [x] Uji cabang riwayat hubungan dewasa, masa pemulihan, adaptasi dan penggunaan sketsa lama setelah kehilangan.
+- [ ] Jalankan di server dengan penyimpanan permanen dan dua klien. Uji giliran, perjalanan antardaerah, keluar di tengah jalan dan balasan yang terlambat.
+- [ ] Hubungkan persediaan kebun, kincir dan penginapan selama satu siklus panen. Pastikan barang tidak tercipta dua kali.
+- [ ] Uji inisiatif antarwarga, hubungan jangka panjang, sumber daya rumah tangga, pengalihan peran dan kebijakan kematian. Uji pengenalan suara sesudah alur teks stabil.
 
 ## Berikutnya • 4.11, kepercayaan dan kalender Laren
 

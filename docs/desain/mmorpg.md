@@ -69,6 +69,10 @@ Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas ba
 
 [Perekonomian Laren](ekonomi-laren.md) menentukan apa yang tersedia di meja Bera. [Harga dan upah](../ardela/uang-dan-biaya-hidup.md) memberi patokan untuk misi awal. [Percakapan dengan Aldren](dialog-npc.md) memakai perubahan cuaca, kabar yang sampai ke penginapan dan riwayat lokal tamu. AI membantu sebagian percakapan. Layanan utama dapat diakses meskipun AI tidak tersedia.
 
+## Kehidupan warga ketika pemain pergi
+
+[Perilaku per orang](kehidupan-npc.md) menentukan jadwal, pilihan dan cara warga memenuhi kebutuhan sendiri. [Pendamping dan hubungan](pendamping-dan-nasib-npc.md) membahas dua permintaan yang berbenturan, pernikahan, cedera menetap serta kematian. [Satu petak di ujung parit](../cerita/satu-petak-di-ujung-parit.md) memperlihatkan tiga cara menyelesaikan pengukuran tanpa mengulang peristiwa besar atau menghapus sumber pengetahuan.
+
 ## Keputusan desain yang belum dibuat
 
 Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, kematian dan respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.
