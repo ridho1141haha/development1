@@ -46,6 +46,13 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - **Keputusan penulis untuk uji.** [Nela Vard](cerita/satu-petak-di-ujung-parit.md) adalah petani dewasa yang menyimpan salinan pengamatan tinggi air. [Keputusan pribadi](desain/kehidupan-npc.md) dan [layanan warga](desain/pendamping-dan-nasib-npc.md) diatur terpisah. Simulasi memakai dua pemain pada satu perangkat. Catatan asli dan identitas sumber tetap terlihat sesudah pengukuran dilaporkan.
 - **Usulan terbuka.** Eksklusivitas pernikahan, masa absen, penanganan perpisahan, batas risiko, NPC yang terlibat dan ukuran populasi aktif memerlukan pengujian. Tidak ada perubahan pada nasib Aldren, Mira, Jori atau Tesa. Percobaan tidak menetapkan kejadian wajib bagi versi mana pun.
 
+### 4.11 • Kepercayaan, kalender dan waktu pembukaan dunia
+
+- **Fondasi disepakati.** Sembilan dewa ada dan sangat jarang ikut campur. Ardela menjadi benua pertama dan Soreth menyusul di Season 2.
+- **Arah penggagas.** Bangun Ardela lebih dahulu. Dua sampai tiga bulan pertama dikhususkan bagi Ardela. Perjalanan ke benua baru memerlukan pencapaian atau pemicu serta pembaruan besar.
+- **Keputusan penulis untuk Laren.** [Adat Lima Pelita dan Rumah Tali Pulang](ardela/kepercayaan-laren.md), [Hari Ubin Biru](cerita/anak-yang-berjalan-turun.md), hitungan Tahun Piagam, pekan enam hari dan dua belas bulan. Tidak semua warga mengenal sembilan nama. Pengetahuan mereka berbeda dari kebenaran untuk kreator.
+- **Usulan untuk diuji.** [Waktu 3,75×](ardela/kalender-laren.md), 1 Tunas 119 TP sebagai titik awal uji, contoh ulang tahun NPC, [72 hari dan tiga hasil dunia](desain/jalur-tiga-suar.md), Pikul Karang, rincian suar serta dua cara menghadapi pantulan palsu. Belum ada tanggal rilis, hasil peristiwa besar, ataupun pemenang ekspedisi yang ditetapkan.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

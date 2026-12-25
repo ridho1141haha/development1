@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • Pendalaman 4.10 tentang kehidupan NPC.** Dua percobaan lokal yang terpisah menguji pengenalan topik obrolan Aldren dan keputusan harian Nela. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
+**Posisi saat ini • 4.11, kepercayaan dan kalender Laren.** Fokus pertama tetap Ardela. Tiga alat lokal terpisah menguji obrolan Aldren, keputusan Nela dan perbandingan waktu di Laren. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
 
 ## Sepuluh fase kerja
 
@@ -11,10 +11,10 @@
 | 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
-| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, harga dan upah awal sudah ditulis. |
+| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, ekonomi, kepercayaan dan kalender awal sudah ditulis. |
 | 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif dan kepemilikan. Belum diuji pada server. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
-| 7 | Prototipe | Ada dua simulasi lokal. Prototipe MMORPG dengan dua klien belum terverifikasi. |
+| 7 | Prototipe | Ada dua simulasi NPC dan satu almanak lokal. Prototipe MMORPG dengan dua klien belum terverifikasi. |
 | 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
@@ -57,13 +57,15 @@ Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya nas
 - [ ] Tentukan wilayah yang benar-benar dapat dimainkan, berbeda dari seluruh wilayah yang sudah ada dalam lore.
 - [ ] Pilih konflik awal, aktivitas profesi, ancaman, dan peristiwa yang dapat berubah tanpa memaksa semua pemain menjalani satu cerita.
 - [ ] Tentukan petunjuk opsional Nivara dan beberapa cara mengumpulkan bekal serta informasi pelayaran ke selatan.
-- [ ] Rancang akses bagi pendatang baru setelah rute besar terbuka.
+- [x] Rancang akses bagi pendatang baru setelah rute besar terbuka.
+- [ ] Uji jadwal beberapa gelombang, bukti pulang dan akses tiket bagi pemain yang datang belakangan.
 
 **Hasil yang dicari.** Ardela tetap berguna setelah benua kedua dapat dikunjungi.
 
 ### Soreth dan musim berikutnya
 
-- [ ] Rancang ekspedisi pembukaan Soreth sebagai benua kedua pada Season 2.
+- [x] Rancang ekspedisi pembukaan Soreth sebagai benua kedua pada Season 2.
+- [ ] Uji pemicu di pesisir Ardela. Pembuatan daratan Soreth mengikuti pembaruan besar selanjutnya.
 - [ ] Untuk musim berikutnya, tentukan beberapa rute yang siap dikembangkan dan bagaimana pencapaian pemain memengaruhi urutan pembukaan.
 - [ ] Simpan pengungkapan lengkap riwayat Sava sampai ada akses ke arsip Nivara.
 
@@ -114,9 +116,20 @@ Simulasi lokal terpisah menggunakan satu NPC, dua tindakan pemain per hari dan e
 - [ ] Hubungkan persediaan kebun, kincir dan penginapan selama satu siklus panen. Pastikan barang tidak tercipta dua kali.
 - [ ] Uji inisiatif antarwarga, hubungan jangka panjang, sumber daya rumah tangga, pengalihan peran dan kebijakan kematian. Uji pengenalan suara sesudah alur teks stabil.
 
-## Berikutnya • 4.11, kepercayaan dan kalender Laren
+## 4.11 • Kepercayaan dan kalender Laren
 
-Mulai dari pagi peringatan banjir. Ikuti anak-anak yang berjalan di sepanjang ubin biru, tempat doa pelaut, kerja Bera menyiapkan makanan serta perbedaan keyakinan antarkeluarga. Pisahkan apa yang dipercayai warga dari sejarah yang hanya diketahui penulis.
+[Anak yang berjalan turun](cerita/anak-yang-berjalan-turun.md) · [Agama dan adat](ardela/kepercayaan-laren.md) · [Kalender dan usia NPC](ardela/kalender-laren.md) · [Jalur Tiga Suar](desain/jalur-tiga-suar.md)
+
+| Hasil penulisan | Uji lanjutan |
+|---|---|
+| Peringatan banjir dan dua jalan menuju bukit | Pemain yang tidak ikut pawai bisa menemukan perbaikan serta membantu tanpa mengulang hasil orang lain. |
+| Lima nama yang populer, empat dalam naskah | Pastikan tokoh menyebut keyakinannya sendiri. Periksa akses layanan untuk keluarga yang tidak ikut berdoa. |
+| Kalender 360 hari dan almanak lokal dengan lima rasio | Bandingkan sesi singkat, pemain akhir pekan, masa jabatan Irena dan tiga generasi pekerja. Uji di server sebelum menetapkan laju. |
+| Pembukaan setelah waktu minimum dan persiapan dunia | Uji dunia sepi, dunia ramai, pembaruan terlambat, jalur tanpa pertarungan serta pendaratan tanpa kepulangan. |
+
+## Berikutnya • 4.12, hari biasa di Laren
+
+Susun jadwal satu pekan di jalur penginapan, pasar, Balai dan satu ladang. Ikuti satu kiriman gandum dari petani sampai dapur. Uji apakah pemain dengan waktu 20 menit tetap bisa menemukan pekerjaan, memperoleh kabar dan melihat hasil tindakan pemain lain. Belum perlu memperluas peta ke benua baru.
 
 ## Uji terpenting sebelum memperluas area
 

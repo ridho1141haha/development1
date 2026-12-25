@@ -65,9 +65,11 @@ Nomor sesuai denah. Setiap baris memuat tempat orang tinggal, bekerja atau menca
 - **Penyeberangan.** Jembatan Lumbung membawa gerobak. Jembatan Timbang menghubungkan pasar dengan bengkel. Jembatan Angkat berhenti melayani pejalan ketika tiang kapal harus lewat. Feri kecil menghubungkan kedua tepi saat jembatan sibuk.
 - **Pemerintahan.** Wali kota ditunjuk oleh mahkota Valeris. Wakil delapan distrik menilai belanja kota. Syahbandar mengatur keselamatan dan jadwal sandar. Perselisihan mengenai piagam dibawa ke pengadilan di bukit.
 - **Piagam.** Akses dagang pada masa damai tidak memberi hak memasukkan pasukan asing. Pedagang Brenna, Isela, dan Maruva dapat memakai izin terpisah. Pemain awal bebas memilih afiliasi. Belum ada kewajiban menjadi warga atau bergabung dengan guild tertentu.
-- **Kepercayaan.** Tempat doa pelaut boleh menyebut Nymerea. Bentuk ibadah, organisasi kuil, dan apakah semua orang mengenal kesembilan dewa masih perlu diputuskan.
+- **Kepercayaan.** [Rumah Tali Pulang](kepercayaan-laren.md) di Kampung Jala merawat tradisi pelaut. Lima nama akrab di telinga warga. Sejumlah naskah menyimpan empat nama lain. [Hari Ubin Biru](../cerita/anak-yang-berjalan-turun.md) mempertemukan keluarga yang berbeda keyakinan.
 
 ## Irama harian di Laren
+
+[Kalender Laren](kalender-laren.md) mengatur pekan enam hari, dua belas bulan serta kegiatan di pasar dan pelabuhan. Kecepatan jam dunia masih diuji.
 
 Tabel ini mengelompokkan kegiatan menurut waktu. Dalam kasus Tesa, kedatangan rombongan pada senja hari mendahului penyerahan dokumen upah pada pagi berikutnya.
 

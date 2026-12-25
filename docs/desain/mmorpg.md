@@ -43,17 +43,21 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 
 **Masih bersyarat.** Penggulingan pemerintahan atau penggantian dinasti dipertimbangkan dengan syarat sangat berat. Usulan penilaian mencakup krisis legitimasi, dukungan warga dan bangsawan, kemampuan memasok penduduk, penguasaan wilayah penting, pengakuan atau netralitas negara tetangga, dan ketahanan pemerintahan baru. Kemenangan perang tunggal belum cukup. Perang saudara dan pemberontakan lanjutan mungkin terjadi.
 
-## Pembukaan benua
+## Kalender dan pembukaan benua
+
+Fokus produksi pertama ialah Ardela. [Kalender lokal](../ardela/kalender-laren.md) mengatur waktu warga, usia dan musim alam. Season permainan mengikuti pembaruan konten dan hasil dunia. Petunjuk tentang negeri di seberang tidak memberi akses pada Season 1.
+
+[Usulan Jalur Tiga Suar](jalur-tiga-suar.md) menggabungkan masa awal dua sampai tiga bulan nyata di Ardela, ketersediaan pembaruan besar dan hasil yang dicapai pemain. Masa minimum 72 hari adalah angka uji per dunia. Keberangkatan pertama, pendaratan dan angkutan umum punya syarat terpisah.
 
 | Tahap | Keputusan | Rancangan yang belum final |
 |---|---|---|
 | Season 1 | Hanya Ardela dapat dijelajahi. | Kenalkan Laren, sengketa regional, ekspedisi Belora, bekas Nivara dan Dalmor sebagai tantangan akhir. Tanam petunjuk Tiga Suar tanpa membuka benua kedua lebih awal. |
-| Season 2 | Soreth adalah benua kedua. | Buka beberapa jalur pencarian bukti. Catatan Edrava, pengalaman pelaut Selka, persiapan armada dan pemetaan suar dapat memperkuat satu sama lain. |
+| Season 2 | Soreth adalah benua kedua. | Pakai bukti yang dikumpulkan di Ardela untuk ekspedisi perintis. Uji lintasan pulang sebelum membuka pelayaran umum. |
 | Musim selanjutnya | Pengembang menyiapkan beberapa kemungkinan. Pencapaian pemain memengaruhi urutan penemuan. | Liraya, Kharven, Tavora, Ilyon dan Anuva belum memiliki nomor musim yang mengikat. Ordal serta Cekungan Nila dapat dibuka di antaranya. |
 
 **Contoh lama, tidak mengikat.** Urutan Liraya, Kharven, Tavora, Ilyon lalu Anuva pernah dipertimbangkan. Keputusan campuran menggantikan urutan tetap sesudah Soreth. Gagasan membuka satu benua tambahan per musim menjadi arah perencanaan, dengan rincian kecepatan dan kondisi akses masih terbuka.
 
-### Ekspedisi menuju Soreth
+### Persiapan di Ardela dan ekspedisi menuju Soreth
 
 1. Bandingkan salinan arsip kekaisaran, peninggalan Selka dan keterangan nelayan di Tanjung Suri.
 2. Uji cara membaca penunjuk arah dan cari lokasi suar lain. Seorang perajin dapat berperan tanpa menjadi petarung terkuat.

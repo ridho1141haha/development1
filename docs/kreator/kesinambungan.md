@@ -2,7 +2,7 @@
 
 [Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
 
-**Posisi cerita selepas 4.10.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
+**Posisi cerita pada edisi 4.11.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
 
 Hal yang tetap berjalan di luar pelabuhan mencakup sol sepatu Tesa, pengujian jalur tandu setelah hujan, serta keluarga pekerja yang masih menunggu salinan laporan dari Bukit Piagam.
 
@@ -73,3 +73,13 @@ Anggaran 48 keping untuk *Pipit* mencakup beberapa penerima. Levan memperoleh 6 
 [Nela](../cerita/satu-petak-di-ujung-parit.md) hidup di Dusun Tanggul pada contoh setelah jalan kaki ke kincir tersedia. Salinan pengamatan keluarga dititipkan lebih dahulu. Petugas yang menerima salinan tidak mewarisi ingatan Nela. Jangan menulis keempat cabang sebagai kejadian berurutan. Bencana dalam cabang uji tidak mengubah penyelamatan Tesa.
 
 Aldren mengurus penginapan sekaligus menyimpan rahasia besar. [Layanan tetap berjalan](../desain/pendamping-dan-nasib-npc.md) ketika ia berada di ladang atau sedang pergi. Tugas di meja penginapan tidak menentukan batas kekuatan maupun kerentanan dirinya. Riwayat tokoh untuk penulis tetap terpisah dari konteks dialog.
+
+## Menjaga urutan waktu
+
+Bedakan banjir Edrava yang diperingati pada [16 Arus](../cerita/anak-yang-berjalan-turun.md), hilangnya pengetahuan pada Patah Zaman dan tahun penandatanganan Piagam. Hitungan 119 TP menggunakan tahun pertama sebagai tahun penandatanganan. Tanggal peringatan adalah kesepakatan kota. Jangan menetapkan tanggal pasti bencana kuno berdasarkan kalender dagang.
+
+Lima pelita di Laren tidak mengurangi jumlah sembilan dewa. [Yenna Tor](../ardela/kepercayaan-laren.md) tidak mengetahui Perjanjian Dua Dunia. Kehadiran atau ketidakhadiran warga di tempat doa tidak membuktikan keyakinan mereka.
+
+Umur tertulis adalah umur awal. Gunakan [catatan tanggal](../ardela/kalender-laren.md) untuk memeriksa pertemuan berikut, masa jabatan Irena, magang Jori dan hari lahir. Untuk serial, periksa selang waktu yang benar-benar dilalui Levan di dunianya sendiri. Musim alam, musim konten MMORPG dan musim tayang memiliki hitungan berbeda.
+
+Mercusuar yang diuji pada Dua Lampu di Air berada di Laren. [Tiga Suar](../desain/jalur-tiga-suar.md) berada pada jalur selatan di Namar. Petunjuk dapat muncul selama Season 1. Keberangkatan menuju Soreth menunggu pembaruan besar. Bukti sejarah lama tidak menentukan siapa yang pertama mendarat pada era sekarang.
