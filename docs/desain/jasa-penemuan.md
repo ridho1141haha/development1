@@ -69,3 +69,5 @@ Gunakan [keping Valeris](../ardela/uang-dan-biaya-hidup.md) untuk ukuran kiriman
 - Pemain yang terlambat masuk, termasuk yang keluar lalu kembali, melihat perubahan dan tidak menolong Tesa untuk kedua kali.
 - Menahan kunci, memonopoli satu kantor atau berhenti bermain di tengah pencarian tidak menghentikan perkembangan semua orang.
 - Setelah hujan menutup jalur, kafilah mengubah jadwal tanpa menghapus sejarah penemuan. Harga mengikuti persediaan dan biaya setempat.
+
+Untuk contoh berskala satu pengiriman, lihat [cara Vela memisahkan pengantar, pembantu uji dan pengangkut](riwayat-dunia-bersama.md).

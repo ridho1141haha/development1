@@ -295,3 +295,5 @@ Di luar gerbang, Roda Pagi membayar seorang penjahit untuk memeriksa enam terpal
 Di meja Daro ada sebuah papan kecil. Tulisan *Gandum Emas* sudah mulai luntur terkena ibu jarinya.
 
 [Ikuti jadwal mereka di delapan distrik](../ardela/sepekan-di-laren.md) · [Bandingkan dengan pekan tanpa hujan](../desain/laren-tanpa-pemain.md)
+
+**Kelanjutan 4.13.** [Dua belas mangkuk](dua-belas-mangkuk.md) mengikuti kemungkinan lain sejak pukul 09.45 hari Jala, ketika seorang pemain mendatangi meja Bastian.

@@ -2,7 +2,15 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Terbaru • 4.12, sepekan tanpa pemain
+## Terbaru • 4.13, dua pemain di Pasar Timbang
+
+Kendi berangkat membawa surat dan keluar dari permainan. Ranting masuk sesudahnya, memegang ujung selembar terpal dan menulis namanya di bawah nama orang yang belum pernah ia temui. Tiga hari kemudian, dua benda di serambi masih bisa menceritakan pilihan mereka.
+
+[Dua belas mangkuk](docs/cerita/dua-belas-mangkuk.md) · [Tiga waktu kedatangan](docs/desain/quest-bercabang-laren.md) · [Satu riwayat bersama](docs/desain/riwayat-dunia-bersama.md)
+
+Coba baca percakapan di meja Vela lebih dulu. Bandingkan satu pertanyaan yang sama ketika Kendi lebih dulu membantu di bengkel, menitipkan surat atau meninggalkan pasar.
+
+## 4.12 • Sepekan tanpa pemain
 
 Runi mengundang ayahnya makan malam. Ayahnya penjaga malam. Selagi anak itu mencari jam yang pas, satu karung gandum pulang ke gerbang, seorang kusir kehilangan pesanan dan dua orang harus memilih siapa yang boleh pergi belajar.
 
@@ -86,6 +94,7 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 | Pendalaman 4.10 · Hidup warga | [Kisah Nela](docs/cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](docs/desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](docs/desain/pendamping-dan-nasib-npc.md) |
 | 4.11 · Kepercayaan dan waktu | [Anak yang berjalan turun](docs/cerita/anak-yang-berjalan-turun.md) · [Agama dan adat](docs/ardela/kepercayaan-laren.md) · [Kalender dan usia NPC](docs/ardela/kalender-laren.md) · [Jalur Tiga Suar](docs/desain/jalur-tiga-suar.md) |
 | 4.12 · Sepekan tanpa pemain | [Makan malam pukul lima pagi](docs/cerita/makan-malam-pukul-lima-pagi.md) · [Jadwal warga](docs/ardela/sepekan-di-laren.md) · [Dunia tanpa pemain](docs/desain/laren-tanpa-pemain.md) |
+| 4.13 · Pemain yang datang belakangan | [Dua belas mangkuk](docs/cerita/dua-belas-mangkuk.md) · [Tiga waktu kedatangan](docs/desain/quest-bercabang-laren.md) · [Satu riwayat bersama](docs/desain/riwayat-dunia-bersama.md) |
 
 ## Daftar bacaan
 
@@ -114,4 +123,4 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 
 [Dunia](docs/peta/dunia.webp) · [Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Nivara](docs/peta/nivara.webp) · [Laren](docs/peta/laren.webp)
 
-Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Simulasi lokal Aldren, Nela, kalender dan pekan warga terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.
+Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Alat lokal untuk Aldren, Nela, kalender, pekan warga dan pilihan dua pemain terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.

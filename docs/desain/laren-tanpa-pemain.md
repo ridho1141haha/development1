@@ -106,3 +106,5 @@ Peristiwa besar yang bergantung pada pencapaian pemain tetap menunggu pencapaian
 Simulasi terpisah memakai jadwal yang ditulis, aturan bersyarat, catatan sebelas sudut pandang dan tiga kondisi awal dengan delapan kombinasi. Ia berjalan saat diamati atau dihitung ulang, tanpa agen pemain. Uji membandingkan langkah per menit, satu lompatan enam hari dan pemulihan keadaan di tengah pekan. Mengganti kondisi menghitung kembali riwayat contoh dari awal agar penulis bisa membandingkan hasil.
 
 Tidak ada server yang terus berjalan setelah berkas ditutup, model generatif, pencarian jalan 3D atau simulasi seluruh penduduk. Percakapan rinci dalam cerita ditulis oleh penulis. Hasil pengujian menilai konsistensi contoh, belum membuktikan warga virtual bisa menciptakan semua adegan ini sendiri.
+
+**Jika pemain ikut campur pada pagi Jala.** [Bandingkan tiga waktu kedatangan Ranting](quest-bercabang-laren.md) setelah Kendi memilih cara membantu Tavin.

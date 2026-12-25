@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • 4.12, sepekan tanpa pemain.** Fokus pertama tetap Ardela. Empat alat lokal terpisah menguji obrolan Aldren, keputusan Nela, kalender serta rangkaian kegiatan warga selama enam hari. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
+**Posisi saat ini • 4.13, dua pemain di Pasar Timbang.** Fokus pertama tetap Ardela. Lima alat lokal mencakup obrolan Aldren, keputusan Nela, kalender, pekan warga dan perbedaan quest saat dua pemain masuk bergantian. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
 
 ## Sepuluh fase kerja
 
@@ -11,10 +11,10 @@
 | 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
-| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, ekonomi, kepercayaan, kalender dan satu pekan interaksi warga sudah ditulis. |
-| 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif dan kepemilikan. Belum diuji pada server. |
+| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, ekonomi, kepercayaan, kalender, satu pekan interaksi warga dan kisah dua pemain di pasar sudah ditulis. |
+| 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif, kepemilikan dan pengaruh tindakan antarpemain. Belum diuji pada server. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
-| 7 | Prototipe | Ada tiga simulasi lokal kehidupan NPC dan satu almanak. Prototipe MMORPG dengan dua klien belum terverifikasi. |
+| 7 | Prototipe | Ada empat simulasi lokal dan satu almanak. Prototipe MMORPG dengan dua klien belum terverifikasi. |
 | 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
@@ -137,9 +137,19 @@ Simulasi lokal terpisah menggunakan satu NPC, dua tindakan pemain per hari dan e
 - [ ] Uji waktu tempuh dalam permainan, penyimpanan server saat pemain terakhir keluar, pemulihan setelah gangguan dan dua pemain yang menanyakan kejadian sama.
 - [ ] Uji lebih dari satu pekan agar barang, utang, ingatan, pemulihan hubungan dan janji kerja benar-benar terbawa ke pekan berikutnya.
 
-## Berikutnya • 4.13, saat pemain kembali ke Laren
+## 4.13 • Dua pemain datang bergantian
 
-Uji dua pendatang yang kembali pada jam berbeda. Ikuti kabar dari pasar sampai Balai, batas privasi catatan, pekerjaan yang sempat diambil warga dan cara membantu tanpa mengulang masalah yang telah selesai. Tetap di Ardela.
+[Dua belas mangkuk](cerita/dua-belas-mangkuk.md) · [Tiga waktu kedatangan](desain/quest-bercabang-laren.md) · [Satu riwayat bersama](desain/riwayat-dunia-bersama.md)
+
+- [x] Tulis satu kunjungan dari dua arah. Bandingkan apa yang muncul dalam buku kerja Vela, apa yang diketahui tiap orang dan apa yang tetap pribadi.
+- [x] Periksa 15 kombinasi awal dari lima tindakan Kendi dan tiga waktu masuk Ranting. Uji 37 jalur akhir termasuk pergi tanpa mengambil pekerjaan. Periksa empat jawaban NPC pada tiap jalur.
+- [x] Bandingkan pengangkut yang dipilih, pembayaran, pengembalian alat dan isi cangkir Yenna saat Ranting membantu atau pergi. Periksa surat yang tiba dua kali.
+- [ ] Uji dua klien nyata, penerimaan bersamaan, penyimpanan saat koneksi putus, privasi nama dan pembayaran setelah pemulihan.
+- [ ] Ukur waktu tempuh, akses profesi untuk pemain baru, kapasitas papan kerja dan jumlah pekerjaan yang layak pada jam ramai.
+
+## Berikutnya • 4.14, dua regu di Punggung Kapur
+
+Kembali ke masa ketika sambungan jalan kaki di luar Laren belum disahkan. Ikuti dua regu yang menemukan jalur dari arah berlawanan dan seorang pendatang yang tiba sesudah atlas diperbarui. Uji kapan nama penemu dicatat, siapa yang menanggung risiko pemeriksaan kedua dan apa yang membuat pedagang berani mengirim muatan pertama. Tetap di Ardela.
 
 ## Uji terpenting sebelum memperluas area
 

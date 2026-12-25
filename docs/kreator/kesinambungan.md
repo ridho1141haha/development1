@@ -2,7 +2,7 @@
 
 [Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
 
-**Posisi cerita pada edisi 4.12.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
+**Posisi cerita pada edisi 4.13.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
 
 Hal yang tetap berjalan di luar pelabuhan mencakup sol sepatu Tesa, pengujian jalur tandu setelah hujan, serta keluarga pekerja yang masih menunggu salinan laporan dari Bukit Piagam.
 
@@ -89,3 +89,9 @@ Mercusuar yang diuji pada Dua Lampu di Air berada di Laren. [Tiga Suar](../desai
 Dalam [cerita 4.12](../cerita/makan-malam-pukul-lima-pagi.md), Tesa sudah pulih. Dua pagi magang adalah jadwal biasa Jori. Pada pekan yang diikuti, ia menghadiri satu pagi karena Sina pergi belajar. Dua porsi pesanan Runi termasuk dalam sepuluh porsi pagi. Pintu depan masih tutup saat ia makan di sisi dapur.
 
 Ingat siapa yang tahu apa. Daro memeriksa retur. Penjual ikan hanya melihat awalnya. Liset dan pengurus mengetahui kondisi muatan. Mira cukup mengetahui apakah jalan aman. [Periksa waktunya](../desain/laren-tanpa-pemain.md) sebelum menyusun dialog. Perubahan kondisi awal dapat menghilangkan seluruh urusan retur tanpa membatalkan pertemuan Runi dengan ayahnya.
+
+## Dua pemain di meja Vela
+
+[4.13](../cerita/dua-belas-mangkuk.md) mengambil satu cabang dari Jala, 15 Tuai 119 TP. Pertahankan pesanan ikan yang hilang pukul 05.35 dan pemeriksaan empat karung pukul 09.40. Salinan yang dibawa Tavin ke kios ikan berbeda dari ringkasan yang diizinkan untuk meja muatan. Kendi dan Ranting adalah nama contoh pemain. Nama dipakai kembali di [contoh atlas](../desain/jasa-penemuan.md) tanpa mewajibkan keduanya jadi penemu di setiap dunia.
+
+Catat angkutan yang dipilih pada 11.30. Gerobak meninggalkan dua tikar dan perahu meninggalkan dua keranjang pinjaman. Retak di bawah lukisan ikan terjadi saat pembakaran. Perajin yang dapat mengenalinya. Kejadian ini tidak memberi siapa pun akses ke buku upah atau undangan makan Runi. Mangkuk yang retak di antara dua belas pesanan Yenna berbeda dari petunjuk tentang Tesa.

@@ -60,6 +60,13 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - **Satu kemungkinan riwayat.** [Makan malam pukul lima pagi](cerita/makan-malam-pukul-lima-pagi.md) memakai hujan pada hari Batu, ruang muat tersisa pada hari Roda dan tiadanya pengganti Jori pada hari Layar. Akibatnya tidak mengikat semua dunia.
 - **Rancangan uji.** [Delapan variasi](desain/laren-tanpa-pemain.md) memakai hasil giling, jam kerja dan konsumsi contoh. Tidak menetapkan perekonomian akhir, kemampuan server atau perkembangan keluarga secara permanen.
 
+### 4.13 • Pemain yang datang belakangan
+
+- **Arah penggagas.** Tindakan seorang pemain dapat mengubah pekerjaan dan percakapan NPC yang ditemui pemain berikutnya.
+- **Keputusan penulis.** Vela mengatur muatan kecil di Pasar Timbang. Pengesahan nama kusir dan pengujian gerobak merupakan dua urusan terpisah. Warga mengenali bantuan yang mereka saksikan atau ketahui dari sumber yang boleh dibaca.
+- **Satu kemungkinan riwayat.** Dalam [Dua belas mangkuk](cerita/dua-belas-mangkuk.md), Kendi mengantar surat dan Ranting membantu penguji. Versi ini bercabang dari pagi Jala setelah pemeriksaan Bastian. [Pekan tanpa pemain](desain/laren-tanpa-pemain.md) tetap menjadi pembanding. Keduanya contoh pemain, tanpa peran wajib di serial.
+- **Rancangan uji.** [Jadwal dan upah](desain/quest-bercabang-laren.md), pilihan nama publik, batas waktu, pembagian jasa dan [aturan untuk dua pemain](desain/riwayat-dunia-bersama.md) bisa berubah setelah uji permainan. Satu pengiriman di Laren tidak mengubah jadwal Soreth.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

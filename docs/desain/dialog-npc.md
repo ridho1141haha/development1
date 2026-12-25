@@ -140,3 +140,5 @@ Batasi satu permintaan aktif per percakapan. Tetapkan batas per pemain dan plafo
 - Pisahkan contoh latihan dari kalimat uji pemain sungguhan. Ukur salah topik, frekuensi klarifikasi, pengulangan, waktu tunggu dan biaya per percakapan berguna. Bandingkan dengan naskah biasa.
 
 Jika percobaan Aldren berhasil, Bera cocok untuk menguji aturan pesanan yang ketat. Jori cocok untuk menguji perubahan jadwal. Mira memiliki risiko lebih tinggi karena ucapannya dapat mengubah arah penjelajahan. Dahulukan penanganan informasi yang benar sebelum menambah kebebasan bicara.
+
+**Contoh 4.13.** [Empat warga pada tiga waktu](quest-bercabang-laren.md) dan [batas pengetahuan tiap warga](riwayat-dunia-bersama.md) saat seorang pemain menanyakan hasil kerja pemain lain.
