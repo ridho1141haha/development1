@@ -4,6 +4,13 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## Arah produksi • G2
+
+- **Disepakati.** Lanjut ke [15 menit pertama bermain](gameplay/g2-15-menit-pertama.md). Fokus pada rasa penasaran dan penjelajahan sejak kendali tersedia, dengan pengenalan yang singkat.
+- **Keputusan desain untuk diuji.** Pemain dapat langsung bergerak dan bebas melewati kejadian pembuka. Informasi muncul ketika relevan. Bantuan lebih rinci dapat diminta. Menit ke-15 merupakan titik pengamatan.
+- **Contoh lokal.** [Pagi di Laren](gameplay/g2-uji-pembuka.md) menguji perahu ketiga, perjalanan melalui ladang, pilihan menuju kincir dan dampak pada kunjungan berikutnya. Adegan serta lambang perahu hanya alat uji. Tidak ada peristiwa baru yang disahkan untuk lore atau serial.
+- **Masih terbuka.** Efektivitas pembuka, durasi alami, bentuk pertarungan dan aktivitas profesi memerlukan playtest. Kendali serta kamera menjadi fokus G3. Keputusan skala kecil dan tujuan MMORPG di G1 tetap berlaku.
+
 ## Arah produksi • G1
 
 - **Disepakati pada 25 Desember 2026.** Jeda lore di 4.13, lanjut ke [identitas gameplay dan core loop](gameplay/g1-identitas-dan-core-loop.md). MMORPG PC dan mobile tetap menjadi tujuan. Mulai dari skala kecil. Rencana 4.14 disimpan untuk dibahas kembali, tanpa jadwal otomatis.

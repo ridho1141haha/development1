@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ardela • Pagi di Laren</title>
+<style>
+*{box-sizing:border-box}body{background:#10292a;color:#fcf5dc;margin:0;font:15px/1.46 system-ui,sans-serif}
+main{max-width:1000px;width:96%;margin:0 auto;padding:17px 0 40px}
+header,.brief,.actions,.ledger,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(22px,3vw,33px)/1.22 Georgia,serif}h2{font-size:24px}
+small,.tag{display:block;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;color:#edca86}
+.tag{letter-spacing:1px;background:#214240;padding:7px 12px;border-radius:4px}
+header{margin-bottom:14px}button{border:1px solid #547572;border-radius:7px;color:inherit;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;background:#234644;min-height:45px}
+button.primary{background:#ffdb84;color:#142f2f;border-color:#ffe1a2}button:hover{filter:brightness(1.12)}
+button:focus-visible,summary:focus-visible,#peta:focus-visible{outline:3px solid #ffce68;outline-offset:3px}
+.brief{padding:12px 17px;background:#f5efd9;color:#153d3e;border-radius:13px 13px 0 0}
+#role{color:#8b431f;letter-spacing:.7px;font-size:12px;font-weight:750;white-space:nowrap}
+#goal{font-weight:600}#time{font:600 14px monospace;white-space:nowrap}
+.stage{position:relative}#peta{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;user-select:none}
+.actions{padding:12px 17px 14px;background:#1e4644;border-radius:0 0 13px 13px;min-height:74px}
+#notice{font-size:15px;max-width:740px}#act{flex:none}.ledger{margin:16px 0;padding:0 4px;align-items:start}.ledger div{flex:1}.ledger b{display:block;margin-top:4px;font-weight:550}
+details{font-size:14px;color:#c8ded5;border-top:1px solid #395756;padding:12px 5px}summary{cursor:pointer;color:#f3e7c6;font-weight:600}details p{padding-top:9px;max-width:790px}
+footer{color:#98bab2;font-size:12px;margin-top:8px}
+dialog{background:#fff8df;color:#163535;border-radius:13px;border:0;padding:25px;width:min(420px,90vw)}
+dialog::backdrop{background:#051916c7}dialog p{margin:10px 0 20px}dialog button{color:white}
+[hidden]{display:none!important}#peta text{pointer-events:none}
+@media(max-width:670px){
+main{width:100%;padding-top:10px}header,.ledger,details,footer{margin-left:12px;margin-right:12px}header{margin-bottom:9px}
+header small{font-size:10px}h1{font-size:20px}.tag{display:none}button{padding:9px 11px;font-size:13px}
+.brief,.actions{border-radius:0;padding:10px 12px;gap:6px}.brief{flex-wrap:wrap}#goal{width:100%;order:3;font-size:14px}
+#peta{height:clamp(280px,51vh,440px)}.ledger{flex-wrap:wrap;gap:8px}.ledger div{min-width:42%;font-size:13px}
+.ledger div:last-child{min-width:90%}#notice{font-size:14px}#act{max-width:120px}small{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:520px){main{width:min(96%,calc(147vh - 44px));padding-top:3px}header{margin-bottom:3px}header small,.tag{display:none}h1{font-size:19px}.brief,.actions{padding:5px 10px;min-height:34px;font-size:12px}#peta{height:52vh}button{min-height:32px;padding:5px 10px;font-size:12px}#notice,#goal{font-size:12px}}
+
+#peta{background:#96b575}#role{font:600 13px system-ui;color:#944229;letter-spacing:1.2px}.brief{font-size:14px;align-items:center}
+#goal{font-weight:500;text-align:right;font-size:14px}.actions{min-height:80px}#notice{max-width:690px}
+#pilot{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:15px}
+#pilot p{flex:1;min-width:180px;font-size:14px;color:#bcd6cb}.tools{flex-wrap:wrap;gap:7px}
+#log{white-space:pre-line;color:#ffebc7}button:disabled{opacity:.48;cursor:auto}
+@media(max-width:670px){#pilot{padding:0 12px}#goal{text-align:left;font-size:13px;min-height:20px}#role{font-size:12px}
+#notice{font-size:14px}#act{max-width:130px}#pilot p{font-size:13px}#pilot{gap:9px}#peta{height:clamp(255px,48svh,460px)}header .tools{gap:4px}}
+@media(orientation:landscape) and (max-height:520px){#peta{height:50vh}#pilot{margin:5px 0}#goal{width:auto}.actions{min-height:48px}}
+</style></head>
+<body><main>
+<header><div><small>Ardela &nbsp; • &nbsp; G2</small><h1>Pagi di Laren</h1></div>
+<div class="tools"><button id="hint">Petunjuk</button><button id="back" hidden>Kembali</button></div></header>
+<div class="brief"><span id="role">Gerbang Gandum</span><p id="goal">WASD, tombol arah, atau ketuk tempat yang ingin dituju.</p></div>
+<div class="stage">
+<svg id="peta" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 900 460" preserveAspectRatio="xMidYMid meet" tabindex="0" role="group" aria-label="Medan permainan. Gunakan WASD, panah atau ketuk tujuan. Tindakan tersedia saat mendekat.">
+<defs>
+<linearGradient id="water" x2="1" y2="0"><stop stop-color="#317677"/><stop offset=".23" stop-color="#47999a"/><stop offset=".57" stop-color="#2c7983"/><stop offset=".86" stop-color="#489d9d"/><stop offset="1" stop-color="#2b7279"/></linearGradient>
+<linearGradient id="soil" x2="0" y2="1"><stop stop-color="#96b575"/><stop offset="1" stop-color="#b5bb71"/></linearGradient>
+<pattern id="grass" width="84" height="54" patternUnits="userSpaceOnUse"><path d="M14 21l-2-4m4 4 2-5m36 21-2-5m4 4 2-3" stroke="#657d4f" stroke-width="2" opacity=".5"/><circle cx="74" cy="12" r="1.6" fill="#f9dfa0"/><circle cx="26" cy="42" r="2" fill="#d4d486"/></pattern>
+<pattern id="flow" width="61" height="99" patternUnits="userSpaceOnUse"><path d="M20 3q-7 17-4 24m0 5 2 8m27 10q8 19 2 38M3 52l-1 14" fill="none" stroke="#ace3d2" stroke-width="2" opacity=".44"/></pattern>
+<pattern id="stonework" width="35" height="26" patternUnits="userSpaceOnUse"><path d="M0 0H35V26H0ZM0 13h35M16 13v13" fill="#d6bd92" stroke="#ab926c" stroke-width="1.5"/></pattern>
+<g id="tree">
+<ellipse cx="6" cy="0" rx="25" ry="9" fill="#24483c" opacity=".3"/>
+<path d="M-3 2V-25h6V2" fill="#583f27"/><path d="M0-67L-18-32l7-1-16 24 24 4 29-4-15-22 8-1Z" fill="#24594c"/>
+<path d="M0-65L-17-34l7-2-13 21 23-6 18 5-12-21 10 3Z" fill="#407961"/>
+<path d="M0-65l-16 29 14-7-9 12 10-4Z" fill="#90ae69"/>
+</g>
+<g id="grove">
+<use xlink:href="#tree" transform="translate(-27 -19) scale(.88)"/><use xlink:href="#tree" transform="translate(27 -9) scale(1.16)"/><use xlink:href="#tree" transform="translate(-2 5) scale(.96)"/>
+</g>
+<g id="rock"><ellipse rx="16" ry="9" cy="4" fill="#25595e"/><path d="M-16 0l6-8 15-1 12 8-4 6-20 2Z" fill="#c5c4a0" stroke="#63776d" stroke-width="2"/><path d="M-12-3L0-8 9-6 0-1Z" fill="#f9e4ac"/></g>
+<g id="stones"><use xlink:href="#rock" x="21" y="150"/><use xlink:href="#rock" x="51" y="144"/><use xlink:href="#rock" x="81" y="153"/></g>
+<g id="post"><ellipse cy="6" rx="17" ry="6" fill="#785336" opacity=".3"/><path d="M0 6v-48" stroke="#693f20" stroke-width="5"/><path d="M0-43h30l-8 10 8 9H0Z" fill="#bd552e" stroke="#ffe4a2" stroke-width="2"/><circle cy="-44" r="4" fill="#ffe39a"/></g>
+<g id="roof"><path d="M-51 0v-48h102V0Z" fill="#f4dbab" stroke="#714d34" stroke-width="4"/><path d="M-60-38l21-35h76l24 35Z" fill="#a64d31" stroke="#69382a" stroke-width="4"/><path d="M-47-54h94M-38-67h78" stroke="#db8351" stroke-width="4"/><path d="M-13 0v-25h26V0M-39-26h13v13h-13zm65 0h13v13h-13z" fill="#664532"/><path d="M-55-36h112V-31H-55Z" fill="#643b2c" opacity=".45"/></g>
+<g id="person" stroke="#263936" stroke-width="2.6" stroke-linejoin="round">
+<ellipse cx="0" cy="3" rx="15" ry="6" fill="#123332" opacity=".43" stroke="none"/>
+<path d="M-6-11L-7 2m13-13L8 2" stroke-width="6"/>
+<path d="M-6-24L-15-5Q0 0 13-6L6-24Z" fill="currentColor"/><path d="M-9-18L7-7" stroke="#784528" stroke-width="3"/>
+<path d="M-12-26Q-11-43 0-43T12-26Q0-18-12-26Z" fill="currentColor"/>
+<rect x="-9" y="-35" rx="6" width="18" height="12" fill="#ffe3b5"/><path d="M-3-31v2m7-2v2" stroke-linecap="round"/>
+</g>
+<g id="foam"><rect y="126" width="96" height="48" fill="#337888" opacity=".97"/><path d="M4 135q12 10 22 0t22 0t22 0t22 0M4 150q12 10 22 0t22 0t22 0t22 0M4 165q12 10 22 0t22 0t22 0t22 0" fill="none" stroke="#e0ffff" stroke-width="4"/></g>
+</defs>
+<defs>
+<pattern id="paving" width="54" height="26" patternUnits="userSpaceOnUse"><rect width="54" height="26" fill="#dac491"/><path d="M0 0H54V26M0 13H54M26 0V13" fill="none" stroke="#967449" stroke-opacity=".32" stroke-width="2"/></pattern>
+<pattern id="masonry" width="36" height="32" patternUnits="userSpaceOnUse"><rect width="36" height="32" fill="#958774"/><path d="M0 0H36V32M0 16H36M18 0V16" fill="none" stroke="#685e53" stroke-width="2"/><path d="M1 3H34M1 19H35" stroke="#cbb792" stroke-width="2"/></pattern>
+<pattern id="grain" width="24" height="32" patternUnits="userSpaceOnUse">
+<rect width="24" height="32" fill="#d69839"/><path d="M3 31l7-29M17 38l6-29" stroke="#b67c32" stroke-width="3"/>
+<path d="M3 29l6-24M15 33l4-17" stroke="#ffdc78" stroke-width="2"/>
+<path d="M5 20L1 11l5 3-1-8 4 3 3-8 1 9 5-1-6 10Zm9 11-1-10 4 3 3-9 2 7 2 0-4 7Z" fill="#f6c45c"/>
+</pattern>
+<g id="field"><rect width="160" height="95" rx="19" fill="#9f6b38"/><rect y="-7" width="158" height="95" rx="15" fill="url(#grain)"/>
+<path d="M-6 89h172M-6 84h172" stroke="#eed591" stroke-width="3"/><path d="M0 78v18m35-18v18m85-18v18m36-18v18" stroke="#735136" stroke-width="5"/></g>
+<g id="cartBody"><ellipse cx="5" cy="9" rx="45" ry="9" fill="#634628" opacity=".38"/><rect x="-34" y="-31" width="68" height="31" rx="4" fill="#7c4727" stroke="#4a301e" stroke-width="2"/>
+<path d="M-32-25h64m-64 9h64M-34-8h-31" stroke="#d09250" stroke-width="5"/><path d="M-27-31q-6-26 12-25 16-1 13 25zm27 0q-3-31 13-31 18 1 14 31" fill="#f0c778" stroke="#814d32" stroke-width="2"/>
+<circle cy="-4" r="15" fill="#d9a057" stroke="#482f24" stroke-width="4"/><path d="M-10-4H10M0-14V6" stroke="#633d21" stroke-width="3"/></g>
+<g id="paper"><ellipse cy="6" rx="20" ry="5" fill="#103c43" opacity=".62"/>
+<path d="M-17-1L0-19 16-1" fill="currentColor" stroke="#fff5d1" stroke-width="2"/>
+<path d="M-21-6L0 0 22-7 14 6H-14Z" fill="currentColor" stroke="#fff6d5" stroke-width="2"/><path d="M-17-3 0 0 12 5H-13Z" fill="#132e5c" opacity=".34"/></g>
+<g id="crates"><rect x="-17" y="-27" width="34" height="31" fill="#d4994d" stroke="#6b432a" stroke-width="3"/><path d="M-13-24L13 0m-26 0l26-24" stroke="#87542d" stroke-width="4"/></g>
+<g id="banner"><path d="M0 0H35V43L17 56 0 43Z" fill="#863c34" stroke="#f8bf68" stroke-width="2"/><path d="M17 11 9 23l8 12 9-12Z" fill="#f7cd7b"/></g>
+</defs>
+<g id="kota">
+<rect width="900" height="460" fill="#9bb76c"/><rect width="900" height="460" fill="url(#grass)"/>
+<rect x="615" width="285" height="460" fill="url(#paving)"/>
+<path d="M-10 300Q118 262 285 303T568 303H920" stroke="#b5834b" stroke-width="75" fill="none"/>
+<path d="M-10 300Q118 262 285 303T568 303H920" stroke="#eed495" stroke-width="65" fill="none"/>
+<path d="M-10 300Q118 262 285 303T568 303H920" stroke="#bd9859" stroke-opacity=".6" stroke-dasharray="11 6" stroke-width="4" fill="none"/>
+<path d="M124 135L105 233M350 173L297 301" fill="none" stroke="#e2cc88" stroke-width="31"/>
+<use xlink:href="#grove" x="34" y="78"/><use xlink:href="#grove" x="178" y="64"/><use xlink:href="#grove" x="55" y="435"/>
+<use xlink:href="#field" x="205" y="21"/><use xlink:href="#field" x="386" y="21"/>
+<use xlink:href="#field" x="140" y="369"/><use xlink:href="#field" x="340" y="388"/>
+<use xlink:href="#roof" x="108" y="96"/><use xlink:href="#roof" x="731" y="93"/><use xlink:href="#roof" x="832" y="93"/>
+<g id="smallwheel" stroke="#684326" stroke-width="5" fill="none"><circle r="29" fill="#c38b4d"/><path d="M-29 0H29M0-29V29M-20-20L20 20M20-20L-20 20"/><circle r="6" fill="#f7d59d"/></g>
+<g fill="#2d5249" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">
+<rect x="30" y="180" width="151" height="33" rx="6"/><text x="106" y="202" fill="#fff1ca">Kincir barat</text>
+<rect x="680" y="110" width="193" height="33" rx="6"/><text x="776" y="132" fill="#fff1ca">Gerbang Gandum</text>
+</g>
+<path d="M10 147H395L560 226H825" stroke="#71543a" stroke-width="47" fill="none"/>
+<path d="M10 147H395L560 226H825" stroke="#4f9a98" stroke-width="38" fill="none"/>
+<path d="M10 135H395L560 214H825M10 160H395L560 238H825" stroke="#88cec2" stroke-width="3" stroke-dasharray="12 9" fill="none"/>
+<g fill="#58853c"><path d="M231 174l-17-32 18 14 7-23 6 22 18-17-13 36ZM446 202l-8-32 17 17 6-23 5 24 17-7-16 27Z"/></g>
+<g stroke="#5b574a" stroke-width="3"><rect x="560" y="-17" width="75" height="262" rx="6" fill="url(#masonry)"/><rect x="560" y="352" width="75" height="123" rx="6" fill="url(#masonry)"/>
+<rect x="550" y="160" width="96" height="90" rx="8" fill="url(#masonry)"/><rect x="550" y="352" width="96" height="108" rx="8" fill="url(#masonry)"/>
+<path d="M544 166L563 117H632L652 166ZM544 374L563 332H632L652 374Z" fill="#a6543d"/></g>
+<path d="M556 151h85m-85 208h85" stroke="#db8656" stroke-width="5"/>
+<use xlink:href="#banner" x="581" y="170"/><use xlink:href="#banner" x="581" y="380"/>
+<path d="M646 201v50m8-48v46" stroke="#413e37" stroke-width="6"/>
+<g stroke="#784e2b" stroke-width="4" fill="#d09b4d"><rect x="30" y="219" width="155" height="15" rx="5"/><path d="M50 219v-13m110 13v-13"/></g>
+<use xlink:href="#crates" x="857" y="397"/><use xlink:href="#crates" x="750" y="393"/><use xlink:href="#crates" x="798" y="430"/>
+<path d="M323 182l18-13h36l13 21-20 16h-46Z" fill="#86765c"/>
+<ellipse cx="357" cy="174" rx="20" ry="14" fill="none" stroke="#473e3a" stroke-width="9"/>
+<path d="M339 173q8-18 33-8" fill="none" stroke="#ddbc71" stroke-width="4"/>
+<path d="M364 180l15-8 9 10-17 4Z" fill="#1760c7" stroke="#f6ebc1" stroke-width="2"/>
+<path id="glint" d="M346 144l3 13 10 3-10 3-3 11-4-11-9-3 9-3Z" fill="#fff9c0"/>
+<g color="#d76835"><use xlink:href="#person" transform="translate(844 259) scale(.88)"/></g>
+<g color="#cd6948"><use xlink:href="#person" transform="translate(485 234) scale(.93)"/></g>
+<path d="M424 145v47m12-43v47" stroke="#624626" stroke-width="5"/>
+<path id="kisi" d="M420 154l22 11-7 19-22-9Z" fill="#995538" stroke="#633d2c" stroke-width="2"/>
+<g id="gateTag"><rect x="364" y="104" width="144" height="31" rx="6" fill="#193d36" id="bar"/><text x="436" y="125" text-anchor="middle" fill="#fff4d8" font-family="sans-serif" font-size="15" font-weight="bold" id="barText"></text></g>
+<g color="#ecac1f"><use xlink:href="#paper" x="813" y="226"/><use xlink:href="#paper" x="770" y="224"/></g>
+<g id="blue" color="#1752b1"><use xlink:href="#paper"/><path d="M-10-7H10" stroke="white" stroke-width="3"/>
+<path id="seal" fill="#fff6b9" stroke="#1d3d50" stroke-width="1.3" d="M0-22L6-11 0-4-6-11Z"/></g>
+<g id="sent" color="#1962bc" opacity="0"><use xlink:href="#paper"/><path id="stamp" fill="#fff6b9" stroke="#18314d" stroke-width="1.3"/></g>
+<g id="cart"><use xlink:href="#cartBody"/></g>
+<g id="speech"><path d="M600 353H820L840 337 836 353H883V399H600Z" fill="#fffae6" stroke="#805834" stroke-width="2"/>
+<text x="740" y="381" fill="#4a3725" text-anchor="middle" font-size="16" font-family="sans-serif" font-weight="600">“Kakakku cuma melipat dua.”</text></g>
+</g>
+
+<g id="sungai" display="none">
+<rect width="900" height="460" fill="url(#soil)"/><rect width="900" height="460" fill="url(#grass)"/>
+<path d="M0 46Q110 91 285 45L302 89Q82 132 0 110ZM900 46Q790 91 615 45L598 89Q810 132 900 110" fill="#688c56"/>
+<path d="M-10 245Q145 202 220 280T324 365H576Q620 365 680 279T915 245" stroke="#af915b" stroke-width="53" fill="none"/>
+<path d="M-10 245Q145 202 220 280T324 365H576Q620 365 680 279T915 245" stroke="#e1c282" stroke-width="44" fill="none"/>
+<path d="M105 227Q205 197 241 161T324 150 M795 227Q695 197 659 161T576 150" stroke="#e5d395" stroke-width="16" stroke-dasharray="4 10" fill="none"/>
+<rect x="324" y="0" width="252" height="460" fill="url(#water)"/><rect x="324" width="252" height="460" fill="url(#flow)"/>
+<g stroke-width="9" stroke="#776b4c" fill="none"><path d="M320 0v117m0 67v172m0 34v70M580 0v117m0 67v172m0 34v70"/></g>
+<g stroke-width="4" stroke="#e7d89d" fill="none"><path d="M314 0v117m0 67v172m0 34v70M586 0v117m0 67v172m0 34v70"/></g>
+<path d="M411 140L425 109 451 101 479 115 488 143 482 174 459 202 421 187Z" fill="#234f53"/>
+<path d="M417 142L428 112 451 102 476 118 483 148 473 177 455 188 422 178Z" fill="#e5d395"/>
+<path d="M426 142L436 118 454 111 472 130 475 165 442 175 428 161Z" fill="#a4ae68"/>
+<use xlink:href="#rock" x="446" y="120"/><use xlink:href="#rock" x="462" y="117"/>
+<use xlink:href="#stones" x="324"/><use xlink:href="#stones" x="480"/>
+<use id="surge0" xlink:href="#foam" x="324" opacity="0"/><use id="surge1" xlink:href="#foam" x="480" opacity="0"/>
+<g id="trace" opacity="0"><path d="M280 172H620" stroke="#fff1bb" stroke-width="4" stroke-dasharray="4 8"/><path d="M311 177v-24m278 24v-24" stroke="#7e5035" stroke-width="5"/></g>
+<g id="rope" opacity="0" fill="none" stroke="#673e28" stroke-width="7"><path d="M307 172Q363 189 450 172T593 172"/><path d="M307 171Q363 188 450 171T593 171" stroke="#fcd775" stroke-width="3"/><path d="M450 182v-27"/></g>
+<rect x="296" y="348" width="308" height="54" rx="6" fill="#71573f"/>
+<rect x="296" y="339" width="308" height="52" rx="6" fill="url(#stonework)" stroke="#876d50" stroke-width="3"/>
+<path d="M297 344H604M297 386H604" stroke="#fff1bf" stroke-width="5"/>
+<g><use xlink:href="#grove" x="31" y="80"/><use xlink:href="#grove" x="242" y="87"/><use xlink:href="#grove" x="674" y="77"/><use xlink:href="#grove" x="860" y="85"/>
+<use xlink:href="#grove" x="37" y="456"/><use xlink:href="#grove" x="160" y="464"/><use xlink:href="#grove" x="250" y="470"/>
+<use xlink:href="#grove" x="649" y="456"/><use xlink:href="#grove" x="760" y="469"/><use xlink:href="#grove" x="872" y="460"/>
+<use xlink:href="#tree" x="132" y="428"/><use xlink:href="#tree" x="819" y="431"/>
+<use xlink:href="#roof" x="110" y="92"/><use xlink:href="#roof" x="790" y="92"/>
+<g id="wheel" stroke="#5e3826" fill="none" stroke-width="6"><circle r="29" fill="#c98c56"/><path d="M-29 0H29M0-29V29M-20-20L20 20M20-20L-20 20"/><circle r="6" fill="#ffe4b1"/></g>
+<use xlink:href="#post" x="110" y="225"/><use xlink:href="#post" x="790" y="225"/></g>
+<g font-family="sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#fff6da">
+<rect x="29" y="103" width="162" height="30" rx="6" fill="#234741"/><text x="110" y="124">Pondok Kapur</text>
+<rect x="712" y="103" width="156" height="30" rx="6" fill="#234741"/><text x="790" y="124">Kincir barat</text>
+<rect x="371" y="407" width="158" height="30" rx="6" fill="#234741"/><text x="450" y="428">Jalan batu</text>
+<rect id="bg0" x="308" y="58" width="131" height="32" rx="7" fill="#194d44"/><text id="warn0" x="373" y="80">Surut</text>
+<rect id="bg1" x="461" y="58" width="131" height="32" rx="7" fill="#194d44"/><text id="warn1" x="526" y="80">Surut</text>
+<path d="M371 92v20m157-20v20" stroke="#fff6da" stroke-width="2" stroke-dasharray="3 3"/>
+</g>
+<g id="courier" color="#9acbb3" opacity="0"><use xlink:href="#person"/><rect x="-16" y="-22" width="14" height="17" fill="#a67540" stroke="#573b2b" stroke-width="2"/></g>
+</g>
+<circle id="tap" r="11" fill="none" stroke="#fff2af" stroke-width="3" opacity="0"/>
+<g id="hero" color="#ffbd39"><ellipse cy="4" rx="21" ry="10" fill="#ffeb81" fill-opacity=".4" stroke="#fff3bb" stroke-width="2.5"/><use xlink:href="#person"/></g>
+</svg>
+</div>
+<div class="actions"><p role="status" id="notice"></p><div class="tools"><button id="cap" hidden></button><button class="primary" id="act" hidden></button></div></div>
+<div id="pilot"><p id="reminder">Satu perangkat · Tanpa batas waktu</p><div class="tools"><button id="next">Ganti pemain</button><button id="reset">Mulai ulang</button></div></div>
+<details id="manual"><summary>Kendali dan aksesibilitas</summary>
+<p>Gerakkan tokoh dengan WASD atau panah. Di layar sentuh, ketuk tujuan atau geser jari di medan. Karakter bergerak lurus. Pada layar kecil, kamera mengikuti langkah tokoh. Ketuk jalan di bawah gerbang untuk melintasi tembok.</p>
+<p>Gunakan tombol tindakan saat dekat, atau tekan E. Tombol Petunjuk memberi bantuan setahap demi setahap. Jalan memutar tetap bisa dipakai. Tidak ada penalti untuk mencoba lagi.</p>
+<p><label><input id="numbers" type="checkbox"> Selalu tampilkan hitungan surut di penyeberangan</label></p>
+<p id="storage">Ganti pemain memulai kunjungan lain dengan kiriman dan laporan yang sudah tersimpan. Data ini hanya ada di peramban ini. Mulai ulang menghapus catatan G2 setelah konfirmasi.</p>
+</details>
+<details id="review"><summary>Catatan uji kunjungan ini</summary>
+<p>Waktu dicatat sejak kendali aktif selama halaman terlihat. Catatan ini lokal, tidak memuat nama akun dan hilang saat ganti pemain. Pembukaan petunjuk dipisahkan dari langkah spontan.</p>
+<p id="log"></p></details>
+<footer>Contoh singkat G2 · Durasi bebas · Permainan lokal tanpa server · Latar dan mekanik uji</footer>
+</main>
+<dialog id="popup"><h2 id="title"></h2><p id="body"></p><div class="tools"><button id="cancel">Batal</button><button id="ok" class="primary">Lanjut</button></div></dialog>
+<script src="../g1/lintasan.js"></script><script src="pagi.js"></script><script src="layar.js"></script>
+</body></html>

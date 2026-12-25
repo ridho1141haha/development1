@@ -56,4 +56,4 @@ Loncatan waktu ke hujan dan peragaan kurir sengaja dipercepat. Gerak dan waktu a
 
 Jalankan `node prototipe/g1/uji.cjs` dari akar repo. [Pemeriksaan otomatis](../../prototipe/g1/uji.cjs) memakai modul bawaan Node.js. Ia memeriksa dua arah pada 20, 30, 60 dan 120 langkah input per detik, perjalanan lewat jembatan, tepi air, pemulihan pada dua pijakan, syarat tali, arah balik, pengesahan dan pemuatan tahap. Laju input adalah masukan simulasi, bukan pengukuran performa perangkat.
 
-**Status edisi ini.** Pemeriksaan logika lokal lulus. Belum ada hasil playtest manusia, pengujian perangkat sentuh fisik maupun server. G2 akan menguji tempat perjalanan seperti ini dalam 15 menit pertama. G3 perlu membuktikan bahwa bergerak saja sudah nyaman.
+**Status edisi ini.** Pemeriksaan logika lokal lulus. Belum ada hasil playtest manusia, pengujian perangkat sentuh fisik maupun server. [G2](g2-15-menit-pertama.md) menempatkan perjalanan ini dalam rancangan 15 menit pertama. G3 perlu membuktikan bahwa bergerak saja sudah nyaman.

@@ -49,7 +49,7 @@ Satu penemuan dunia bisa langka. **Rasa menemukan sesuatu harus sering dialami.*
 | Satu perjalanan | Pilih tujuan, siapkan pendekatan, ambil risiko, capai tempat yang diinginkan, manfaatkan hasil. | Ada keuntungan yang sudah terasa sebelum pulang ke kota. |
 | Beberapa kunjungan | Temukan jalan, periksa saat hujan, siapkan perlengkapan, bandingkan kelayakan bagi pemikul dan gerobak. | Kondisi dan kemampuan berubah. Pilihan lama tetap berguna pada keadaan tertentu. |
 
-G2 akan mengatur ritme 15 menit pembuka. G1 menguji alasan pemain mengambil langkah selanjutnya. Waktu percobaan dihitung dalam waktu nyata, terpisah dari kalender dan usia NPC.
+[G2](g2-15-menit-pertama.md) merancang ritme 15 menit pembuka. G1 menguji alasan pemain mengambil langkah selanjutnya. Waktu percobaan dihitung dalam waktu nyata, terpisah dari kalender dan usia NPC.
 
 ## Apa yang menjadi milik siapa?
 
@@ -97,4 +97,4 @@ Kisah 4.13 mengajarkan bahwa dua pemain bisa saling memengaruhi lewat NPC. Ia be
 - Pemain pertama bangga melihat namanya, sedangkan pemain kedua hanya membaca hasilnya. Berikan pemain kedua masalah yang menuntut keputusan baru.
 - Pemain mengerti semua aturan tetapi tidak ingin mencoba lagi. Periksa kenyamanan gerak dan kepuasan bertindak sebelum menambah hadiah atau cerita.
 
-[Lihat percobaan, cara mengujinya dan batas kesimpulannya](g1-uji-lintasan.md) · [Lanjut ke rencana G2](../roadmap.md)
+[Lihat percobaan, cara mengujinya dan batas kesimpulannya](g1-uji-lintasan.md) · [Lanjut ke G2](g2-15-menit-pertama.md)

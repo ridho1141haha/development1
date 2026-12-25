@@ -2,9 +2,17 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Fokus sekarang • G1, identitas gameplay dan core loop
+## Fokus sekarang • G2, 15 menit pertama di Laren
 
-**Target akhir tetap MMORPG. Pengembangan dimulai dari skala kecil.** Lore dijeda di 4.13. Pertanyaan pertama untuk dimainkan di Ardela adalah bagaimana penemuan satu pemain bisa memberi orang berikutnya keputusan yang menarik.
+**MMORPG PC dan mobile tetap menjadi tujuan. Lore dijeda pada 4.13.** Di Gerbang Gandum, kendali langsung ada di tangan pemain. Apa yang membuatnya mengambil langkah pertama tanpa daftar tugas?
+
+[**Baca desain G2**](docs/gameplay/g2-15-menit-pertama.md) · [Cara mencoba dan menguji](docs/gameplay/g2-uji-pembuka.md) · [Roadmap G1–G10](docs/roadmap.md) · [Keputusan](docs/keputusan.md)
+
+Untuk uji tanpa bocoran, jalankan [Pagi di Laren](prototipe/g2/index.html) dari salinan repo sebelum membaca rincian desain. Dua area lokal memadatkan sebagian pengalaman pembuka. Tidak ada syarat bermain selama 15 menit. Belum ada server atau hasil playtest manusia.
+
+## G1 • Identitas gameplay dan core loop
+
+Pertanyaan G1 adalah bagaimana penemuan satu pemain bisa memberi orang berikutnya keputusan yang menarik.
 
 [**Baca G1**](docs/gameplay/g1-identitas-dan-core-loop.md) · [Cara mencoba lintasan](docs/gameplay/g1-uji-lintasan.md) · [Roadmap G1–G10](docs/roadmap.md) · [Keputusan](docs/keputusan.md)
 
@@ -78,7 +86,7 @@ Ardela adalah benua pertama. Judul game dan serial masih terbuka. Keduanya berba
 - **Terbuka** berarti belum ada keputusan atau rincian awalnya belum bisa dipastikan.
 - **Rahasia kreator** menjelaskan batas pengetahuan tokoh dan pemain. Sebuah rahasia bisa berstatus disepakati maupun usulan.
 
-Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G1 · Lore 4.13.
+Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G2 · Lore 4.13.
 
 ## Mulai di Laren
 
