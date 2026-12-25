@@ -2,7 +2,7 @@
 
 [Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
 
-**Posisi cerita selepas 4.9.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
+**Posisi cerita selepas 4.10.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
 
 Hal yang tetap berjalan di luar pelabuhan mencakup sol sepatu Tesa, pengujian jalur tandu setelah hujan, serta keluarga pekerja yang masih menunggu salinan laporan dari Bukit Piagam.
 
@@ -61,3 +61,9 @@ Mira menyaksikan kesalahan daftar lama dari meja pulang. Perbaikan berupa pertan
 Jori mengenali tanda pasak dari pesanan yang pernah disortirnya. Penguji galangan yang memastikan fungsi pasak dan keadaan dudukan. Mira menyimpan posisi Rimba Hanyut bersama waktunya, kemudian memperbarui kertas minyak yang diletakkan di atas peta dasar. Arah rumpun dapat berubah tanpa menghapus riwayat pengamat.
 
 Kantong akar bakau layar hanya menopang rumpun dalam waktu singkat. Sifat ini tidak membuktikan adanya hubungan dengan Ilyon atau Nivara. Perahu dan rakit di Teluk Laren tetap tunduk pada batas musim.
+
+## Uang dan pengetahuan pribadi
+
+Anggaran 48 keping untuk *Pipit* mencakup beberapa penerima. Levan memperoleh 6 keping, sama seperti masing-masing dari dua awak lain. Target bersama 120 keping mencakup 12 keping cadangan. Harga sup dan roti di Gandum Emas biasanya 1 keping. Kelangkaan yang berkepanjangan dapat menaikkannya menjadi 2. Hujan tidak otomatis berarti pasokan kurang.
+
+[Dialog NPC](../desain/dialog-npc.md) memakai informasi yang sudah diketahui tokoh pada waktu tersebut. Kebenaran untuk penulis dan apa yang boleh diceritakan kepada tamu disimpan terpisah. Jangan berikan seluruh buku ini sebagai konteks percakapan pemain.

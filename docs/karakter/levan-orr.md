@@ -24,4 +24,6 @@ Di [Kuahnya Dipisah](../cerita/kuahnya-dipisah.md), pekerjaannya di rumah membua
 
 Di [Pasak yang Harus Patah](../cerita/pasak-yang-harus-patah.md), Levan hampir menggunakan uang tabungan untuk mengganti bagian kapal yang sudah retak sebelum mereka berangkat. Ia menyimpan dayung pertama di penginapan dengan kait buatan Jori. Perahu mereka sendiri masih harus ditabung.
 
+[Rencana tabungan perahu](../ardela/uang-dan-biaya-hidup.md) mencakup satu dayung tambahan dan dana perbaikan. Angka 30 hari kerja adalah perbandingan daya beli pada harga biasa, bukan durasi wajib jalan cerita.
+
 **Batas lintas media.** Dalam serial ia memiliki akun, teman, jadwal dan pilihan pribadi. Dalam MMORPG publik tidak ada NPC Levan yang diwajibkan memimpin pencarian, membeli perahu, mendampingi Mira atau mengisi halaman pertama atlas. Semua kesempatan itu tetap terbuka bagi pemain.

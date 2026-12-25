@@ -2,7 +2,7 @@
 
 [Guild di Laren](../ardela/guild-laren.md) · [Serikat profesi](../ardela/serikat-profesi.md) · [Pasak yang Harus Patah](../cerita/pasak-yang-harus-patah.md) · [Sistem MMORPG](mmorpg.md)
 
-**Rancangan untuk diuji.** Aturan ini menjelaskan pengalaman yang ingin dicapai di Laren. Jumlah pendiri, batas kas dan angka biaya adalah contoh sampai ada pengujian permainan. Perhitungan memakai satuan sementara. Nilai mata uang resmi dibahas dalam 4.10.
+**Rancangan untuk diuji.** Aturan ini menjelaskan pengalaman yang ingin dicapai di Laren. Jumlah pendiri, batas kas dan angka biaya adalah contoh sampai ada pengujian permainan. Dalam [rancangan 4.10](../ardela/uang-dan-biaya-hidup.md), setiap angka pada contoh sewa dihitung dalam keping Valeris.
 
 ## Dua teman boleh membeli perahu
 
@@ -49,7 +49,7 @@ Roda Pagi memesan pengukuran. Lunas Hijau menyewakan *Pipit* beserta alat. Linta
 | Tambahan untuk pengukuran lengkap | 8 | 0 |
 | **Jumlah** | **48** | **40** |
 
-Delapan satuan tetap menjadi milik Roda Pagi. Dari 40 yang dipakai, 18 masuk ke awak, 12 ke pemilik, 6 ke penyedia bekal dan 4 ke bengkel untuk mengganti persediaan pasak. Tiap awak memperoleh 6. Tagihan dudukan lama sebesar 7 adalah pengeluaran pemilik dari kas perawatan. Sisa penerimaan sewa Lunas Hijau sebesar 5 sebelum biaya lain. Tidak ada potongan kedua pada upah untuk pasak yang sama.
+Delapan keping tetap menjadi milik Roda Pagi. Dari 40 yang dipakai, 18 masuk ke awak, 12 ke pemilik, 6 ke penyedia bekal dan 4 ke bengkel untuk mengganti persediaan pasak. Tiap awak memperoleh 6. Tagihan dudukan lama sebesar 7 adalah pengeluaran pemilik dari kas perawatan. Sisa penerimaan sewa Lunas Hijau sebesar 5 sebelum biaya lain. Tidak ada potongan kedua pada upah untuk pasak yang sama.
 
 Jika perjalanannya lengkap dan pasak tetap utuh, total menjadi 44. Jika berbalik sebelum alat tersangkut dan memakai seluruh bekal, total menjadi 36. Selisih itu membuat penghematan alat berguna tanpa mendorong awak menyembunyikan kerusakan.
 

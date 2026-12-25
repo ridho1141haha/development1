@@ -10,6 +10,10 @@
 
 Di ladang ada cincin tambat yang sukar dijelaskan bila melihat sungai sekarang. Menemukan bekas terusan dapat memindahkan arus barang dan mengurangi ketergantungan pada gudang tertentu. Cincin itu petunjuk sejarah kota. Ia tidak mengungkap identitas pemilik ladang.
 
+## Obrolan di dekat tungku
+
+[Aldren dalam prototipe dialog](../desain/dialog-npc.md) memberi tempat untuk tamu basah, mengingat pesanan yang dilayani di mejanya dan menjawab kabar Tesa sesuai apa yang sampai di pintu penginapan. [Harga sup dan ranjang](../ardela/uang-dan-biaya-hidup.md) datang dari daftar resmi Bera. Informasi di bagian rahasia berikut dikeluarkan dari kartu percakapan sehari-hari.
+
 ## Rahasia kreator • Identitas asli
 
 Aldren adalah Arkhazil, Raja Iblis pertama. Ia mengasingkan diri ke dunia utama, memperoleh tubuh fisik yang sempurna, dan mengorbankan sebagian besar kekuatannya. Ia memilih kehidupan damai. Istrinya manusia biasa. Ia mengungkapkan identitas aslinya kepadanya setelah mereka memiliki anak.

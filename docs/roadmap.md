@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • Bagian 4.9 terdokumentasi.** Laren memiliki sejarah, pemerintahan, keluarga berpengaruh, usaha warga, rute awal, organisasi penjelajah, guild dan serikat. Fase 5 memiliki rancangan pengakuan penemuan serta kontrak bersama. Serial memiliki tiga kisah awal. Belum ada build yang membuktikan rancangan ini berfungsi.
+**Posisi saat ini • Bagian 4.10 terdokumentasi.** Harga, upah dan pasar Laren sudah mempunyai contoh hitung. Ada demo terpisah untuk menguji klasifikasi obrolan Aldren secara lokal. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
 
 ## Sepuluh fase kerja
 
@@ -11,8 +11,8 @@
 | 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
-| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa menghubungkan Laren dengan Dusun Tanggul. Lembaga penjelajahan dan satu kasus pesisir sudah ditulis. |
-| 5 | Sistem inti MMORPG | Tujuan eksplorasi dan konsekuensi politik sudah ada. Aturan teknis belum selesai. |
+| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, harga dan upah awal sudah ditulis. |
+| 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif dan kepemilikan. Belum diuji pada server. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
 | 7 | Prototipe | Sasaran uji di bawah. Implementasi belum terverifikasi. |
 | 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
@@ -92,9 +92,19 @@ Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya nas
 | [Aturan pemain dan contoh biaya](desain/guild-pemain.md) | Uji kepemilikan bersama, titipan saat anggota keluar, pengganti pengurus dan sengketa giliran. |
 | [Pasak yang Harus Patah](cerita/pasak-yang-harus-patah.md) | Temukan retak sebelum berangkat, hindari akar atau buktikan penyebab kerusakan setelah pulang. |
 
-## Berikutnya • 4.10, mata uang dan biaya hidup
+## 4.10 • Ekonomi dan percakapan NPC
 
-Mulai dari satu hari kerja di Laren. Bandingkan upah awak dengan makan malam, sewa ranjang, penggantian alat dan tabungan perahu. Uji pengaruh pasokan gandum, biaya gudang dan cuaca pada harga roti. Sesudahnya bahas kepercayaan, kalender, organisasi kriminal, desa, ekosistem dan dungeon awal.
+| Hasil pengembangan | Uji berikutnya |
+|---|---|
+| [Satuan uang dan daya beli](ardela/uang-dan-biaya-hidup.md) | Bandingkan pemain baru, perajin dan pengangkut. Ukur waktu nyata untuk menumpang, menyewa serta membeli perahu. |
+| [Perubahan stok dan harga pasar](desain/ekonomi-laren.md) | Periksa hujan singkat, gangguan berkepanjangan, pasokan alternatif, gudang kosong dan pasar yang pulih. |
+| [Dialog selektif Aldren](desain/dialog-npc.md) | Bandingkan naskah, pencocokan topik dan pemilihan balasan dengan model bahasa. Uji bahasa pemain sungguhan dan kegagalan layanan. |
+
+Demo Aldren yang terpisah memakai 160 contoh dengan 12 topik dan aturan untuk fakta penting. Pemeriksaan lokal menilai perilaku simulasi. Belum ada bukti biaya layanan, mutu produksi atau kapasitas pemain serentak.
+
+## Berikutnya • 4.11, kepercayaan dan kalender Laren
+
+Mulai dari pagi peringatan banjir. Ikuti anak-anak yang berjalan di sepanjang ubin biru, tempat doa pelaut, kerja Bera menyiapkan makanan serta perbedaan keyakinan antarkeluarga. Pisahkan apa yang dipercayai warga dari sejarah yang hanya diketahui penulis.
 
 ## Uji terpenting sebelum memperluas area
 

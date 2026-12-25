@@ -56,7 +56,7 @@ Ia melihat nama orang lain di peta. Seorang pengangkut memintanya membawakan ker
 
 ## Uji ekonomi dengan satu contoh
 
-Gunakan satuan hitung sementara. Di jalan lama, satu kiriman berbiaya 12 untuk angkut dan 4 untuk gudang, total 16. Jalur baru memerlukan 7 untuk perjalanan, 5 untuk pemikul dan 2 untuk susut atau kerusakan, total 14. Jika hujan membuat susut naik menjadi 6, ongkosnya menjadi 18. Pada hari semacam itu gudang Ravelle kembali menarik. Angka ini menguji alasan pedagang berganti jalur. Mata uang dan harga sebenarnya belum ditetapkan.
+Gunakan [keping Valeris](../ardela/uang-dan-biaya-hidup.md) untuk ukuran kiriman yang sama. Di jalan lama, satu kiriman berbiaya 12 untuk angkut dan 4 untuk gudang, total 16. Jalur baru memerlukan 7 untuk perjalanan, 5 untuk pemikul dan 2 untuk susut atau kerusakan, total 14. Jika hujan membuat susut naik menjadi 6, ongkosnya menjadi 18. Pada hari semacam itu gudang Ravelle kembali menarik. Angka ini menguji alasan pedagang berganti jalur. Harga dan ongkos masih perlu pengujian. [Baca simulasi stok dan permintaan](ekonomi-laren.md).
 
 ## Uji kedua di laut
 

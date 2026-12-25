@@ -65,6 +65,10 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 
 Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas banyak pekerjaan dapat [mendirikan guild](guild-pemain.md). Pengrajin dapat belajar di [serikat](../ardela/serikat-profesi.md) atau menguji barang tanpa menjadi anggota. Keahlian bertahan ketika seseorang keluar. [Kasus Pipit](../cerita/pasak-yang-harus-patah.md) menguji konsekuensi ketika pelayaran dihentikan demi keselamatan.
 
+## Ekonomi dan percakapan yang mengikuti dunia
+
+[Perekonomian Laren](ekonomi-laren.md) menentukan apa yang tersedia di meja Bera. [Harga dan upah](../ardela/uang-dan-biaya-hidup.md) memberi patokan untuk misi awal. [Percakapan dengan Aldren](dialog-npc.md) memakai perubahan cuaca, kabar yang sampai ke penginapan dan riwayat lokal tamu. AI membantu sebagian percakapan. Layanan utama dapat diakses meskipun AI tidak tersedia.
+
 ## Keputusan desain yang belum dibuat
 
 Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, kematian dan respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.

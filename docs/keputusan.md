@@ -33,6 +33,13 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - **Versi serial.** Jori diterima magang. Perahu sewaan Levan kembali sebelum pengukuran selesai dalam [Pasak yang Harus Patah](cerita/pasak-yang-harus-patah.md). Pemain dapat menghindari kerusakan atau menemukan cacat perahu lebih awal.
 - **Rancangan uji.** [Pendirian guild, pemungutan suara, jaminan dan nilai kontrak](desain/guild-pemain.md) belum diuji di dalam permainan. Hak atas laba tidak memindahkan nama penemu.
 
+### 4.10 • Ekonomi dan dialog NPC
+
+- **Arah penggagas.** Gunakan AI secara selektif untuk interaksi dinamis. Obrolan di luar quest merupakan titik awal.
+- **Keputusan penulis.** Valeris membedakan [keping, layar dan mahkota](ardela/uang-dan-biaya-hidup.md). Kondisi pasokan memengaruhi pilihan menu. [Pasar Timbang](desain/ekonomi-laren.md) mengurus penukaran dan pengukuran. Mata uang Nivara dan kerajaan lain tetap terpisah.
+- **Rancangan teknis.** [Aldren](desain/dialog-npc.md) menjadi uji pertama. Riwayat dipisahkan per karakter. AI tidak dapat mengubah harga, reputasi atau status dunia melalui percakapan.
+- **Belum terkunci.** Harga akhir, lama satu giliran, ambang kelangkaan, model generatif, anggaran layanan, cara penerapan pada engine dan penyimpanan lintas sesi harus diuji dulu.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

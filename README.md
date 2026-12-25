@@ -2,7 +2,13 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Bab terbaru • 4.9
+## Bab terbaru • 4.10
+
+Berapa lama Levan dan temannya harus bekerja untuk membeli perahu pertama? Ikuti [enam keping upah di Laren](docs/ardela/uang-dan-biaya-hidup.md), lalu telusuri [perjalanan gandum dari ladang sampai menjadi roti](docs/desain/ekonomi-laren.md).
+
+**Percobaan dialog NPC.** [Bagaimana Aldren menjawab pemain](docs/desain/dialog-npc.md) membahas obrolan bebas, pengetahuan setiap tokoh, memori per tamu dan waktu yang tepat menggunakan model bahasa. Harga, transaksi, hadiah serta kemajuan dunia tetap diputuskan sistem permainan.
+
+## 4.9 • Guild dan profesi
 
 Di Teluk Laren, satu rumpun pohon sedang melintasi jalur perahu. *Pipit* terpaksa berbalik. Saat sandar, para awak menerima tagihan perbaikan. Baca [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) atau mulai dari [magang Jori di Palu Tiga](docs/ardela/serikat-profesi.md).
 
@@ -52,6 +58,7 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 | 4.7 · Serial | [Levan Orr](docs/karakter/levan-orr.md) · [Episode pembuka](docs/cerita/kuahnya-dipisah.md) |
 | 4.8 · Penjelajahan | [Balai Ekspedisi](docs/ardela/balai-ekspedisi.md) · [Lintas Rami](docs/ardela/lintas-rami.md) · [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md) |
 | 4.9 · Guild dan profesi | [Guild Laren](docs/ardela/guild-laren.md) · [Serikat dan magang](docs/ardela/serikat-profesi.md) · [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) · [Aturan permainan](docs/desain/guild-pemain.md) |
+| 4.10 · Ekonomi dan dialog | [Harga di Laren](docs/ardela/uang-dan-biaya-hidup.md) · [Pasar dan perdagangan](docs/desain/ekonomi-laren.md) · [AI untuk NPC](docs/desain/dialog-npc.md) |
 
 ## Daftar bacaan
 
@@ -80,4 +87,4 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 
 [Dunia](docs/peta/dunia.webp) · [Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Nivara](docs/peta/nivara.webp) · [Laren](docs/peta/laren.webp)
 
-Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Belum ada hasil pengujian perangkat lunak atau episode animasi yang diklaim selesai.
+Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Demo dialog lokal terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.
