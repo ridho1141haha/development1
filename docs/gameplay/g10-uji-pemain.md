@@ -1,6 +1,6 @@
 # Hulu Laren • Uji pembuka dengan 3–5 pemain
 
-[versi uji 3cd8b90](https://github.com/ridho1141haha/development1/blob/3cd8b90cb417915b9f658ee6ffc290fe3d5594f3/prototipe/laren/standalone.html) · [Desain pembuka G2](g2-15-menit-pertama.md) · [Uji G10](g10-acceptance-report.md) · [Roadmap](../roadmap.md)
+[versi uji 8ccfcc3](https://github.com/ridho1141haha/development1/blob/8ccfcc322ff0f2f74eee1b67684bf592414c0001/prototipe/laren/standalone.html) · [Desain pembuka G2](g2-15-menit-pertama.md) · [Uji G10](g10-acceptance-report.md) · [Roadmap](../roadmap.md)
 
 **Pertanyaan tunggal** — apakah pemain melihat kejanggalan, membentuk dugaan lalu mengujinya sebelum mendapat petunjuk solusi? Catat tindakan dan ucapan. Tujuan kedua adalah pengamatan pendukung. Menekan E di dekat titik awal, mengumpulkan XP atau menyebut rencana sesudah sesi belum membuktikan inisiatif.
 
@@ -9,7 +9,7 @@ Gunakan **ya** bila tindakan dan penjelasan pemain menunjukkan penyelidikan mand
 ## Siapkan sebelum peserta datang
 
 1. Pilih 3–5 orang yang belum pernah mencoba pembuka ini. Campurkan PC dan ponsel. Gunakan versi build yang sama dan catat perangkat serta kendalinya. Jika kamu pembuat game, gunakan percobaanmu sebagai latihan pengamat.
-2. Dari versi tetap yang ditautkan di atas, unduh HTML lewat **Download raw file**. Jika memakai salinan repo, pilih commit `3cd8b90`. Buka `prototipe/laren/standalone.html` lalu pilih **Uji pemain baru**. Atau jalankan `node prototipe/laren/server.cjs` dan buka [layar uji langsung](http://127.0.0.1:8787/#uji) di komputer yang menjalankan server. Mode ini tetap lokal. Serahkan perangkat saat layar **Mulai dari awal** sudah terlihat agar peserta tidak membaca petunjuk di menu utama.
+2. Dari versi tetap yang ditautkan di atas, unduh HTML lewat **Download raw file**. Jika memakai salinan repo, pilih commit `8ccfcc3`. Buka `prototipe/laren/standalone.html` lalu pilih **Uji pemain baru**. Atau jalankan `node prototipe/laren/server.cjs` dan buka [layar uji langsung](http://127.0.0.1:8787/#uji) di komputer yang menjalankan server. Mode ini tetap lokal. Serahkan perangkat saat layar **Mulai dari awal** sudah terlihat agar peserta tidak membaca petunjuk di menu utama.
 3. Setiap peserta mendapat dunia baru, nama Penjelajah dan 0 XP. Dua slot biasa dan dunia server tetap utuh. Pilihan **Uji tahap** disembunyikan. **Bantuan** tetap tersedia. Jelaskan apa yang direkam, minta persetujuan sebelum menyimpan hasil, dan pakai kode P01–P05 tanpa nama asli.
 4. Biarkan peserta menekan **Mulai sesi**. Gunakan satu kalimat pembuka.
 
@@ -58,3 +58,13 @@ Laporkan jumlah ya, tidak dan ragu beserta jumlah peserta yang benar-benar berma
 ## Tindak lanjut
 
 Setelah 3–5 sesi, tutup prototipe JS. Pilih satu masalah dengan bukti tindakan yang jelas. Jika kendali menghalangi pemain, prioritaskan gerak dan kamera 3D. Jika petunjuk tidak terlihat, uji posisi kincir dan gerak perahu sejak spawn. Jika misteri dipahami tetapi pemain berhenti, cek apa yang tampak dari titik hasil pertama. Bandingkan dengan [arah Unity URP](../keputusan.md#arah-berikutnya--hulu-laren-3d). Hasil sesi tunggal tidak menguji jaringan.
+
+## Catatan pengamat setelah uji agen (jangan dibacakan)
+
+Tiga agen memakai build `3cd8b90`. Pisahkan hasil itu dari P01–P05. Sebelum sesi, periksa D-pad dan aksi kontekstual pada perangkat sentuh tanpa rotasi. Di PC, klik peta setelah memilih sasaran lalu uji Spasi. H membuka Bantuan, Esc menutupnya. Simulasi lokal berhenti selama Bantuan terbuka, jam pengamatan tetap berjalan. Dunia bersama tetap berjalan. Mulai ulang sesi bersih setelah pemeriksaan.
+
+Tidak ada agen yang menyelesaikan jalur batu. Jumlah jatuh mencakup seluruh sungai, termasuk dekat jembatan. Laporan tidak merekam durasi tiap tekanan atau posisi setiap pendaratan. Jeda otomasi dan pergantian pasang dapat memengaruhi hasil.
+
+Kontrol pembanding dalam `tests/hotfix.cjs` dimulai di tengah lintasan, dua meter dari pusat sungai. Empat lompatan dengan selang 40 langkah simulasi dan arah ditahan 17 langkah (sekitar 283 ms) per lompatan berhasil dua arah saat surut. Ke utara, 20 langkah (333 ms) membuat lompatan ketiga melewati batu. Mulai pada detik ke-5 dengan 17 langkah juga gagal karena batu utara terendam. Waktu ini khusus posisi dan kecepatan uji.
+
+Catat apakah peserta melihat batu, membaca perubahan air, memahami cara memperpendek lompatan, mencapai pulau dan memilih beralih ke jembatan. Lewat jembatan tetap sah. Jangan berikan pola input di atas kepada peserta.

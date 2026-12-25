@@ -7,7 +7,7 @@ Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Win
 
 ## Fokus sekarang • Uji pembuka Hulu Laren
 
-**Fitur JS/Canvas dibekukan.** Pakai [versi uji 3cd8b90](https://github.com/ridho1141haha/development1/blob/3cd8b90cb417915b9f658ee6ffc290fe3d5594f3/prototipe/laren/standalone.html) untuk semua peserta. Unduh HTML, buka **Uji pemain baru** dan baru serahkan perangkat. Amati 3–5 pemain, masing-masing hingga 15 menit. Apakah mereka menyelidiki kejanggalan tanpa penanda misi dan tanpa bocoran? Belum ada hasil manusia.
+**Fitur JS/Canvas dibekukan.** Pakai [versi uji 8ccfcc3](https://github.com/ridho1141haha/development1/blob/8ccfcc322ff0f2f74eee1b67684bf592414c0001/prototipe/laren/standalone.html) untuk semua peserta. Unduh HTML, buka **Uji pemain baru** dan baru serahkan perangkat. Amati 3–5 pemain, masing-masing hingga 15 menit. Apakah mereka menyelidiki kejanggalan tanpa penanda misi dan tanpa bocoran? Belum ada hasil manusia.
 
 **Sesudah observasi** — gunakan Unity 6 URP untuk menguji pembuka yang sama di Windows dan Android. [Batas pekerjaan dan keputusan](docs/keputusan.md#arah-berikutnya--hulu-laren-3d).
 
