@@ -10,6 +10,12 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## D4 • Pertarungan dan senjata
+
+25 Desember 2026 · [D4.1–7](desain/d4-combat-dan-senjata.md) · [Progres](progres.md)
+
+Pendekar murni dapat mencapai kemampuan luar biasa lewat latihan ekstrem dan penguasaan teknik tingkat tinggi sekaligus. Penguatan tubuh dengan mana khusus pendekar magis. Waktu pertahanan D4 masih usulan uji. Build G10 tetap.
+
 ## D3 • Progresi karakter
 
 [D3 • Progresi karakter](desain/d3-progresi-karakter.md) • 25 Desember 2026. D3.1–17 menetapkan progresi dominan horizontal tanpa kelas tetap. Batas manusia normal 100, pertumbuhan melambat setelah 70. Sebelas atribut utama mendukung jalur magis dan nonmagis. Latihan terjadi saat aktif, offline hanya memulihkan dan mengonversi stimulus sebelumnya.

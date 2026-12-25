@@ -3,7 +3,7 @@
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 [CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml) memeriksa data lokal yang terlacak, hasil build, regresi Node dan Chromium setiap push dan pull request. Simpan hasil observasi di `playtest-private/`. Jangan unggah token, data dunia atau naskah privat.
 
-Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Windows dan Android. D1–D3 tetap rancangan jangka panjang. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Uji beban, latensi, putus sambung dan pemulihan data sebelum memilih arsitektur produksi.
+Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Windows dan Android. D1–D4 tetap rancangan jangka panjang. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Uji beban, latensi, putus sambung dan pemulihan data sebelum memilih arsitektur produksi.
 
 ## Fokus sekarang • Uji pembuka Hulu Laren
 
@@ -14,6 +14,8 @@ Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Win
 **Satu peta untuk menguji perjalanan dari langkah pertama sampai perubahan yang bisa dipakai pemain lain.** Raveldis tetap menargetkan MMORPG PC dan mobile di dunia Mirvaska. Lore dijeda di 4.13.
 
 [Desain D1 • Identitas dan kehidupan pemain](docs/desain/d1-identitas-pemain.md) mencakup jangkar jiwa, kematian, usia, warisan, pernikahan dan dendam NPC. Implementasi sistem keluarga ditunda.
+
+[Progres proyek](docs/progres.md) · [Desain D4 • Pertarungan dan senjata](docs/desain/d4-combat-dan-senjata.md)
 
 [Desain D3 • Progresi karakter](docs/desain/d3-progresi-karakter.md) membahas level, atribut, latihan, profesi, perlengkapan, NPC, endgame dan privasi profil.
 

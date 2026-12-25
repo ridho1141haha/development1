@@ -28,6 +28,11 @@ Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 te
 - [ ] Sesudah observasi pembuka, bandingkan lintasan kedua, jalur nonmagis dan kesempatan pemain terlambat. Uji privasi profil sebelum menampilkan statistik multiplayer.
 - [ ] Tunda sistem generasi, simulasi NPC skala besar dan endgame. Tetap fokus pada Hulu Laren.
 
+## D4 • Pertarungan
+
+- [x] Catat [D4.1–7](desain/d4-combat-dan-senjata.md) sampai sumber daya dan tenaga internal.
+- [ ] Bahas D4.8 tentang kerusakan dan zirah. Lihat [progres dan prioritas pengujian](progres.md).
+
 ## Fase G • Fondasi gameplay
 
 Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik. Pembuatan dan pengujian kode boleh berjalan bersama penulisan.

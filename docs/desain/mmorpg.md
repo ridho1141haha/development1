@@ -85,6 +85,8 @@ Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas ba
 
 ## Progresi dan pertanyaan produksi
 
+[D4 • Pertarungan dan senjata](d4-combat-dan-senjata.md) mencakup D4.1–7 sampai stamina, kelelahan dan tenaga internal. Lihat [progres](../progres.md) untuk batas implementasi.
+
 [D3 • Progresi karakter](d3-progresi-karakter.md) menetapkan arah level, atribut, spesialisasi tanpa kelas tetap, equipment, NPC dan privasi statistik. G6–G7 tetap acuan prototipe.
 
 Rumus atribut, kurva level, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, durasi penalti kematian dan urutan lokasi respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.
