@@ -4,7 +4,7 @@
 
 ## Fokus sekarang • Uji pembuka Hulu Laren
 
-**Fitur JS/Canvas dibekukan.** Pakai [versi uji 84600e7](https://github.com/ridho1141haha/development1/blob/84600e72f294ccbf21b93c45321326bafe06cf5b/prototipe/laren/standalone.html) untuk semua peserta. Unduh HTML, buka **Uji pemain baru** dan baru serahkan perangkat. Amati 3–5 pemain, masing-masing hingga 15 menit. Apakah mereka menyelidiki kejanggalan tanpa penanda misi dan tanpa bocoran? Belum ada hasil manusia.
+**Fitur JS/Canvas dibekukan.** Pakai [versi uji 3cd8b90](https://github.com/ridho1141haha/development1/blob/3cd8b90cb417915b9f658ee6ffc290fe3d5594f3/prototipe/laren/standalone.html) untuk semua peserta. Unduh HTML, buka **Uji pemain baru** dan baru serahkan perangkat. Amati 3–5 pemain, masing-masing hingga 15 menit. Apakah mereka menyelidiki kejanggalan tanpa penanda misi dan tanpa bocoran? Belum ada hasil manusia.
 
 **Sesudah observasi** — gunakan Unity 6 URP untuk menguji pembuka yang sama di Windows dan Android. [Batas pekerjaan dan keputusan](docs/keputusan.md#arah-berikutnya--hulu-laren-3d).
 
