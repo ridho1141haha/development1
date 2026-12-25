@@ -1,4 +1,4 @@
-# Ardela • Catatan pengembangan
+# Raveldis • Catatan pengembangan
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
@@ -74,7 +74,7 @@ Di Laren, delapan orang pulang dari sebuah ekspedisi. Buku keberangkatan mencata
 
 Itulah pembuka kisah [Satu Nama Kurang](docs/cerita/satu-nama-kurang.md). Pemain yang mencari orang kesembilan bisa menemukan jalan yang kelak dipakai kafilah, mengubah harga barang, dan meninggalkan namanya di atlas. Pemain lain kemudian hidup dengan hasil penemuan itu.
 
-Ardela adalah benua pertama. Judul game dan serial masih terbuka. Keduanya berbagi sejarah awal yang sama, lalu pilihan pemain dan tokoh utama anime bisa menghasilkan dua sejarah berbeda.
+**Raveldis** adalah judul kerja game dan serial animasi. Dunia utama keduanya bernama **Mirvaska**. Petualangan pemain dimulai di kota Laren, di benua Ardela. Keduanya berbagi sejarah awal yang sama, lalu pilihan pemain dan tokoh utama anime bisa menghasilkan dua sejarah berbeda.
 
 > **Peringatan spoiler.** Bagian khusus kreator memuat informasi yang belum diketahui tokoh dan pemain. Semua berkas di repositori publik dapat dibaca siapa pun. Untuk mengikuti alur tanpa membongkar rahasia, mulai dari [Penginapan Gandum Emas](docs/ardela/gandum-emas.md).
 

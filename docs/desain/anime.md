@@ -1,4 +1,4 @@
-# Serial animasi • Hidup di dua dunia
+# Raveldis • Serial animasi • Hidup di dua dunia
 
 [Indeks tematik](../../README.md) · [Mira](../karakter/mira.md) · [MMORPG](mmorpg.md)
 
@@ -33,4 +33,4 @@ Mira membangun hubungan dekat dengan MC, dapat bergabung dalam ekspedisinya, dan
 
 ## Masih terbuka
 
-Judul serial, format produksi, alur satu musim penuh, durasi, dialog final, gaya visual dan papan cerita masih terbuka. Tiga kisah di atas merupakan rancangan cerita.
+Format produksi, alur satu musim penuh, durasi, dialog final, gaya visual dan papan cerita masih terbuka. Tiga kisah di atas merupakan rancangan cerita.

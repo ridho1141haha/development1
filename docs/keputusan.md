@@ -1,5 +1,12 @@
 # Keputusan kreatif dan pertanyaan terbuka
 
+## Identitas proyek • B3
+
+**Raveldis** menjadi judul kerja MMORPG dan serial animasi. **Mirvaska** adalah nama kerja planet sekaligus dunia utama dalam kedua versi cerita. Ardela tetap menjadi benua pertama dan Laren kota awal pemain.
+
+**Status merek per 25 Desember 2026.** Penelusuran awal di [PDKI](https://pdki-indonesia.dgip.go.id/) dan [WIPO](https://branddb.wipo.int/en/) belum menemukan nama identik. Tinjauan kemiripan di kelas 9 dan 41 masih terbuka, termasuk RAVELIC di Prancis (4343932) yang mencakup produksi audiovisual. Pemakaian nama kerja ini belum memastikan ketersediaan merek untuk rilis komersial.
+
+
 [Indeks tematik](../README.md) · [Roadmap](roadmap.md) · [Denah Laren](ardela/laren.md)
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
@@ -107,5 +114,5 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 
 - Penerapan denah Laren dalam permainan perlu dinilai dari waktu tempuh, jalur air dan fungsi layanan yang berulang. Ukur perjalanan sebelum mengunci ukuran area permainan.
 - Aturan penemuan, atribusi kelompok, ekonomi dan kepemilikan tanah belum diuji. Penyelesaian quest yang ada di dokumen masih menggambarkan pilihan desain.
-- Judul proyek, nama planet, rincian tatanan peradaban kuno, nama lembaga penelitian, hukum sihir, daftar pejuang terakhir dan sanksi perjanjian belum dipastikan dalam catatan ini.
+- Rincian tatanan peradaban kuno, nama lembaga penelitian, hukum sihir, daftar pejuang terakhir dan sanksi perjanjian belum dipastikan dalam catatan ini.
 - Naskah awal karakter dapat berubah. Detail yang tidak dapat dipulihkan dari pembicaraan lama dibiarkan terbuka alih-alih ditetapkan dari kode pilihan tanpa uraian.

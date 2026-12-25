@@ -1,4 +1,4 @@
-# Atlas dunia dan tujuh ras
+# Atlas Mirvaska dan tujuh ras
 
 [Indeks](../../README.md) · [Kronologi Ardela](../ardela/sejarah.md) · [Musim permainan](../desain/mmorpg.md)
 
@@ -8,9 +8,11 @@
 
 ## Bentuk dunia
 
+Mirvaska adalah nama kerja planet yang menjadi latar utama Raveldis.
+
 **Disepakati.** Planet berbentuk bulat dan lebih besar daripada Bumi. Enam benua membentang di permukaan. Benua ketujuh melayang. Ada dunia bawah tanah dan peradaban dasar laut. Perpindahan antarlapisan memerlukan rute tersendiri.
 
-**Usulan ukuran.** Diameter sekitar 1,3 kali Bumi dengan gravitasi yang dirasakan mendekati Bumi. Skala planet dalam cerita, jarak di peta dan lama perjalanan nyata pemain masih perlu dibedakan. Nama planet belum ditetapkan.
+**Usulan ukuran.** Diameter sekitar 1,3 kali Bumi dengan gravitasi yang dirasakan mendekati Bumi. Skala planet dalam cerita, jarak di peta dan lama perjalanan nyata pemain masih perlu dibedakan.
 
 | Kawasan | Bentang alam dan penghuni | Usulan penemuan yang mengubah kehidupan setempat |
 |---|---|---|
