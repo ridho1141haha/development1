@@ -2,7 +2,15 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Terbaru • 4.13, dua pemain di Pasar Timbang
+## Fokus sekarang • G1, identitas gameplay dan core loop
+
+**Target akhir tetap MMORPG. Pengembangan dimulai dari skala kecil.** Lore dijeda di 4.13. Pertanyaan pertama untuk dimainkan di Ardela adalah bagaimana penemuan satu pemain bisa memberi orang berikutnya keputusan yang menarik.
+
+[**Baca G1**](docs/gameplay/g1-identitas-dan-core-loop.md) · [Cara mencoba lintasan](docs/gameplay/g1-uji-lintasan.md) · [Roadmap G1–G10](docs/roadmap.md) · [Keputusan](docs/keputusan.md)
+
+Di [Jejak di Punggung Kapur](prototipe/g1/index.html), pilih rute, baca arus dan buktikan arah pulang setelah hujan. Dua giliran memakai satu perangkat. Simpan tiga berkas permainan sesuai panduan uji untuk memainkannya. Hasil lokal belum menguji jaringan atau pengalaman 15 menit penuh.
+
+## Lore terakhir • 4.13, dua pemain di Pasar Timbang
 
 Kendi berangkat membawa surat dan keluar dari permainan. Ranting masuk sesudahnya, memegang ujung selembar terpal dan menulis namanya di bawah nama orang yang belum pernah ia temui. Tiga hari kemudian, dua benda di serambi masih bisa menceritakan pilihan mereka.
 
@@ -70,7 +78,7 @@ Ardela adalah benua pertama. Judul game dan serial masih terbuka. Keduanya berba
 - **Terbuka** berarti belum ada keputusan atau rincian awalnya belum bisa dipastikan.
 - **Rahasia kreator** menjelaskan batas pengetahuan tokoh dan pemain. Sebuah rahasia bisa berstatus disepakati maupun usulan.
 
-Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain dan cerita.
+Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G1 · Lore 4.13.
 
 ## Mulai di Laren
 

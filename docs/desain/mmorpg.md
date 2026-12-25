@@ -2,6 +2,8 @@
 
 [Indeks tematik](../../README.md) · [Laren](../ardela/laren.md) · [Serial animasi](anime.md) · [Roadmap](../roadmap.md)
 
+**Fokus G1.** [Identitas dan core loop](../gameplay/g1-identitas-dan-core-loop.md) menjadi acuan untuk pekerjaan gameplay saat ini. Mulai dengan [percobaan lintasan lokal](../gameplay/g1-uji-lintasan.md), lalu buktikan perubahan dunia yang sama dari dua klien. Aturan skala penuh di bawah tetap menjadi tujuan desain.
+
 ## Janji kepada pemain
 
 **Disepakati.** MMORPG orisinal bergenre fantasi tinggi untuk PC dan mobile. Eksplorasi menjadi kegiatan utama. Pertarungan, pembuatan barang, ekonomi, profesi, guild dan politik memberi alasan serta cara berbeda untuk menjelajah. Shangri-La Frontier, Sword Art Online dan Overgeared merupakan referensi awal untuk mendiskusikan dunia permainan, kehidupan pemain, profesi dan pencapaian. Dunia, pemeran, konflik dan sejarah proyek ini dikembangkan sendiri.

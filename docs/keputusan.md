@@ -4,7 +4,14 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
-## Keputusan terbaru
+## Arah produksi • G1
+
+- **Disepakati pada 25 Desember 2026.** Jeda lore di 4.13, lanjut ke [identitas gameplay dan core loop](gameplay/g1-identitas-dan-core-loop.md). MMORPG PC dan mobile tetap menjadi tujuan. Mulai dari skala kecil. Rencana 4.14 disimpan untuk dibahas kembali, tanpa jadwal otomatis.
+- **Pilihan desain untuk diuji.** Eksplorasi memimpin perjalanan. Tantangan, kemajuan karakter dan manfaat bagi pemain lain harus dapat diperhatikan selama bermain. Pekerjaan warga menanggapi hasilnya. Tidak ada pembagian persentase waktu bermain yang diwajibkan.
+- **Percobaan lokal.** [Jejak di Punggung Kapur](gameplay/g1-uji-lintasan.md) memakai dua giliran pada satu perangkat. Bentuk medan dan cuaca dibuat untuk pengujian. Kejadian di sini tidak menambah sejarah resmi dunia atau mengikat serial.
+- **Masih terbuka.** Engine, model jaringan, kamera, ukuran server, jumlah pemain per tahap dan batas keberhasilan playtest belum dikunci. Lihat [roadmap](roadmap.md) untuk urutan pengujian.
+
+## Keputusan kreatif hingga 4.13
 
 | Bidang | Sudah dipilih | Masih terbuka |
 |---|---|---|
