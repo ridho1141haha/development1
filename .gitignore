@@ -1,0 +1,10 @@
+# Local world, bearer tokens and raw playtest exports
+/prototipe/laren/data/
+laren-sesi*.json
+/playtest-private/
+/private/
+.env
+.env.*
+!.env.example
+__pycache__/
+node_modules/

@@ -1,0 +1,53 @@
+name: Hulu Laren
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Reject tracked local data without printing its contents
+        run: |
+          if git ls-files -ci --exclude-per-directory=.gitignore | grep . >/dev/null; then
+            echo "::error::Tracked file matches a repository ignore rule. Check git ls-files -ci --exclude-per-directory=.gitignore locally."
+            exit 1
+          fi
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Rebuild and verify standalone
+        working-directory: prototipe/laren
+        run: |
+          node build.cjs
+          git diff --exit-code --stat -- standalone.html
+      - name: Run local and HTTP regression suites
+        working-directory: prototipe/laren
+        run: |
+          for suite in tests/*.cjs; do
+            if [ "$suite" = tests/harness.cjs ]; then continue; fi
+            echo "Running $suite"
+            node "$suite"
+          done
+
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototipe/laren
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.55.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser.py
