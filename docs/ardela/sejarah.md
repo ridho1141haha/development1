@@ -1,4 +1,4 @@
-# Ardela • Dari Nivara sampai era penjelajahan
+# Ardela • Edrava dan era penjelajahan
 
 [Indeks tematik](../../README.md) · [Patah Zaman](../dunia/patah-zaman.md) · [Kerajaan masa kini](kerajaan.md) · [Lima kerajaan yang runtuh](kerajaan-runtuh.md)
 
@@ -7,24 +7,17 @@
 | Tahun lalu | Peristiwa |
 |---:|---|
 | 1.000–2.000 | Patah Zaman. Peradaban terpecah dan hubungan antarras memburuk. |
-| 920 | Tujuh dusun mendirikan Nivara. |
 | Sekitar 900 | Kerajaan-kerajaan kecil manusia tumbuh di berbagai daerah. |
-| 850 | Penduduk Nivara menyelamatkan tiga penjelajah Veyr. |
-| 830 | Malam Tujuh Dentang. Nivara menghilang dari Ardela, 190 tahun sebelum Edrava berdiri. |
-| 790 | Ekspedisi Nivara pertama terhalang badai. |
 | 670 | Gagal panen dan kelaparan besar memicu persekutuan pangan. |
 | 640 | Maera dinobatkan sebagai maharani pertama Edrava. |
-| 618 | Ekspedisi Nivara kehilangan dua kapal. |
 | 550 | Ekspansi Edrava semakin luas. |
 | 400 | Edrava mencapai puncak kekuasaan. |
-| 347 | Ekspedisi Nivara mencapai lautan tanpa menemukan Ardela. |
 | 340 | Kemunduran Edrava semakin terasa. |
 | 300 | Perang Dua Meterai dimulai. |
 | 280 | Edrava runtuh setelah bertahan sekitar 360 tahun. |
 | 243 | Ostara jatuh ke tangan Valeris. |
 | 198 | Karsen dan Rovand menaklukkan Kordun. |
 | 137 | Belora kehilangan pelabuhan dan penduduknya mengungsi. |
-| 96 | Ekspedisi terakhir Nivara hilang dari catatan Sairen. Sebagian awak tiba di Ardela. |
 | 82 | Dalmor jatuh karena monster. |
 | 23 | Selka menyatu dengan Namar. Mira Senn lahir di Laren pada tahun yang sama. |
 | Sekarang | Era Penjelajahan Baru. Pergantian zaman ini tidak memulihkan pengetahuan dunia secara otomatis. |
@@ -60,8 +53,6 @@ Ibu kota Edrava berdiri di barat Laren, di utara Orven. Terusan menghubungkan lu
 3. **Perang Dua Meterai.** Ketika kaisar meninggal, putri mahkota mendapat dukungan pejabat pusat, pedagang dan sebagian bangsawan. Adik kaisar didukung para panglima, gubernur perbatasan dan bangsawan militer. Kedua pihak memegang dokumen pengangkatan yang tampak sah.
 4. **Lumbung ditutup.** Keduanya menyita pangan untuk tentara. Rakyat yang mewarisi cerita Maera melihat penjaga mengunci lumbung di depan keluarga yang kelaparan. Kerusuhan menyebar.
 5. **Banjir ibu kota.** Salah satu kubu merusak tanggul dan pintu air untuk menghentikan gerak lawan. Ribuan orang mengungsi. Istana rusak, arsip terendam, jalur air berubah, dan pertahanan dari monster terbengkalai. Setelah perang sekitar 20 tahun, pusat berhenti mengendalikan provinsi.
-
-**Rahasia kreator.** Kelalaian dan perebutan kekuasaan manusia menjadi penyebab utama. Organisasi rahasia memiliki andil kecil. Nama, tujuan dan operasi tepatnya masih terbuka. Tidak ada kepastian dokumen pewarisan mana yang asli atau siapa yang merusak tanggul.
 
 ## Penerus Edrava
 

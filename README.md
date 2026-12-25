@@ -1,6 +1,9 @@
 # Raveldis • Catatan pengembangan
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
+[CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml) memeriksa data lokal yang terlacak, hasil build, regresi Node dan Chromium setiap push dan pull request. Simpan hasil observasi di `playtest-private/`. Jangan unggah token, data dunia atau naskah privat.
+
+Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Windows dan Android. D1–D2 tetap rancangan jangka panjang. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Uji beban, latensi, putus sambung dan pemulihan data sebelum memilih arsitektur produksi.
 
 ## Fokus sekarang • Uji pembuka Hulu Laren
 
@@ -96,13 +99,13 @@ Itulah pembuka kisah [Satu Nama Kurang](docs/cerita/satu-nama-kurang.md). Pemain
 
 **Raveldis** adalah judul kerja game dan serial animasi. Dunia utama keduanya bernama **Mirvaska**. Petualangan pemain dimulai di kota Laren, di benua Ardela. Keduanya berbagi sejarah awal yang sama, lalu pilihan pemain dan tokoh utama anime bisa menghasilkan dua sejarah berbeda.
 
-> **Peringatan spoiler.** Bagian khusus kreator memuat informasi yang belum diketahui tokoh dan pemain. Semua berkas di repositori publik dapat dibaca siapa pun. Untuk mengikuti alur tanpa membongkar rahasia, mulai dari [Penginapan Gandum Emas](docs/ardela/gandum-emas.md).
+> Catatan kreator disimpan terpisah. Riwayat Git lama masih mengandung spoiler. Untuk playtest, bagikan hanya HTML versi uji.
 
 ## Cara membaca
 
 - **Disepakati** berarti keputusan yang telah dipilih untuk menjadi fondasi proyek.
 - **Usulan** berarti rancangan yang masih dapat diubah, termasuk pilihan lama yang belum diterapkan dalam cerita.
-- **Keputusan penulis** mengisi rincian kreatif di luar fondasi awal. [Panduan kesinambungan](docs/kreator/kesinambungan.md) merinci batas pengetahuan dan keputusan penting.
+- **Keputusan penulis** mengisi rincian kreatif di luar fondasi awal.
 - **Terbuka** berarti belum ada keputusan atau rincian awalnya belum bisa dipastikan.
 - **Rahasia kreator** menjelaskan batas pengetahuan tokoh dan pemain. Sebuah rahasia bisa berstatus disepakati maupun usulan.
 
@@ -136,8 +139,8 @@ Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G10 · Lore 4.13.
 
 | Bab | Isi |
 |---|---|
-| [Atlas dan tujuh ras](docs/dunia/atlas.md) | Benua, kawasan di kedalaman, keturunan campuran dan enam suku manusia. |
-| [Patah Zaman](docs/dunia/patah-zaman.md) | Kemajuan lama, penelitian, invasi, perang dan runtuhnya pengetahuan. |
+| [Atlas Mirvaska](docs/dunia/atlas.md) | Peta dan batas penjelajahan Ardela. |
+| [Patah Zaman](docs/dunia/patah-zaman.md) | Jejak bencana dalam sejarah Ardela. |
 | [Kronologi dan Edrava](docs/ardela/sejarah.md) | Persekutuan pangan, wilayah kekaisaran, dua meterai dan lahirnya negara modern. |
 | [Delapan kerajaan](docs/ardela/kerajaan.md) | Pemerintahan, kepentingan, semua 28 hubungan bilateral dan kemungkinan quest. |
 | [Lima kerajaan yang runtuh](docs/ardela/kerajaan-runtuh.md) | Ostara, Kordun, Belora, Dalmor dan Selka. |
@@ -145,18 +148,13 @@ Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G10 · Lore 4.13.
 | [Desain MMORPG](docs/desain/mmorpg.md) | Eksplorasi, dampak bagi pemain lain, politik dan pembukaan musim. |
 | [Serial animasi](docs/desain/anime.md) | Dua sejarah, hubungan MC dan Mira serta arah episode awal. |
 
-## Khusus kreator • Mengandung spoiler
+## Warga Laren
 
-| Bab | Isi |
-|---|---|
-| [Arsip Kedalaman](docs/kreator/arsip-kedalaman.md) | Fasilitas Edrava, tiga keluarga tua dan laporan yang ditutup. |
-| [Kosmologi](docs/kreator/kosmologi.md) | Sembilan dewa, Nhalis, tiga Primordial, perjanjian, Raja Iblis dan Benteng Sunyi. |
-| [Nivara dan Sairen](docs/kreator/nivara.md) | Sejarah pulau, tujuh dusun, pemerintahan, Avelin dan empat ekspedisi. |
-| [Aldren](docs/karakter/aldren.md) | Riwayat keluarga, kekuatan dan batas pengetahuan pemilik penginapan. |
-| [Mira Senn](docs/karakter/mira.md) | Profil terbaru, silsilah, petunjuk, dua kisah awal, satu kemungkinan lanjutan dan batas pengungkapan. |
+- [Aldren](docs/karakter/aldren.md), pemilik Penginapan Gandum Emas.
+- [Mira Senn](docs/karakter/mira.md), kartografer Balai Ekspedisi.
 
-## Enam lembar peta
+## Peta Ardela
 
-[Dunia](docs/peta/dunia.webp) · [Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Nivara](docs/peta/nivara.webp) · [Laren](docs/peta/laren.webp)
+[Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Laren](docs/peta/laren.webp)
 
 Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Alat lokal untuk Aldren, Nela, kalender, pekan warga dan pilihan dua pemain terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.

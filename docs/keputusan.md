@@ -6,7 +6,6 @@
 
 **Status merek per 25 Desember 2026.** Penelusuran awal di [PDKI](https://pdki-indonesia.dgip.go.id/) dan [WIPO](https://branddb.wipo.int/en/) belum menemukan nama identik. Tinjauan kemiripan di kelas 9 dan 41 masih terbuka, termasuk RAVELIC di Prancis (4343932) yang mencakup produksi audiovisual. Pemakaian nama kerja ini belum memastikan ketersediaan merek untuk rilis komersial.
 
-
 [Indeks tematik](../README.md) · [Roadmap](roadmap.md) · [Denah Laren](ardela/laren.md)
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
@@ -68,15 +67,15 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 
 | Bidang | Sudah dipilih | Masih terbuka |
 |---|---|---|
-| Mira Senn | Kartografer muda di Laren, keturunan penyintas ekspedisi dengan sedikit kemampuan sihir angin yang belum sepenuhnya disadari. | Cara visual memperlihatkan bakat, imbalan quest dan waktu pengungkapan terperinci. |
-| Mira dan Aldren | Ia mengenal Mira sejak kecil dan menganggapnya seperti cucu. | Apakah ia mengenal Sava atau tahu asal kalung. Tidak ada keputusan tentang hubungan darah. |
+| Mira Senn | Kartografer muda di Laren. | Imbalan dan waktu pengungkapan cerita. |
+| Mira dan Aldren | Aldren mengenalnya sejak kecil dan menganggapnya seperti cucu. | Seberapa jauh ia mengetahui sejarah keluarga Mira. |
 | Mira dan Levan | Hubungan dekat, kesempatan mengikuti ekspedisi, serta cerita sampingan sendiri. | Romansa, urutan episode dan hasil akhir. |
 | Laren | Riwayat sekitar 710 tahun, luas 6,40 km², delapan distrik di permukaan, kawasan tersembunyi, fasilitas rahasia Edrava, keluarga lama dan pemerintahan gabungan. | Kepadatan NPC di layar, skala area permainan dan waktu tempuh. Angka 48.000 penduduk merupakan acuan cerita. |
 | Pelayaran | Ardela untuk Season 1, Soreth untuk Season 2, lalu urutan dipengaruhi pengembang dan pencapaian pemain. | Syarat tiap ekspedisi dan aturan pembukaan lintas server. |
 
 ## Keputusan penulis dalam edisi kedua
 
-[Penginapan, Bera dan Jori](ardela/gandum-emas.md), [Tesa dan siput gema](cerita/satu-nama-kurang.md), [Punggung Kapur](cerita/lebar-sebuah-jalan.md), [Irena dan Dewan Delapan](ardela/pemerintahan-laren.md), [lima keluarga besar serta tiga keluarga kecil](ardela/bangsawan-laren.md), [Arsip Kedalaman](kreator/arsip-kedalaman.md) dan [Levan Orr dalam versi serial](karakter/levan-orr.md) kini menjadi acuan. Hasil akhir politik, jasa penemuan pemain serta perkembangan jalur dagang tetap bergantung pada versi sejarahnya.
+[Penginapan, Bera dan Jori](ardela/gandum-emas.md), [Tesa dan siput gema](cerita/satu-nama-kurang.md), [Punggung Kapur](cerita/lebar-sebuah-jalan.md), [Irena dan Dewan Delapan](ardela/pemerintahan-laren.md), [lima keluarga besar serta tiga keluarga kecil](ardela/bangsawan-laren.md) dan [Levan Orr dalam versi serial](karakter/levan-orr.md) kini menjadi acuan. Hasil akhir politik, jasa penemuan pemain serta perkembangan jalur dagang tetap bergantung pada versi sejarahnya.
 
 ### 4.8 • Keputusan penulis
 
@@ -130,24 +129,8 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.
-2. Peradaban lama maju berkat usahanya sendiri. Penelitian terlarang berlanjut diam-diam sesudah ditutup, mendahului retakan, invasi serta kehancuran pengetahuan. Manusia memiliki potensi sihir yang belum dipahami.
-3. Tujuh ras utama memiliki asal bersama. Lingkungan, perilaku dan kuasa ilahi dapat memengaruhi perubahan. Manusia membutuhkan kecocokan fisik untuk memiliki keturunan campuran. Mayoritas penduduk Ardela menganggap ras lain bagian dari legenda.
-4. Ada sembilan dewa, tiga Primordial Nhalis, Perjanjian Dua Dunia, tiga Raja Iblis dan kemungkinan pewarisan sebagian kekuatan serta ingatan. Raja pertama masih hidup. Raja kedua ditahan. Raja ketiga kembali ke dimensinya dalam keadaan sangat lemah.
-5. Planet lebih besar daripada Bumi. Ada enam benua permukaan, satu melayang, kawasan bawah tanah dan peradaban dasar laut.
-6. Ardela mempunyai lima kerajaan besar, tiga kerajaan kecil dan enam suku. Kerajaan kecil dapat merdeka secara hukum tetapi bergantung pada tetangga. Masa damai dapat berubah. Ada juga wilayah di luar kendali langsung kerajaan.
-7. Edrava tidak pernah menguasai seluruh Ardela. Faktor manusia mendominasi keruntuhan dengan sedikit peran organisasi rahasia. Garis keturunan kekaisaran tercerai-berai dan tidak semuanya mengenal asalnya.
-8. Lima kerajaan lain jatuh sesudah Edrava. Komunitas manusia Dalmor masih bertahan. Sebagian korban perubahan sadar. Ada pula entitas iblis. Pemulihan kerajaan lama dan pendirian negara baru dimungkinkan dengan konsekuensi politik.
-9. Nivara menghilang 190 tahun sebelum Edrava berdiri. Kerajaan itu kini dilindungi Sairen. Kedua keluarga kerajaan berkerabat. Ada manusia, Veyr dan Avelin. Sebagian penyintas ekspedisi terakhir menyamar di Ardela.
-10. Nama pemain dapat masuk sejarah. Jabatan politik dan pendirian negara mungkin dicapai. Penggantian dinasti masih bersyarat. Mendirikan kekaisaran baru harus sangat sulit.
-
-## Batas pengetahuan saat menulis
-
-| Waktu atau sudut pandang | Yang boleh diketahui | Yang ditahan |
-|---|---|---|
-| Warga biasa di Laren | Legenda ras lain, cerita banjir, penginapan Aldren, pekerjaan Mira. | Kebenaran kosmologi, jati diri Aldren, garis Avelin Mira. |
-| Penyelidikan Season 1 | Reruntuhan, sumber arsip yang tidak utuh dan kemungkinan ada kerajaan hilang. | Kepastian bahwa Nivara terbang ke Ilyon. Jalur benua kedua belum dapat dilayari umum. |
-| Ekspedisi ke Soreth | Bukti material kuno dan peninggalan beberapa ras. | Hubungan keluarga tertentu tidak terbukti hanya karena suatu bahan serupa. |
-| Pembukaan Ilyon | Arsip dan kesaksian Nivara dapat diuji bersama catatan di Ardela. | Akibat politik, pilihan tokoh dan penemu pertama tidak perlu sama di dua media. |
+2. Ardela mempunyai lima kerajaan besar, tiga kerajaan kecil dan enam suku.
+3. Nama pemain dapat masuk sejarah. Jabatan politik mengikuti aturan D2.
 
 ## Titik yang memerlukan keputusan berikutnya
 

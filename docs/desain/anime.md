@@ -8,7 +8,7 @@
 
 | Unsur | Fondasi bersama | Ruang variasi |
 |---|---|---|
-| Sejarah sebelum permainan | Patah Zaman, Edrava, Nivara, delapan kerajaan Ardela, Laren sebagai kota awal. | Cara orang melihat masa lalu dan petunjuk mana yang dipercaya. |
+| Sejarah sebelum permainan | Patah Zaman, Edrava, delapan kerajaan Ardela, Laren sebagai kota awal. | Cara orang melihat masa lalu dan petunjuk mana yang dipercaya. |
 | Karakter | Identitas Aldren, asal keluarga Mira, hubungan hangat mereka. | Orang yang ditemui, pilihan yang diambil, dan waktu terungkapnya rahasia. |
 | Penemuan | Pengetahuan baru dapat mengubah kehidupan orang lain. | Dalam anime seorang tokoh dapat menemukan jalan. Di MMORPG, orang atau guild lain bisa mencatatkan namanya. |
 | Politik | Kondisi awal dan kepentingan negara. | Perang, perjanjian, penggantian dinasti yang memungkinkan, dan keberhasilan pemulihan kerajaan. |
@@ -29,7 +29,7 @@ Mira membangun hubungan dekat dengan MC, dapat bergabung dalam ekspedisinya, dan
 
 1. Sesudah Tesa pulang, Levan ingin cepat berangkat. Mira memintanya menunggu sampai pemandu yang baru direkrut tercantum di lembar sisipan.
 2. Dalam perjalanan bersama, Mira sulit menerima bahwa keadaan di lapangan sudah berbeda dari petanya. Levan belajar mendengarkan orang setempat. Mira membuat koreksi pertama yang mengakui kesalahannya sendiri.
-3. Ketika hubungan dengan Nivara terungkap, Mira yang memutuskan apakah akan membuka riwayat keluarganya. Levan dapat mendampingi, tetapi tidak mengambil alih keputusan itu.
+3. Mira memutuskan sendiri apakah akan membuka riwayat keluarganya.
 
 ## Masih terbuka
 

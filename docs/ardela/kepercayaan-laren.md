@@ -35,7 +35,7 @@ Keempat nama lain bertahan dalam salinan naskah yang lebih jarang, bahasa profes
 
 Juru salin tertentu di Bukit Piagam menyebut himpunan salinan mereka **Daftar Sembilan**. Pada naskah itu nama disertai asal kutipan, termasuk bagian yang tidak terbaca. Memiliki daftar sembilan nama tidak memberi seseorang pengetahuan pasti tentang penciptaan dunia. Di salah satu salinan, dua halaman terakhir berasal dari buku tata cara pelelangan kapal.
 
-**Batas kreator.** Sembilan dewa memang ada dan jarang ikut campur. Nama serta julukan masih dapat berubah. Pemain tidak memperoleh bukti tentang iblis, keberadaan ras lain, isi perjanjian ilahi ataupun asal retakan dengan menghadiri satu ibadah. Dugaan tentang Varkhiel tetap dugaan.
+Menghadiri satu ibadah memberi pemain gambaran tentang kepercayaan setempat. Dugaan tentang Varkhiel tetap dugaan.
 
 ## Tempat doa pelaut di Kampung Jala
 

@@ -71,9 +71,9 @@ Contoh G1 dan G2 tetap terbatas pada satu perangkat. Lima alat terdahulu mencaku
 
 | Fase | Pokok pembahasan | Status dokumentasi |
 |---:|---|---|
-| 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
-| 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
-| 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
+| 1 | Sejarah kuno dan kepercayaan | Fondasi dunia disimpan terpisah. |
+| 2 | Geografi dunia | Skala permainan masih terbuka. |
+| 3 | Politik, suku dan sejarah Ardela | Fondasi disepakati. |
 | 4 | Kehidupan masyarakat, kota awal dan NPC | Lore dijeda di 4.13. Kisah Tesa, Balai, guild, ekonomi, kalender, pekan warga dan dampak tindakan dua pemain terdokumentasi. |
 | 5 | Sistem inti MMORPG | G1–G10 tersedia pada lingkup prototipe. Penemuan bersama lulus uji HTTP lokal. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
@@ -130,7 +130,6 @@ Tanda centang mencatat hasil penulisan yang sudah ada pada edisi ini. Adanya nas
 - [x] Rancang ekspedisi pembukaan Soreth sebagai benua kedua pada Season 2.
 - [ ] Uji pemicu di pesisir Ardela. Pembuatan daratan Soreth mengikuti pembaruan besar selanjutnya.
 - [ ] Untuk musim berikutnya, tentukan beberapa rute yang siap dikembangkan dan bagaimana pencapaian pemain memengaruhi urutan pembukaan.
-- [ ] Simpan pengungkapan lengkap riwayat Sava sampai ada akses ke arsip Nivara.
 
 ### Jalur paralel • Anime
 

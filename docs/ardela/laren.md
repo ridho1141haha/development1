@@ -4,7 +4,7 @@
 
 **Disepakati.** Semua pemain memulai perjalanan sebagai manusia biasa tanpa kewarganegaraan di Laren. Kota pelabuhan ini berada di Valeris, dekat muara Sungai Rami di Teluk Laren. Ibu kota Valeris tetap Orven. Ada piagam dagang, Penginapan Gandum Emas milik Aldren, ladang dekat gerbang barat, serta Balai Ekspedisi tempat Mira bekerja.
 
-**Fondasi terbaru.** Riwayat lokal, luas, delapan distrik, kawasan bawah tanah, fasilitas Edrava, rahasia keluarga lama dan pemerintahan gabungan sudah dipilih. Perkiraan penduduk, tata letak layanan dan rincian lembaga dipakai sebagai acuan penulisan. Waktu tempuh dan skala area permainan masih memerlukan pengujian. [Lihat pengelola kota](pemerintahan-laren.md) · [Rahasia di bawah kota](../kreator/arsip-kedalaman.md)
+**Fondasi terbaru.** Riwayat lokal, luas, delapan distrik, kawasan bawah tanah, fasilitas Edrava, rahasia keluarga lama dan pemerintahan gabungan sudah dipilih. Perkiraan penduduk, tata letak layanan dan rincian lembaga dipakai sebagai acuan penulisan. Waktu tempuh dan skala area permainan masih memerlukan pengujian. [Lihat pengelola kota](pemerintahan-laren.md)
 
 ![Denah delapan distrik Laren. Sungai Rami mengalir dari barat ke Teluk Laren di timur.](../peta/laren.webp)
 

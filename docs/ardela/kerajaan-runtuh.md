@@ -1,6 +1,6 @@
 # Lima kerajaan yang runtuh sesudah Edrava
 
-[Indeks](../../README.md) · [Kronologi](sejarah.md) · [Nivara](../kreator/nivara.md)
+[Indeks](../../README.md) · [Kronologi](sejarah.md)
 
 **Disepakati.** Lima kerajaan ini pernah memerintah pada waktu yang berbeda setelah kekaisaran pecah. Nivara menghilang jauh sebelum itu dan dibahas terpisah. Status sebuah takhta tidak menentukan apakah warganya masih ada.
 

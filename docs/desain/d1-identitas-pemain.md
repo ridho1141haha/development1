@@ -10,7 +10,7 @@ Pemain adalah manusia biasa asal Mirvaska. Jiwa mereka pernah menjalani hidup di
 
 Warga yang bertemu mereka di Gerbang Gandum melihat pendatang tanpa bukti kewarganegaraan. Mereka dapat bekerja, menyewa kamar dan mendapat pengakuan atas penemuan. Jabatan yang mensyaratkan kewarganegaraan tetap mengikuti [aturan Laren](../ardela/pemerintahan-laren.md). Kutukan tidak memberi pangkat, hak khusus, penguasaan sihir atau kedudukan sebagai penyelamat dunia.
 
-**Batas pengetahuan.** Pemain mulai di sisi dalam Gerbang Gandum. Jangkar menjelaskan mengapa mereka tiba di kawasan Laren. Cara mereka sampai ke gerbang masih terbuka. Warga tidak langsung mengenali kutukan atau riwayat jiwa. Penulis dapat melihat [hipotesis asal kutukan](../kreator/kesinambungan.md#d1--asal-kutukan-pemain).
+**Batas pengetahuan.** Pemain mulai di sisi dalam Gerbang Gandum. Jangkar menjelaskan mengapa mereka tiba di kawasan Laren. Cara mereka sampai ke gerbang masih terbuka. Warga tidak langsung mengenali kutukan atau riwayat jiwa.
 
 ## D1.2 • Tumbang, pertolongan dan kematian
 

@@ -8,3 +8,8 @@ laren-sesi*.json
 !.env.example
 __pycache__/
 node_modules/
+
+# Creator manuscripts and unreleased maps belong in private storage
+/docs/kreator/
+/docs/peta/nivara.webp
+/docs/peta/dunia.webp
