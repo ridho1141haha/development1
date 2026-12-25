@@ -53,6 +53,13 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 - **Keputusan penulis untuk Laren.** [Adat Lima Pelita dan Rumah Tali Pulang](ardela/kepercayaan-laren.md), [Hari Ubin Biru](cerita/anak-yang-berjalan-turun.md), hitungan Tahun Piagam, pekan enam hari dan dua belas bulan. Tidak semua warga mengenal sembilan nama. Pengetahuan mereka berbeda dari kebenaran untuk kreator.
 - **Usulan untuk diuji.** [Waktu 3,75×](ardela/kalender-laren.md), 1 Tunas 119 TP sebagai titik awal uji, contoh ulang tahun NPC, [72 hari dan tiga hasil dunia](desain/jalur-tiga-suar.md), Pikul Karang, rincian suar serta dua cara menghadapi pantulan palsu. Belum ada tanggal rilis, hasil peristiwa besar, ataupun pemenang ekspedisi yang ditetapkan.
 
+### 4.12 • Sepekan di Laren
+
+- **Arah penggagas.** Perlihatkan interaksi antarwarga selama satu pekan penuh ketika tidak ada pemain yang masuk.
+- **Keputusan penulis.** [Sina, Tavin, Daro dan Runi](ardela/sepekan-di-laren.md) menjadi warga pendukung di Laren. Guru, penakar, keluarga dan pengangkut dapat mengurus pekerjaan tanpa pemain. Warga hanya menanggapi kabar yang sudah sampai kepada mereka.
+- **Satu kemungkinan riwayat.** [Makan malam pukul lima pagi](cerita/makan-malam-pukul-lima-pagi.md) memakai hujan pada hari Batu, ruang muat tersisa pada hari Roda dan tiadanya pengganti Jori pada hari Layar. Akibatnya tidak mengikat semua dunia.
+- **Rancangan uji.** [Delapan variasi](desain/laren-tanpa-pemain.md) memakai hasil giling, jam kerja dan konsumsi contoh. Tidak menetapkan perekonomian akhir, kemampuan server atau perkembangan keluarga secara permanen.
+
 ## Garis keputusan yang lebih awal
 
 1. Pemain memulai perjalanan sebagai manusia biasa. Dunia game dan anime berbagi latar, kemudian sejarah keduanya dapat berpisah.

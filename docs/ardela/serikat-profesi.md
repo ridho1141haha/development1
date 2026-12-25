@@ -73,6 +73,8 @@ Pemain dapat membantu Jori menemukan cara membagi giliran, memesan uji sendiri, 
 
 Setelah ia mulai magang, bekas tempatnya di halaman tersedia bagi pekerja lain. Tanda arah di penginapan memberi tahu kapan ia berada di bengkel. Seseorang yang baru datang tetap dapat berkenalan dengannya lewat pesanan pelabuhan, sekalipun tidak pernah bertemu Jori yang menabung di kandang.
 
+Pada [pekan ketiga Tuai](sepekan-di-laren.md), Sina perlu belajar pada hari Layar. Satu cabang memperlihatkan apa yang terjadi ketika Jori bergantian dengannya. Upah dan tabungan mengikuti jumlah pagi yang sungguh dihadiri.
+
 **Batas kecakapan Jori.** Ia mampu mengenali jenis pasak karena baru menyortir satu keranjang penuh. Ia masih memerlukan penguji galangan untuk menentukan apakah pemasangan pada kapal benar. Penemuan kecilnya penting justru karena ia mengetahui satu hal yang luput dari orang berpengalaman.
 
 [Ikuti pesanan pertama Jori ke dermaga](../cerita/pasak-yang-harus-patah.md)

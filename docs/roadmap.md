@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Posisi saat ini • 4.11, kepercayaan dan kalender Laren.** Fokus pertama tetap Ardela. Tiga alat lokal terpisah menguji obrolan Aldren, keputusan Nela dan perbandingan waktu di Laren. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
+**Posisi saat ini • 4.12, sepekan tanpa pemain.** Fokus pertama tetap Ardela. Empat alat lokal terpisah menguji obrolan Aldren, keputusan Nela, kalender serta rangkaian kegiatan warga selama enam hari. Belum ada integrasi model generatif, server MMORPG atau klien permainan yang terverifikasi. Serial mempunyai tiga kisah awal.
 
 ## Sepuluh fase kerja
 
@@ -11,10 +11,10 @@
 | 1 | Peradaban lama, Patah Zaman, asal tujuh ras, sembilan dewa, Nhalis dan raja-raja iblis | Fondasi disepakati. Nama dan sebagian rincian mitologi bersifat sementara. |
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
-| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, ekonomi, kepercayaan dan kalender awal sudah ditulis. |
+| 4 | Kehidupan masyarakat, kota awal dan NPC | Kisah Tesa, Balai, guild, serikat, ekonomi, kepercayaan, kalender dan satu pekan interaksi warga sudah ditulis. |
 | 5 | Sistem inti MMORPG | Ada contoh untuk penemuan, guild, ekonomi, dialog selektif dan kepemilikan. Belum diuji pada server. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
-| 7 | Prototipe | Ada dua simulasi NPC dan satu almanak lokal. Prototipe MMORPG dengan dua klien belum terverifikasi. |
+| 7 | Prototipe | Ada tiga simulasi lokal kehidupan NPC dan satu almanak. Prototipe MMORPG dengan dua klien belum terverifikasi. |
 | 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
@@ -127,9 +127,19 @@ Simulasi lokal terpisah menggunakan satu NPC, dua tindakan pemain per hari dan e
 | Kalender 360 hari dan almanak lokal dengan lima rasio | Bandingkan sesi singkat, pemain akhir pekan, masa jabatan Irena dan tiga generasi pekerja. Uji di server sebelum menetapkan laju. |
 | Pembukaan setelah waktu minimum dan persiapan dunia | Uji dunia sepi, dunia ramai, pembaruan terlambat, jalur tanpa pertarungan serta pendaratan tanpa kepulangan. |
 
-## Berikutnya • 4.12, hari biasa di Laren
+## 4.12 • Sepekan saat tidak ada pemain
 
-Susun jadwal satu pekan di jalur penginapan, pasar, Balai dan satu ladang. Ikuti satu kiriman gandum dari petani sampai dapur. Uji apakah pemain dengan waktu 20 menit tetap bisa menemukan pekerjaan, memperoleh kabar dan melihat hasil tindakan pemain lain. Belum perlu memperluas peta ke benua baru.
+[Makan malam pukul lima pagi](cerita/makan-malam-pukul-lima-pagi.md) · [Jadwal warga](ardela/sepekan-di-laren.md) · [Dunia tanpa pemain](desain/laren-tanpa-pemain.md)
+
+- [x] Tulis interaksi antarwarga pada 13–18 Tuai, dari pergantian penjaga hingga kelas baca dan pengiriman gandum.
+- [x] Periksa di simulasi lokal delapan kombinasi hujan, ruang angkut dan pengganti kerja. Bandingkan keadaan akhir setelah langkah per menit, lompatan waktu dan pemulihan dari tengah pekan.
+- [x] Catat tiga kemungkinan kunjungan berdurasi 20 menit dan pekerjaan yang sudah diselesaikan warga.
+- [ ] Uji waktu tempuh dalam permainan, penyimpanan server saat pemain terakhir keluar, pemulihan setelah gangguan dan dua pemain yang menanyakan kejadian sama.
+- [ ] Uji lebih dari satu pekan agar barang, utang, ingatan, pemulihan hubungan dan janji kerja benar-benar terbawa ke pekan berikutnya.
+
+## Berikutnya • 4.13, saat pemain kembali ke Laren
+
+Uji dua pendatang yang kembali pada jam berbeda. Ikuti kabar dari pasar sampai Balai, batas privasi catatan, pekerjaan yang sempat diambil warga dan cara membantu tanpa mengulang masalah yang telah selesai. Tetap di Ardela.
 
 ## Uji terpenting sebelum memperluas area
 

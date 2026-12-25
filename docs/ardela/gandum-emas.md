@@ -58,6 +58,10 @@ Tamu baru bisa makan dengan membantu Bera menakar tepung, mengantar Jori mengamb
 
 [Upah harian dan harga satu malam](uang-dan-biaya-hidup.md) menjelaskan kenapa bangku bantuan Bera sering terisi menjelang tutup gerbang. Dalam rancangan permainan, pemain bisa [mengobrol dengan Aldren](../desain/dialog-npc.md) sambil menunggu hujan reda. Memesan makanan dan melaporkan orang hilang tetap memakai jalur tersendiri.
 
+## Pagi saat dapur buka lebih dulu
+
+Salah satu pembantu dapur bernama **Sina**. Ia memeriksa roda pada sebagian pagi magang Jori dan menerima bayaran tambahan. Dalam [Makan malam pukul lima pagi](../cerita/makan-malam-pukul-lima-pagi.md), tugas belajarnya sendiri membuat Bera harus mengatur ulang giliran. Dua porsi pesanan khusus pada hari Meja tetap diambil dari jatah pagi.
+
 ## Hal yang diwariskan keluarga
 
 Di belakang dapur ada sebuah papan kayu penuh tanda tinggi badan. Bekas goresan terendah nyaris menyentuh lantai. Beberapa nama telah dipotong bersama bagian papan yang lapuk. Ada nama Mira, beberapa anak kusir, dan anak-anak pemilik terdahulu yang kini sudah mempunyai cucu.

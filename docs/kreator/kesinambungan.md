@@ -2,7 +2,7 @@
 
 [Indeks tematik](../../README.md) · [Kota Laren](../ardela/laren.md) · [Balai Ekspedisi](../ardela/balai-ekspedisi.md)
 
-**Posisi cerita pada edisi 4.11.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
+**Posisi cerita pada edisi 4.12.** [Levan Orr](../karakter/levan-orr.md) dan temannya memiliki satu dayung. *Pipit* adalah perahu sewaan milik Lunas Hijau. Jori mengikuti magang dua pagi setiap pekan dan masih bekerja di penginapan. Di serial, pengukuran alur tepung belum selesai. Dalam permainan, pengukuran dapat berhasil lebih awal. Saat membahas [upah](../desain/guild-pemain.md), bedakan uang satu awak dari anggaran seluruh perjalanan.
 
 Hal yang tetap berjalan di luar pelabuhan mencakup sol sepatu Tesa, pengujian jalur tandu setelah hujan, serta keluarga pekerja yang masih menunggu salinan laporan dari Bukit Piagam.
 
@@ -83,3 +83,9 @@ Lima pelita di Laren tidak mengurangi jumlah sembilan dewa. [Yenna Tor](../ardel
 Umur tertulis adalah umur awal. Gunakan [catatan tanggal](../ardela/kalender-laren.md) untuk memeriksa pertemuan berikut, masa jabatan Irena, magang Jori dan hari lahir. Untuk serial, periksa selang waktu yang benar-benar dilalui Levan di dunianya sendiri. Musim alam, musim konten MMORPG dan musim tayang memiliki hitungan berbeda.
 
 Mercusuar yang diuji pada Dua Lampu di Air berada di Laren. [Tiga Suar](../desain/jalur-tiga-suar.md) berada pada jalur selatan di Namar. Petunjuk dapat muncul selama Season 1. Keberangkatan menuju Soreth menunggu pembaruan besar. Bukti sejarah lama tidak menentukan siapa yang pertama mendarat pada era sekarang.
+
+## Pekan ketiga Tuai
+
+Dalam [cerita 4.12](../cerita/makan-malam-pukul-lima-pagi.md), Tesa sudah pulih. Dua pagi magang adalah jadwal biasa Jori. Pada pekan yang diikuti, ia menghadiri satu pagi karena Sina pergi belajar. Dua porsi pesanan Runi termasuk dalam sepuluh porsi pagi. Pintu depan masih tutup saat ia makan di sisi dapur.
+
+Ingat siapa yang tahu apa. Daro memeriksa retur. Penjual ikan hanya melihat awalnya. Liset dan pengurus mengetahui kondisi muatan. Mira cukup mengetahui apakah jalan aman. [Periksa waktunya](../desain/laren-tanpa-pemain.md) sebelum menyusun dialog. Perubahan kondisi awal dapat menghilangkan seluruh urusan retur tanpa membatalkan pertemuan Runi dengan ayahnya.

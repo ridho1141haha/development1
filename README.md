@@ -2,7 +2,15 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Terbaru • 4.11, kepercayaan dan kalender Laren
+## Terbaru • 4.12, sepekan tanpa pemain
+
+Runi mengundang ayahnya makan malam. Ayahnya penjaga malam. Selagi anak itu mencari jam yang pas, satu karung gandum pulang ke gerbang, seorang kusir kehilangan pesanan dan dua orang harus memilih siapa yang boleh pergi belajar.
+
+[Makan malam pukul lima pagi](docs/cerita/makan-malam-pukul-lima-pagi.md) · [Jadwal warga](docs/ardela/sepekan-di-laren.md) · [Dunia tanpa pemain](docs/desain/laren-tanpa-pemain.md)
+
+Pekan ketiga bulan Tuai mengikuti satu kemungkinan sejarah di Laren. Baca ceritanya dahulu atau periksa dari mana tiap tokoh memperoleh kabar dan apa yang berubah bila gerobak pengganti penuh.
+
+## 4.11 • Kepercayaan dan kalender Laren
 
 Ketika seluruh rombongan berjalan menuju Bukit Piagam, seorang anak pembawa dua mangkuk sup malah berbalik. Ikuti dia untuk melihat bagaimana keluarga yang berbeda keyakinan memperingati banjir yang sama.
 
@@ -74,9 +82,10 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 | 4.7 · Serial | [Levan Orr](docs/karakter/levan-orr.md) · [Episode pembuka](docs/cerita/kuahnya-dipisah.md) |
 | 4.8 · Penjelajahan | [Balai Ekspedisi](docs/ardela/balai-ekspedisi.md) · [Lintas Rami](docs/ardela/lintas-rami.md) · [Dua Lampu di Air](docs/cerita/dua-lampu-di-air.md) |
 | 4.9 · Guild dan profesi | [Guild Laren](docs/ardela/guild-laren.md) · [Serikat dan magang](docs/ardela/serikat-profesi.md) · [Pasak yang Harus Patah](docs/cerita/pasak-yang-harus-patah.md) · [Aturan permainan](docs/desain/guild-pemain.md) |
-| 4.11 · Kepercayaan dan waktu | [Anak yang berjalan turun](docs/cerita/anak-yang-berjalan-turun.md) · [Agama dan adat](docs/ardela/kepercayaan-laren.md) · [Kalender dan usia NPC](docs/ardela/kalender-laren.md) · [Jalur Tiga Suar](docs/desain/jalur-tiga-suar.md) |
-| Pendalaman 4.10 · Hidup warga | [Kisah Nela](docs/cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](docs/desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](docs/desain/pendamping-dan-nasib-npc.md) |
 | 4.10 · Ekonomi dan dialog | [Harga di Laren](docs/ardela/uang-dan-biaya-hidup.md) · [Pasar dan perdagangan](docs/desain/ekonomi-laren.md) · [AI untuk NPC](docs/desain/dialog-npc.md) |
+| Pendalaman 4.10 · Hidup warga | [Kisah Nela](docs/cerita/satu-petak-di-ujung-parit.md) · [Cara NPC mengambil keputusan](docs/desain/kehidupan-npc.md) · [Pendamping, pernikahan dan nasib](docs/desain/pendamping-dan-nasib-npc.md) |
+| 4.11 · Kepercayaan dan waktu | [Anak yang berjalan turun](docs/cerita/anak-yang-berjalan-turun.md) · [Agama dan adat](docs/ardela/kepercayaan-laren.md) · [Kalender dan usia NPC](docs/ardela/kalender-laren.md) · [Jalur Tiga Suar](docs/desain/jalur-tiga-suar.md) |
+| 4.12 · Sepekan tanpa pemain | [Makan malam pukul lima pagi](docs/cerita/makan-malam-pukul-lima-pagi.md) · [Jadwal warga](docs/ardela/sepekan-di-laren.md) · [Dunia tanpa pemain](docs/desain/laren-tanpa-pemain.md) |
 
 ## Daftar bacaan
 
@@ -105,4 +114,4 @@ Edisi II · Revisi 25 Desember 2026 · Bahasa Indonesia · Dokumentasi desain da
 
 [Dunia](docs/peta/dunia.webp) · [Politik Ardela](docs/peta/ardela.webp) · [Edrava](docs/peta/edrava.webp) · [Kerajaan yang runtuh](docs/peta/kerajaan-runtuh.webp) · [Nivara](docs/peta/nivara.webp) · [Laren](docs/peta/laren.webp)
 
-Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Simulasi lokal Aldren, Nela dan kalender terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.
+Peta lama mempertahankan nomor draf dan catatan pada waktu pembuatannya. Gunakan [daftar keputusan](docs/keputusan.md) untuk status terkini. Dokumen ini merangkum rancangan dan keputusan proyek. Simulasi lokal Aldren, Nela, kalender dan pekan warga terpisah dari game. Prototipe MMORPG daring dan produksi episode animasi belum terverifikasi.

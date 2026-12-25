@@ -83,6 +83,8 @@ Tabel ini mengelompokkan kegiatan menurut waktu. Dalam kasus Tesa, kedatangan ro
 
 Jam kegiatan memberi pilihan. Petunjuk pokok tetap dapat ditelusuri melalui arsip atau saksi pengganti agar pemain dengan waktu bermain terbatas tidak terkunci.
 
+Contoh [jadwal sepekan](sepekan-di-laren.md) menghubungkan delapan distrik melalui pergantian kerja. Ikuti [undangan Runi](../cerita/makan-malam-pukul-lima-pagi.md) untuk melihat kegiatan kota sebelum jam buka penginapan.
+
 ## Tiga cara memulai
 
 1. **Penjelajah** dapat memeriksa ujung terusan lama di ladang Aldren atau mengikuti tanda upah dari pasar ke meja Mira.

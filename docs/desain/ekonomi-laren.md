@@ -18,6 +18,10 @@ Saat kering, rute baru menghemat 2 keping per kiriman dibanding jalur lama. Saat
 
 **Hal yang membuat perubahan harga terasa adil.** Semalam setelah hujan, Bera masih memakai persediaan yang telah ia beli kemarin. Jika tepung tersisa cukup, ia mempertahankan harga. Jika kapal terlambat, penggilingan berhenti dan persediaan menipis beberapa periode berturut-turut, ia mengubah menu sebelum meminta pelanggan membayar lebih.
 
+### Ketika tak seorang pun datang membantu
+
+[Simulasi kiriman 13–18 Tuai](laren-tanpa-pemain.md) mengikuti barang yang rusak, penanggung biaya dan cara pengganti tiba atau tertunda. Uji ini memakai satu jalur dan sebuah terpal aus. Hujan tidak menghasilkan perubahan harga otomatis.
+
 ## Apa yang diubah pemain?
 
 1. Penjelajah menemukan sambungan jalan. Balai menyimpan bukti dan nama mereka. Belum ada gandum tambahan tiba.

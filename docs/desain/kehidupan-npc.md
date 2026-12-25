@@ -97,6 +97,10 @@ Tingkat perincian mengikuti semua pengamat di satu dunia. Bila A pergi dan B mas
 
 Keputusan yang dapat mengakhiri hidup NPC tidak diselesaikan sebagai hasil acak ketika wilayah dibuka kembali. Jalankan peristiwa tersebut secara khusus dengan riwayat yang bisa diperiksa, atau pilih hasil aman yang telah ditetapkan sejak awal. Pemain tidak boleh mampu menyelamatkan atau mencelakai orang dengan sengaja memaksa wilayah dimuat ulang.
 
+## Uji enam hari tanpa pemain
+
+[Catatan pekan Laren](laren-tanpa-pemain.md) menghubungkan satu hasil kebun dengan pekerjaan penggiling, persediaan Bera, kesempatan magang Jori dan undangan Runi kepada ayahnya. Kesaksian seorang penjaga tidak serta-merta diketahui seorang kartografer. Lihat [jadwal warga](../ardela/sepekan-di-laren.md) dan [cerita lengkap](../cerita/makan-malam-pukul-lima-pagi.md).
+
 ## Urutan pembuatan yang disarankan
 
 Mulai dengan manusia biasa di satu dusun. Uji tanpa layanan model bahasa. Setelah aturan hidup berjalan baik, tambahkan variasi bicara, baru kemudian pengenalan suara. Prioritas percobaan daring adalah dua klien melihat satu riwayat, peran layanan tetap tersedia, dan perubahan persediaan dapat dicocokkan. Ukur jumlah keputusan per detik, waktu proses terburuk saat pasar ramai, biaya percakapan, pekerjaan yang macet dan selisih persediaan sebelum menambah penduduk. Uji adegan tertulis saat layanan percakapan dimatikan.
