@@ -262,6 +262,62 @@ const Laren = (()=>{
     if(k==='mentor'){tell(w,p,'Pilih profesi, belajar sihir jika ingin, atau pakai poin atribut.');return true;}
     return false;
   }
+  // Shared worlds collect eligible submissions for 18 server steps. Local games settle immediately.
+  const CREDIT_TICKS=18;
+  const claims={
+    report:{slot:'first',label:'Penemu pertama',key:'first',coins:5,role:'explorer'},
+    verify:{slot:'verified',label:'Arah balik diperiksa',key:'verify',coins:4,role:'explorer'},
+    repair:{slot:'repaired',label:'Jalur diperkuat',key:'repair',coins:4,role:'artisan'}
+  };
+  function submit(w,p,k){
+    const b=w.pub,spec=claims[k];
+    if(k==='report' && (!close(p,'north')||!p.proof.north))return false;
+    if(k==='verify' && (!close(p,'south')||!b.first||!p.proof.south))return false;
+    if(k==='repair' && (!close(p,'south')||!b.verified||p.bag.kit<1))return false;
+    if(b[spec.slot]){
+      tell(w,p,'Sudah tercatat: '+b[spec.slot].name+'. Bukti pribadimu tetap ada.');
+      return k!=='repair';
+    }
+    const pending=w.pendingClaims??={};
+    const batch=pending[k]??={left:w.shared?CREDIT_TICKS:0,ids:[]};
+    if(batch.ids.includes(p.id))return true;
+    if(k==='repair' && batch.draw===undefined)batch.draw=w.kitDraw??0;
+    batch.ids.push(p.id);
+    if(!batch.left)settle(w,k);
+    else tell(w,p,'Balai sedang memeriksa kontribusi bersama…');
+    dirty(w);
+    return true;
+  }
+  function settle(w,k){
+    const batch=w.pendingClaims[k],spec=claims[k];
+    delete w.pendingClaims[k];
+    if(w.pub[spec.slot])return;
+    const people=batch.ids.map(id=>w.players[id]).filter(p=>p&&(k!=='repair'||p.bag.kit>0));
+    if(!people.length)return;
+    people.sort((a,b)=>a.id.localeCompare(b.id));
+    // Store the draw with the batch, so recovery cannot select a different donor.
+    const donor=k==='repair'?people[Math.floor((batch.draw??0)*people.length)]:null;
+    if(donor)donor.bag.kit--;
+    const members=people.map(({id,name})=>({id,name}));
+    const record={id:members.length===1?members[0].id:null,name:members.map(m=>m.name).join(' & '),
+      members,t:w.t,...(donor?{kitBy:donor.id}:{})};
+    w.pub[spec.slot]=record;
+    w.pub.history.push({...record,type:spec.label});
+    for(const q of people){
+      const coins=donor&&donor!==q?0:spec.coins;
+      award(w,q,spec.key,20,coins,spec.role);
+      tell(w,q,spec.label+(people.length>1?' bersama':'')+' · +20 XP'+
+        (donor?(q===donor?' · kitmu dipakai (+4 keping)':' · kitmu tetap ada'):''));
+    }
+    dirty(w);
+  }
+  function processClaims(w){
+    if(!w.pendingClaims)return;
+    for(const k of Object.keys(w.pendingClaims)){
+      if(--w.pendingClaims[k].left<=0)settle(w,k);
+    }
+    if(!Object.keys(w.pendingClaims).length)delete w.pendingClaims;
+  }
   function perform(w,p,k,val,targetKey){const b=w.pub;if(!p.ground||p.stun>0)return false;
     if(k==='light'){if(p.act?.kind==='attack'&&p.act.i<2&&p.act.time>=C.attack[p.act.i].wind+C.attack[p.act.i].active){p.act.queued=true;return true;}if(p.act)return false;return startAttack(w,p,0);}
     if(p.act||p.move.guard)return false;p.guard=false;
@@ -278,9 +334,7 @@ const Laren = (()=>{
     if(k==='rest'&&close(p,'mentor')){const cap=caps(p);p.hp=cap.hp;p.stamina=cap.stamina;p.mana=cap.mana;dirty(w);return true;}
     if(k==='gather'&&close(p,'wood')&&p.bag.wood<4&&!p.earned.wood){p.bag.wood+=3;award(w,p,'wood',10,0,'artisan');return true;}
     if(k==='craft'&&close(p,'bench')){const cost=p.role==='artisan'||p.attrs.craft>0?1:2;if(p.bag.kit||p.bag.wood<cost)return false;p.bag.wood-=cost;p.bag.kit=1;award(w,p,'craft',15,0,'artisan');dirty(w);tell(w,p,'Kit tali siap.');return true;}
-    if(k==='report'&&close(p,'north')&&p.proof.north){if(!b.first){b.first={id:p.id,name:p.name,t:w.t};event(w,'Penemu pertama',p);award(w,p,'first',20,5,'explorer');}else tell(w,p,'Temuan publik milik '+b.first.name+'; bukti pribadimu tetap tercatat.');return true;}
-    if(k==='verify'&&close(p,'south')&&b.first&&p.proof.south){if(!b.verified){b.verified={id:p.id,name:p.name,t:w.t};event(w,'Arah balik diperiksa',p);award(w,p,'verify',20,4,'explorer');}else tell(w,p,'Arah balik sudah diperiksa.');return true;}
-    if(k==='repair'&&close(p,'south')&&b.verified&&p.bag.kit>0&&!b.repaired){p.bag.kit--;b.repaired={id:p.id,name:p.name,t:w.t};event(w,'Jalur diperkuat',p);award(w,p,'repair',20,4,'artisan');return true;}
+    if(Object.hasOwn(claims,k))return submit(w,p,k);
     if(k==='cargo'&&close(p,'cargo')&&!p.earned.delivery&&!p.bag.cargo){p.bag.cargo=1;dirty(w);tell(w,p,'Bawa paket ke papan utara; sprint lebih lambat.');return true;}
     if(k==='deliver'&&close(p,'north')&&p.bag.cargo&&!p.earned.delivery){p.bag.cargo=0;award(w,p,'delivery',20,p.role==='merchant'?5:3,'merchant');return true;}
     if(k==='observe'&&close(p,'watch')){award(w,p,'observe',10,0,'guardian');tell(w,p,'Tanduk menggaruk tanah sebelum menyeruduk; keluar dari kebun untuk mundur.');return true;}
@@ -323,11 +377,11 @@ const Laren = (()=>{
       if(a.time>=C.end(v)){e.act=null;e.delay=.55;}return;}
     const d=dist(e,nearest);e.face=angle(e,nearest);e.delay=max(0,e.delay-dt);if(e.delay<=0&&d<=5.2){let k=d>3.2?'charge':e.turn%3===0?'bite':e.turn%3===1?'sweep':'charge';e.turn++;e.act={kind:k,time:0,origin:at(e.x,e.z),face:e.face,hit:false};e.state='windup';}else if(d>1.85){e.state='chase';e.x=clamp(e.x+cos(e.face)*1.8*dt,3.4,10.6);e.z=clamp(e.z+sin(e.face)*1.8*dt,-7.8,-2.5);}else e.state='watch';
   }
-  function tick(w,dt=DT){w.t+=dt;for(const p of Object.values(w.players))if(p.online)tickPlayer(w,p,dt);stepEnemy(w,dt);}
-  function snapshot(w,id){const p=w.players[id];return {t:w.t,rev:w.rev,pub:w.pub,enemy:w.enemy,me:p?{...p,move:undefined}:null,others:Object.values(w.players).filter(q=>q.id!==id&&q.online).map(q=>({id:q.id,name:q.name,x:q.x,z:q.z,y:q.y,face:q.face,role:q.role})),tideNorth:tide(w,-1),tideSouth:tide(w,1)};}
+  function tick(w,dt=DT){w.t+=dt;processClaims(w);for(const p of Object.values(w.players))if(p.online)tickPlayer(w,p,dt);stepEnemy(w,dt);}
+  function snapshot(w,id){const p=w.players[id];return {t:w.t,rev:w.rev,pending:w.pendingClaims?Object.keys(w.pendingClaims).filter(k=>w.pendingClaims[k].ids.includes(id)):[],pub:w.pub,enemy:w.enemy,me:p?{...p,move:undefined}:null,others:Object.values(w.players).filter(q=>q.id!==id&&q.online).map(q=>({id:q.id,name:q.name,x:q.x,z:q.z,y:q.y,face:q.face,role:q.role})),tideNorth:tide(w,-1),tideSouth:tide(w,1)};}
   function restore(w){if(w.version!==1)throw Error('unsupported state version');for(const p of Object.values(w.players)){p.online=false;p.move={x:0,z:0,run:false,guard:false};p.guard=false;p.guardPrev=false;p.act=null;p.stun=0;p.vy=0;p.y=0;p.ground=true;if(Math.abs(p.z)<1.7){Object.assign(p,p.safe);p.trace=null;}}w.enemy=enemy();w.dirty=true;return w;}
   function connect(w,id){const p=w.players[id];if(!p)return null;p.online=true;p.seen=w.t;p.move={x:0,z:0,run:false,guard:false};return p;}
-  return {C,DT,places,roles,stats,thresholds,make,newPlayer,connect,restore,command,tick,snapshot,perform,caps,tide,floor,dist,dirty,award};
+  return {C,DT,CREDIT_TICKS,places,roles,stats,thresholds,make,newPlayer,connect,restore,command,tick,snapshot,perform,caps,tide,floor,dist,dirty,award};
 })();
 if(typeof module!=='undefined')module.exports=Laren;
 
@@ -618,22 +672,26 @@ function contextButtons(p,b){const k=selected,list=[];const add=(label,a,v=null,
  if(k==='wood')add('Ambil 3 kayu','gather',null,!p.earned.wood);
  if(k==='bench')add('Buat kit · '+(p.role==='artisan'||p.attrs.craft>0?1:2)+' kayu','craft',null,!p.bag.kit&&p.bag.wood>=(p.role==='artisan'||p.attrs.craft>0?1:2));
  if(k==='cargo')add('Ambil paket','cargo',null,!p.bag.cargo&&!p.earned.delivery);
- if(k==='north'){add('Lapor temuan','report',null,p.proof.north);add('Antar paket','deliver',null,!!p.bag.cargo);add('Baca papan','interact');}
- if(k==='south'){add('Sahkan arah balik','verify',null,!!b.first&&p.proof.south&&!b.verified);add('Pasang kit tali','repair',null,!!b.verified&&!b.repaired&&p.bag.kit>0);add('Baca papan','interact');}
+ if(k==='north'){add('Lapor temuan','report',null,p.proof.north&&!b.first&&!state.pending?.includes('report'));add('Antar paket','deliver',null,!!p.bag.cargo);add('Baca papan','interact');}
+ if(k==='south'){add('Sahkan arah balik','verify',null,!!b.first&&p.proof.south&&!b.verified&&!state.pending?.includes('verify'));add('Pasang kit tali','repair',null,!!b.verified&&!b.repaired&&p.bag.kit>0&&!state.pending?.includes('repair'));add('Baca papan','interact');}
  if(k==='wick'){add('Keringkan kain','dry',null,!b.lit);add('Batu api','ignite',null,!b.lit);add('Periksa','interact');}
  if(k==='panel'){add('Gosok arang','rub',null,b.lit&&!b.revealed);add('Periksa panel','interact',null,b.lit&&b.revealed);}
  if(k==='gate'||k==='cache'||k==='watch')add(k==='watch'?'Amati jejak':'Periksa','interact',null,k!=='cache'||b.gate);
  if(k==='enemy'){add('Tebas','light',null,state.enemy.hp>0);add('Berat','heavy',null,state.enemy.hp>0);}
  return list;}
+function atlasText(record){
+ if(!record)return 'Belum ada';
+ return (record.members||[record]).map(m=>m.name+' · #'+m.id+(record.kitBy===m.id?' (kit)':'')).join(' & ');
+}
 function ui(){if(!state?.me)return;const p=state.me,b=state.pub,e=state.enemy,cap=Laren.caps(p);$('playerName').textContent=p.name;$('profile').textContent=(p.role?Laren.roles[p.role]:'Belum memilih profesi')+' · '+(p.known?'Belajar sihir':'Tanpa sihir')+' · '+p.points+' poin latihan';$('other').textContent=(state.others.length+1)+' '+(mode==='local'?'karakter aktif':'pemain hadir');$('tide').textContent='Arus U '+(state.tideNorth?'tinggi':'surut')+' / S '+(state.tideSouth?'tinggi':'surut');
  const next=Laren.thresholds[p.level]??Laren.thresholds.at(-1),prev=Laren.thresholds[p.level-1];for(const [k,v,m,txt] of [['hp',p.hp,cap.hp,Math.ceil(p.hp)+'/'+cap.hp],['st',p.stamina,cap.stamina,Math.floor(p.stamina)+'/'+cap.stamina],['mana',p.mana,cap.mana,Math.floor(p.mana)+'/'+cap.mana],['xp',p.xp-prev,Math.max(1,next-prev),p.level+' · '+p.xp+' XP']]){$(k+'Bar').style.width=Math.max(0,Math.min(100,v/m*100))+'%';$(k==='xp'?'levelText':k+'Text').textContent=txt;}
  const o=selected==='enemy'?e:Laren.places[selected],d=Laren.dist(p,o),extra=selected==='wick'?(b.lit?' · menyala':b.dryUntil>state.t?' · kering '+Math.ceil(b.dryUntil-state.t)+'s':' · basah'):selected==='panel'?' · '+(b.revealed?'ukiran terbaca':'ukiran samar'):selected==='enemy'?' · '+e.hp+' HP · poise '+Math.floor(e.poise):selected==='gate'?' · '+(b.gate?'terbuka':'tertutup'):'';
  $('targetInfo').textContent=d.toFixed(1)+' m'+extra;$('quickTarget').textContent=(selected==='enemy'?'Tanduk Kapur':o.name)+' · '+d.toFixed(1)+'m';const list=contextButtons(p,b),signature=JSON.stringify([selected,list]);if(contextKey!==signature){contextKey=signature;$('context').replaceChildren(...list.map(a=>{let bt=el('button',a.label);bt.dataset.allowed=String(a.ok);bt.onclick=()=>act(a.a,a.v);return bt;}));}
  for(const bt of $('context').children)bt.disabled=bt.dataset.allowed!=='true'||(selected!=='enemy'&&d>1.65)||!p.ground||!!p.act||p.stun>0;
  $('magic').hidden=!p.known;$('quickMagic').hidden=!p.known;for(const bt of [...$('magic').children,...$('quickMagic').children]){const k=bt.dataset.act,v=Combat.spells[k];bt.disabled=!['wick','panel','enemy'].includes(selected)||d>v.reach||p.mana<v.cost||p.cd[k]>.02||!!p.act;bt.textContent=({ember:'1 · Bara',gust:'2 · Hembus',pulse:'3 · Denyut'})[k]+' · '+v.cost;}
- for(const [name,v] of [['first',b.first],['verified',b.verified],['repaired',b.repaired]])$(name).textContent=v?v.name+' · #'+v.id:'Belum ada';$('firstMark').textContent=b.first?'●':'○';$('verifyMark').textContent=b.verified?'●':'○';$('repairMark').textContent=b.repaired?'●':'○';$('proof').textContent='Bukti pribadi: arah utara '+(p.proof.north?'✓':'—')+' · arah selatan '+(p.proof.south?'✓':'—');$('courier').textContent=b.repaired?'Kurir kini memakai lintasan yang diperkuat.':'Kurir masih memutar lewat jembatan.';
+ for(const [name,v] of [['first',b.first],['verified',b.verified],['repaired',b.repaired]])$(name).textContent=atlasText(v);$('firstMark').textContent=b.first?'●':'○';$('verifyMark').textContent=b.verified?'●':'○';$('repairMark').textContent=b.repaired?'●':'○';$('proof').textContent='Bukti pribadi: arah utara '+(p.proof.north?'✓':'—')+' · arah selatan '+(p.proof.south?'✓':'—');$('courier').textContent=b.repaired?'Kurir kini memakai lintasan yang diperkuat.':'Kurir masih memutar lewat jembatan.';
  $('bag').replaceChildren(...[['Kayu',p.bag.wood],['Kit',p.bag.kit],['Keping',p.bag.coins],['Paket',p.bag.cargo]].map(([n,v])=>{let q=el('div');q.append(el('b',v),el('span',n));return q;}));$('attrs').textContent=Object.entries(p.attrs).map(([k,v])=>Laren.stats[k]+' '+v).join(' · ');$('mastery').textContent='Kemahiran: '+Object.entries(p.mastery).map(([k,v])=>Laren.roles[k]+' '+v).join(' · ');
- $('history').replaceChildren(...b.history.slice(-7).reverse().map(a=>el('div',a.type+' · '+a.name)));$('log').replaceChildren(...p.events.slice(0,6).map(a=>el('div',a.text)));
+ $('history').replaceChildren(...b.history.slice(-7).reverse().map(a=>el('div',a.type+' · '+(a.members?atlasText(a):a.name))));$('log').replaceChildren(...p.events.slice(0,6).map(a=>el('div',a.text)));
  const cue=$('cue');cue.hidden=!e.act&&e.state!=='stagger';if(e.act){const a=e.act,v=Combat.monster[a.kind];cue.textContent=v.name+' · '+(a.time<v.wind?'PERSIAPAN '+(v.parry?'(parry / hindar)':'(hindar)'):a.time<v.wind+v.active?'AKTIF':'PEMULIHAN');}else cue.textContent='Tanduk terhuyung — kesempatan balas';
  const msg=p.events[0];$('message').textContent=netNotice||(msg&&state.t-msg.t<5?msg.text:p.act?.kind==='spell'?'Merapal '+Combat.spells[p.act.spell].name:p.act?.kind==='tool'?'Menggunakan alat…':'Amati perahu, roda kincir, atau jalur di sungai.');
 }

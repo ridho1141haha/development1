@@ -6,6 +6,9 @@ const file=path.resolve(process.env.STATE_FILE||path.join(__dirname,'data','worl
 fs.mkdirSync(path.dirname(file),{recursive:true});
 let store=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{world:L.make(),tokens:{}};
 let w=L.restore(store.world),tokens=store.tokens,lastSave=0;
+w.shared=true;
+// Independent of arrival order. Persist this one-off draw with the world.
+w.kitDraw??=crypto.randomInt(0x100000000)/0x100000000;
 function save(){const tmp=file+'.tmp';const fd=fs.openSync(tmp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify({world:w,tokens}));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}fs.renameSync(tmp,file);try{const d=fs.openSync(path.dirname(file),'r');try{fs.fsyncSync(d);}finally{fs.closeSync(d);}}catch(e){if(process.platform!=='win32')throw e;}w.dirty=false;lastSave=w.t;}
 function safeSave(){try{save();}catch(e){console.error('Persistence failed; stop rather than acknowledge unsaved mutation:',e.message);process.exit(1);}}
 safeSave();

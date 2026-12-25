@@ -11,11 +11,26 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## Arah berikutnya • Hulu Laren 3D
+
+**Pilihan kerja** — Unity 6 dengan Universal Render Pipeline, Windows dan Android. Prototipe JS/Canvas berhenti menerima fitur. Amati [3–5 sesi manusia](gameplay/g10-uji-pemain.md) dahulu. Sesudahnya pilih satu perbaikan yang didukung pengamatan dan uji ulang di 3D. Lore tetap di 4.13. Pertahankan pilihan sihir maupun alat, eksplorasi tanpa penanda misi, serta jejak pemain terdahulu.
+
+| Lingkup | Keputusan untuk diuji |
+|---|---|
+| Satu pembuka | Gerbang Gandum dan Hulu Laren. Dari titik awal, uji keterlihatan kincir yang berputar dan perahu yang benar-benar bergerak. Amati apa yang didekati dalam 30 detik. Bandingkan dengan bukti tindakan pada versi G10. |
+| Dunia bersama | Pisahkan teka-teki awal pribadi atau kelompok kecil, jalur yang dapat rusak lalu diperbaiki, dan sejarah kolektif musim. Simpan jasa penemu ketika jalur rusak. Pertahankan jejak orang lain yang dapat dilihat pendatang. Angka peserta per kelompok dan periode badai masih hipotesis. |
+| Kemajuan | Pisahkan XP penemuan sekali dari kontrak berulang ketika [pasokan terganggu](desain/ekonomi-laren.md). Uji upah, reputasi dan kemahiran. Belum ada bukti retensi mingguan. |
+| Kontrol | Uji stik mengambang dengan sprint otomatis, kamera geser di kanan, serang ketuk/tahan, guard dan parry pada satu tombol, dodge, aksi kontekstual dan laci jurnal. Pastikan aksi lompat dan jalur nonmagis tetap bisa dipakai saat bergerak. |
+| Pertarungan | Ukur selisih waktu masukan sampai benturan. Bandingkan 170 ms dengan 220–250 ms dan kompensasi server terbatas hingga 100–120 ms secara terpisah. Pertahankan cooldown 0,65 detik dan guard break. Menambah waktu akhir parry tidak menyelamatkan input yang tiba sesudah benturan. |
+| Teknologi | Pisahkan aturan C# dari tampilan dan penyimpanan. Uji komponen interaksi serta konfigurasi musuh berbasis data. Profilkan Forward dan Forward+ pada perangkat target. FishNet, prediksi klien dan PostgreSQL asinkron masih kandidat. Ukur kebutuhan sebelum mengunci arsitektur. |
+
+**Batas rilis awal** — fokus pada satu pengalaman Hulu Laren yang dapat diulang. Tunda produksi serial, perluasan benua, politik dinasti dan dialog LLM runtime. Pertahankan rancangan lama sebagai arsip. Gaya anime painterly menjadi acuan visual awal. Luas 1,5–2 km², target 50–200 pemain serentak per shard dan kualitas visual akhir memerlukan pengukuran biaya konten, waktu frame, beban server dan perangkat nyata. Ambang penurunan kinerja server saat ini belum diketahui.
+
 ## Prototipe • G3–G10
 
 - [Hulu Laren](gameplay/g10-vertical-slice.md) menguji gerak, pertarungan, jalur magis dan fisik, pertumbuhan, profesi, bukti lintasan dan satu musuh bersama di peta 2.5D. Kamera orbit G3 masih berada di arsip.
-- Simulasi server lokal mempertahankan dampak antarpemain setelah restart. Urutan pemrosesan laporan masih menentukan penerima kredit. [Catatan keputusan](gameplay/g10-decision-log.md) memisahkan aturan eksperimen dari desain jangka panjang.
-- Prioritas berikutnya adalah [uji lima pemain baru](gameplay/g10-uji-pemain.md), lalu kelompok kecil pada server yang sama. Lore berhenti di 4.13. Tidak ada perubahan pada status merek, pilihan engine produksi atau skala rilis.
+- Simulasi server lokal mempertahankan dampak antarpemain setelah restart. Server mengelompokkan kontribusi sah selama 18 langkah simulasi per jenis aksi. [Catatan keputusan](gameplay/g10-decision-log.md) memisahkan aturan eksperimen dari desain jangka panjang.
+- [Bukti teknis G10](gameplay/g10-acceptance-report.md) memisahkan hasil awal, hasil setelah koreksi dan pengujian yang masih terbuka.
 
 ## Arah produksi • G2
 

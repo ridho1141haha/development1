@@ -17,7 +17,7 @@
 
 ## Sesi pemain baru
 
-Buka [panduan pengamat](g10-uji-pemain.md) untuk uji lima pemain. Pilih **Uji pemain baru** sebelum menyerahkan perangkat atau buka [layar uji](http://127.0.0.1:8787/#uji) saat server berjalan. Setiap sesi lokal memakai dunia sementara tanpa mengakses slot, nama atau token yang tersimpan. Pilih **Akhiri uji** untuk menampilkan ringkasan dan opsi **Simpan JSON**. Pengamatan ini tidak memaksa durasi minimum. [Pencatat sesi](../../prototipe/laren/playtest.js) tidak terhubung ke server.
+Buka [panduan pengamat](g10-uji-pemain.md) untuk uji 3–5 pemain. Pilih **Uji pemain baru** sebelum menyerahkan perangkat atau buka [layar uji](http://127.0.0.1:8787/#uji) saat server berjalan. Setiap sesi lokal memakai dunia sementara tanpa mengakses slot, nama atau token yang tersimpan. Pilih **Akhiri uji** untuk menampilkan ringkasan dan opsi **Simpan JSON**. Pengamatan ini tidak memaksa durasi minimum. [Pencatat sesi](../../prototipe/laren/playtest.js) tidak terhubung ke server.
 
 ## Cara bermain
 
@@ -56,6 +56,6 @@ Node HTTP + model fixed step 60 Hz (`setInterval` memompa waktu real dengan bata
 
 ## Keputusan produksi setelah G10
 
-Jangan lanjutkan lore 4.14 atau menambah wilayah sebelum playtest. Jalankan 5 pemain baru (campuran PC/mobile), lalu 2–4 pemain nyata satu server. Target hipotesis 4/5 bergerak dan memilih tujuan sendiri dalam 90 s, 3/5 menyelesaikan satu aktivitas tanpa bantuan resep, 4/5 menjelaskan aba-aba bahaya dan manfaat dunia, 3/5 memilih kegiatan kedua secara sukarela. Catat waktu ke kendali/tujuan/pertama gagal/temuan, jatuh, bantuan, salah input, pilihan tanpa sihir, pemahaman kredit, waktu sesi, alasan keluar, FPS dan RTT. Jangan menyebut target sebagai hasil. Uji G1/G2 asli tanpa bocoran kembali. Jika gagal, revisi peta/control loop sebelum menambah skill/monster.
+Jangan lanjutkan lore 4.14 atau menambah wilayah sebelum playtest. Bekukan fitur Canvas dan jalankan [3–5 sesi](g10-uji-pemain.md) terlebih dahulu. Tinjau catatan sebelum beralih ke Unity 6 URP. Uji multiplayer nyata terpisah. Target historis untuk lima peserta adalah 4/5 bergerak dan memilih tujuan sendiri dalam 90 s, 3/5 menyelesaikan satu aktivitas tanpa bantuan resep, 4/5 menjelaskan aba-aba bahaya dan manfaat dunia, 3/5 memilih kegiatan kedua secara sukarela. Catat waktu ke kendali/tujuan/pertama gagal/temuan, jatuh, bantuan, salah input, pilihan tanpa sihir, pemahaman kredit, waktu sesi, alasan keluar, FPS dan RTT. Jangan menyebut target sebagai hasil. Uji G1/G2 asli tanpa bocoran kembali. Jika gagal, revisi peta/control loop sebelum menambah skill/monster.
 
 Tahap engineering berikut: integrasi engine produksi 3D dan input nyata, prediction/interpolation, load/memory profiling, auth/TLS, migrations/database/transaksi, reconciliation dan anti-cheat, pengujian perangkat dan netem. Jangan menjanjikan 4–16 pemain produksi dari loopback. Target akhir tetap MMORPG, bukan single-player.

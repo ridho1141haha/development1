@@ -1,0 +1,5 @@
+PASS 14 order/delay cases: offsets 0–17 share credit, 18+ do not, client timestamps ignored
+PASS proof, range, grounded, duplicate seq, second submission and fixed deadline
+PASS restore mid-report and mid-repair, two active contributors each +60 XP, one kit, no passive payout
+PASS legacy solo record survives reload without retroactive credit
+PASS three independent submissions, one public record

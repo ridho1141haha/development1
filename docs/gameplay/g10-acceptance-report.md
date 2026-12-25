@@ -13,7 +13,14 @@ Bukti dapat diulang dari `prototipe/laren/tests/`, hasil teks dan tangkapan laya
 | `node prototipe/laren/tests/network.cjs` | 10 checkpoint lulus | dua klien concurrent report/verify/repair + mixed spell/tools + restart paksa + klien ketiga |
 | `python prototipe/laren/tests/browser.py` | desktop jalur nonmagic 0 mana, XP50, musuh 120 HP; mobile emulasi held direction/jump; 0 JS error | Chromium set_content; navigasi file:// dan localhost diblokir administrator, jadi localStorage native dan browser server UI belum diverifikasi |
 
-## Verifikasi integrasi • 25 Desember 2026
+## Koreksi kredit serentak sebelum pembekuan fitur
+
+- [Uji server HTTP](../../prototipe/laren/evidence/network-shared.txt) lulus 10 pemeriksaan. Kendi dan Ranting masing-masing menerima 60 XP untuk laporan, verifikasi dan perbaikan. Kendi berakhir dengan 185 XP dan Ranting 165 XP. Selisih berasal dari belajar sihir dan mengirim perahu, masing-masing 10 XP. Satu kit terpakai. Identitas kedua kontributor bertahan setelah restart paksa. Pendatang ketiga mendapat 32 XP tanpa jatuh.
+- [Uji model](../../prototipe/laren/evidence/fairness.txt) mencakup 14 kombinasi urutan dan jeda, bukti tidak sah, pengiriman ulang, pemulihan saat jendela terbuka melalui serialisasi, data tunggal lama serta tiga pelapor. [Aturan kredit](g8-exploration-discovery.md) tetap eksperimental.
+- [Simulasi parry](../../prototipe/laren/evidence/latency.txt) memodelkan satu gigitan. Bot menargetkan guard 100 ms sebelum benturan dari isyarat yang diterima. Pada RTT simulasi 80 ms hasilnya berubah dari parry menjadi terkena bila ditambah 40 ms tunggu kirim. Pada 120 ms ketiga percobaan terlambat. Hasil ini khusus skenario tersebut. Belum ada uji jaringan seluler, jitter, ponsel atau pemain asli. Durasi parry tetap 170 ms.
+- [Versi tetap untuk peserta](g10-uji-pemain.md) diambil dari commit 84600e7 sebelum koreksi. Pertanyaan uji lokal hanya tentang inisiatif menyelidiki misteri. Belum ada hasil peserta.
+
+## Riwayat integrasi sebelum koreksi • 25 Desember 2026
 
 Pengujian Node.js 24.24.0 mencakup uji G1 serta G2 dari repo, regresi G4/G5, model, pertarungan, dua suite HTTP dan tes tambahan di bawah. Keduanya memakai DOM dan penyimpanan simulasi. Uji HTML mandiri mengeksekusi kelima skrip dari hasil build. Uji HTTP memuat halaman, CSS dan skrip dari server.
 
@@ -27,7 +34,7 @@ Pengujian Node.js 24.24.0 mencakup uji G1 serta G2 dari repo, regresi G4/G5, mod
 
 **Batas hasil browser** — baris Chromium dan tangkapan layar di atas berasal dari paket awal. Pada pemeriksaan ulang, executable Chromium tidak tersedia. Skrip uji tampilan telah ditambah untuk sesi pemain baru dan diperiksa sintaksnya. Belum ada hasil visual terbaru, pengujian localStorage asli atau multiplayer langsung di browser. Gunakan [petunjuk tes](../../prototipe/laren/README.md).
 
-## Bukti network pada percobaan awal
+## Arsip percobaan awal sebelum koreksi
 
 Client Kendi #1 dan Ranting #2 memiliki token terpisah. Kendi perajin (2 kayu sisa), Ranting pedagang (1 kayu sisa), masing-masing kit 1. Perahu cap bintang terlihat di klien lain. Keduanya menyeberang melalui input batu/pulau; concurrent report memberi satu first #1, kedua bukti pribadi sah. Hembus Kendi 12 mana dan alat Ranting 0 mana, satu peristiwa pintu. Pada arah pulang dua permintaan verify/repair; #2 verifikasi dan repair, satu kit terpakai. Kendi 145 XP/7 keping/kit1/Kelincahan1, Ranting 145 XP/10 keping/kit0. Setelah SIGKILL dan proses baru, kedua token, nama, XP, atribut, bag, pintu dan 5 peristiwa publik persis sama. Pendatang #3 melihat perubahan, menyeberang saat air tinggi tanpa jatuh, memperoleh 32 XP +3 keping lewat paket, tidak mendapat klaim first. Tanduk satu state dan retreat dilihat melalui HTTP. Urutan pemenang bergantung waktu proses permintaan, bukan ketetapan canon.
 

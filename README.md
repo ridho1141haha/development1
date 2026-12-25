@@ -2,7 +2,11 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Fokus sekarang • G10, Hulu Laren
+## Fokus sekarang • Uji pembuka Hulu Laren
+
+**Fitur JS/Canvas dibekukan.** Pakai [versi uji 84600e7](https://github.com/ridho1141haha/development1/blob/84600e72f294ccbf21b93c45321326bafe06cf5b/prototipe/laren/standalone.html) untuk semua peserta. Unduh HTML, buka **Uji pemain baru** dan baru serahkan perangkat. Amati 3–5 pemain, masing-masing hingga 15 menit. Apakah mereka menyelidiki kejanggalan tanpa penanda misi dan tanpa bocoran? Belum ada hasil manusia.
+
+**Sesudah observasi** — gunakan Unity 6 URP untuk menguji pembuka yang sama di Windows dan Android. [Batas pekerjaan dan keputusan](docs/keputusan.md#arah-berikutnya--hulu-laren-3d).
 
 **Satu peta untuk menguji perjalanan dari langkah pertama sampai perubahan yang bisa dipakai pemain lain.** Raveldis tetap menargetkan MMORPG PC dan mobile di dunia Mirvaska. Lore dijeda di 4.13.
 

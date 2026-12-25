@@ -78,6 +78,62 @@ const Laren = (()=>{
     if(k==='mentor'){tell(w,p,'Pilih profesi, belajar sihir jika ingin, atau pakai poin atribut.');return true;}
     return false;
   }
+  // Shared worlds collect eligible submissions for 18 server steps. Local games settle immediately.
+  const CREDIT_TICKS=18;
+  const claims={
+    report:{slot:'first',label:'Penemu pertama',key:'first',coins:5,role:'explorer'},
+    verify:{slot:'verified',label:'Arah balik diperiksa',key:'verify',coins:4,role:'explorer'},
+    repair:{slot:'repaired',label:'Jalur diperkuat',key:'repair',coins:4,role:'artisan'}
+  };
+  function submit(w,p,k){
+    const b=w.pub,spec=claims[k];
+    if(k==='report' && (!close(p,'north')||!p.proof.north))return false;
+    if(k==='verify' && (!close(p,'south')||!b.first||!p.proof.south))return false;
+    if(k==='repair' && (!close(p,'south')||!b.verified||p.bag.kit<1))return false;
+    if(b[spec.slot]){
+      tell(w,p,'Sudah tercatat: '+b[spec.slot].name+'. Bukti pribadimu tetap ada.');
+      return k!=='repair';
+    }
+    const pending=w.pendingClaims??={};
+    const batch=pending[k]??={left:w.shared?CREDIT_TICKS:0,ids:[]};
+    if(batch.ids.includes(p.id))return true;
+    if(k==='repair' && batch.draw===undefined)batch.draw=w.kitDraw??0;
+    batch.ids.push(p.id);
+    if(!batch.left)settle(w,k);
+    else tell(w,p,'Balai sedang memeriksa kontribusi bersama…');
+    dirty(w);
+    return true;
+  }
+  function settle(w,k){
+    const batch=w.pendingClaims[k],spec=claims[k];
+    delete w.pendingClaims[k];
+    if(w.pub[spec.slot])return;
+    const people=batch.ids.map(id=>w.players[id]).filter(p=>p&&(k!=='repair'||p.bag.kit>0));
+    if(!people.length)return;
+    people.sort((a,b)=>a.id.localeCompare(b.id));
+    // Store the draw with the batch, so recovery cannot select a different donor.
+    const donor=k==='repair'?people[Math.floor((batch.draw??0)*people.length)]:null;
+    if(donor)donor.bag.kit--;
+    const members=people.map(({id,name})=>({id,name}));
+    const record={id:members.length===1?members[0].id:null,name:members.map(m=>m.name).join(' & '),
+      members,t:w.t,...(donor?{kitBy:donor.id}:{})};
+    w.pub[spec.slot]=record;
+    w.pub.history.push({...record,type:spec.label});
+    for(const q of people){
+      const coins=donor&&donor!==q?0:spec.coins;
+      award(w,q,spec.key,20,coins,spec.role);
+      tell(w,q,spec.label+(people.length>1?' bersama':'')+' · +20 XP'+
+        (donor?(q===donor?' · kitmu dipakai (+4 keping)':' · kitmu tetap ada'):''));
+    }
+    dirty(w);
+  }
+  function processClaims(w){
+    if(!w.pendingClaims)return;
+    for(const k of Object.keys(w.pendingClaims)){
+      if(--w.pendingClaims[k].left<=0)settle(w,k);
+    }
+    if(!Object.keys(w.pendingClaims).length)delete w.pendingClaims;
+  }
   function perform(w,p,k,val,targetKey){const b=w.pub;if(!p.ground||p.stun>0)return false;
     if(k==='light'){if(p.act?.kind==='attack'&&p.act.i<2&&p.act.time>=C.attack[p.act.i].wind+C.attack[p.act.i].active){p.act.queued=true;return true;}if(p.act)return false;return startAttack(w,p,0);}
     if(p.act||p.move.guard)return false;p.guard=false;
@@ -94,9 +150,7 @@ const Laren = (()=>{
     if(k==='rest'&&close(p,'mentor')){const cap=caps(p);p.hp=cap.hp;p.stamina=cap.stamina;p.mana=cap.mana;dirty(w);return true;}
     if(k==='gather'&&close(p,'wood')&&p.bag.wood<4&&!p.earned.wood){p.bag.wood+=3;award(w,p,'wood',10,0,'artisan');return true;}
     if(k==='craft'&&close(p,'bench')){const cost=p.role==='artisan'||p.attrs.craft>0?1:2;if(p.bag.kit||p.bag.wood<cost)return false;p.bag.wood-=cost;p.bag.kit=1;award(w,p,'craft',15,0,'artisan');dirty(w);tell(w,p,'Kit tali siap.');return true;}
-    if(k==='report'&&close(p,'north')&&p.proof.north){if(!b.first){b.first={id:p.id,name:p.name,t:w.t};event(w,'Penemu pertama',p);award(w,p,'first',20,5,'explorer');}else tell(w,p,'Temuan publik milik '+b.first.name+'; bukti pribadimu tetap tercatat.');return true;}
-    if(k==='verify'&&close(p,'south')&&b.first&&p.proof.south){if(!b.verified){b.verified={id:p.id,name:p.name,t:w.t};event(w,'Arah balik diperiksa',p);award(w,p,'verify',20,4,'explorer');}else tell(w,p,'Arah balik sudah diperiksa.');return true;}
-    if(k==='repair'&&close(p,'south')&&b.verified&&p.bag.kit>0&&!b.repaired){p.bag.kit--;b.repaired={id:p.id,name:p.name,t:w.t};event(w,'Jalur diperkuat',p);award(w,p,'repair',20,4,'artisan');return true;}
+    if(Object.hasOwn(claims,k))return submit(w,p,k);
     if(k==='cargo'&&close(p,'cargo')&&!p.earned.delivery&&!p.bag.cargo){p.bag.cargo=1;dirty(w);tell(w,p,'Bawa paket ke papan utara; sprint lebih lambat.');return true;}
     if(k==='deliver'&&close(p,'north')&&p.bag.cargo&&!p.earned.delivery){p.bag.cargo=0;award(w,p,'delivery',20,p.role==='merchant'?5:3,'merchant');return true;}
     if(k==='observe'&&close(p,'watch')){award(w,p,'observe',10,0,'guardian');tell(w,p,'Tanduk menggaruk tanah sebelum menyeruduk; keluar dari kebun untuk mundur.');return true;}
@@ -139,10 +193,10 @@ const Laren = (()=>{
       if(a.time>=C.end(v)){e.act=null;e.delay=.55;}return;}
     const d=dist(e,nearest);e.face=angle(e,nearest);e.delay=max(0,e.delay-dt);if(e.delay<=0&&d<=5.2){let k=d>3.2?'charge':e.turn%3===0?'bite':e.turn%3===1?'sweep':'charge';e.turn++;e.act={kind:k,time:0,origin:at(e.x,e.z),face:e.face,hit:false};e.state='windup';}else if(d>1.85){e.state='chase';e.x=clamp(e.x+cos(e.face)*1.8*dt,3.4,10.6);e.z=clamp(e.z+sin(e.face)*1.8*dt,-7.8,-2.5);}else e.state='watch';
   }
-  function tick(w,dt=DT){w.t+=dt;for(const p of Object.values(w.players))if(p.online)tickPlayer(w,p,dt);stepEnemy(w,dt);}
-  function snapshot(w,id){const p=w.players[id];return {t:w.t,rev:w.rev,pub:w.pub,enemy:w.enemy,me:p?{...p,move:undefined}:null,others:Object.values(w.players).filter(q=>q.id!==id&&q.online).map(q=>({id:q.id,name:q.name,x:q.x,z:q.z,y:q.y,face:q.face,role:q.role})),tideNorth:tide(w,-1),tideSouth:tide(w,1)};}
+  function tick(w,dt=DT){w.t+=dt;processClaims(w);for(const p of Object.values(w.players))if(p.online)tickPlayer(w,p,dt);stepEnemy(w,dt);}
+  function snapshot(w,id){const p=w.players[id];return {t:w.t,rev:w.rev,pending:w.pendingClaims?Object.keys(w.pendingClaims).filter(k=>w.pendingClaims[k].ids.includes(id)):[],pub:w.pub,enemy:w.enemy,me:p?{...p,move:undefined}:null,others:Object.values(w.players).filter(q=>q.id!==id&&q.online).map(q=>({id:q.id,name:q.name,x:q.x,z:q.z,y:q.y,face:q.face,role:q.role})),tideNorth:tide(w,-1),tideSouth:tide(w,1)};}
   function restore(w){if(w.version!==1)throw Error('unsupported state version');for(const p of Object.values(w.players)){p.online=false;p.move={x:0,z:0,run:false,guard:false};p.guard=false;p.guardPrev=false;p.act=null;p.stun=0;p.vy=0;p.y=0;p.ground=true;if(Math.abs(p.z)<1.7){Object.assign(p,p.safe);p.trace=null;}}w.enemy=enemy();w.dirty=true;return w;}
   function connect(w,id){const p=w.players[id];if(!p)return null;p.online=true;p.seen=w.t;p.move={x:0,z:0,run:false,guard:false};return p;}
-  return {C,DT,places,roles,stats,thresholds,make,newPlayer,connect,restore,command,tick,snapshot,perform,caps,tide,floor,dist,dirty,award};
+  return {C,DT,CREDIT_TICKS,places,roles,stats,thresholds,make,newPlayer,connect,restore,command,tick,snapshot,perform,caps,tide,floor,dist,dirty,award};
 })();
 if(typeof module!=='undefined')module.exports=Laren;

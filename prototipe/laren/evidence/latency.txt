@@ -1,0 +1,8 @@
+Modeled bite only, target lead 100ms. Rows = RTT, columns = additional send delay 0 / 40 / 80 ms.
+0 ms | parry / parry / parry
+40 ms | parry / parry / hit
+80 ms | parry / hit / hit
+120 ms | hit / hit / hit
+200 ms | hit / hit / hit
+320 ms | hit / hit / hit
+PASS delay exposed without compensation. No jitter, packet loss, real devices or rollback measured.

@@ -1,13 +1,15 @@
-# Hulu Laren • Uji pertama dengan lima pemain
+# Hulu Laren • Uji pembuka dengan 3–5 pemain
 
-[Build mandiri](../../prototipe/laren/standalone.html) · [Desain pembuka G2](g2-15-menit-pertama.md) · [Uji G10](g10-acceptance-report.md) · [Roadmap](../roadmap.md)
+[versi uji 84600e7](https://github.com/ridho1141haha/development1/blob/84600e72f294ccbf21b93c45321326bafe06cf5b/prototipe/laren/standalone.html) · [Desain pembuka G2](g2-15-menit-pertama.md) · [Uji G10](g10-acceptance-report.md) · [Roadmap](../roadmap.md)
 
-**Pertanyaan utama** — setelah mendapat hasil pertama, apakah pemain melihat peluang lain lalu memutuskan sendiri untuk mencobanya? Catat tindakan dan alasan secara terpisah. Lima sesi singkat membantu menemukan hambatan awal. Hasilnya belum bisa mewakili semua pemain.
+**Pertanyaan tunggal** — apakah pemain melihat kejanggalan, membentuk dugaan lalu mengujinya sebelum mendapat petunjuk solusi? Catat tindakan dan ucapan. Tujuan kedua adalah pengamatan pendukung. Menekan E di dekat titik awal, mengumpulkan XP atau menyebut rencana sesudah sesi belum membuktikan inisiatif.
+
+Gunakan **ya** bila tindakan dan penjelasan pemain menunjukkan penyelidikan mandiri, **tidak** bila kesempatan ada tetapi ia tidak mencobanya, dan **ragu** bila niat belum jelas atau sesi terganggu. Catat seluruh sesi. Belum ada data manusia.
 
 ## Siapkan sebelum peserta datang
 
-1. Pilih lima orang yang belum pernah mencoba pembuka ini. Campurkan PC dan ponsel. Gunakan versi build yang sama dan catat perangkat serta kendalinya. Jika kamu pembuat game, gunakan percobaanmu sebagai latihan pengamat.
-2. Dari salinan lokal, buka `prototipe/laren/standalone.html` lalu pilih **Uji pemain baru**. Atau jalankan `node prototipe/laren/server.cjs` dan buka [layar uji langsung](http://127.0.0.1:8787/#uji) di komputer yang menjalankan server. Mode ini tetap lokal. Serahkan perangkat saat layar **Mulai dari awal** sudah terlihat agar peserta tidak membaca petunjuk di menu utama.
+1. Pilih 3–5 orang yang belum pernah mencoba pembuka ini. Campurkan PC dan ponsel. Gunakan versi build yang sama dan catat perangkat serta kendalinya. Jika kamu pembuat game, gunakan percobaanmu sebagai latihan pengamat.
+2. Dari versi tetap yang ditautkan di atas, unduh HTML lewat **Download raw file**. Jika memakai salinan repo, pilih commit `84600e7`. Buka `prototipe/laren/standalone.html` lalu pilih **Uji pemain baru**. Atau jalankan `node prototipe/laren/server.cjs` dan buka [layar uji langsung](http://127.0.0.1:8787/#uji) di komputer yang menjalankan server. Mode ini tetap lokal. Serahkan perangkat saat layar **Mulai dari awal** sudah terlihat agar peserta tidak membaca petunjuk di menu utama.
 3. Setiap peserta mendapat dunia baru, nama Penjelajah dan 0 XP. Dua slot biasa dan dunia server tetap utuh. Pilihan **Uji tahap** disembunyikan. **Bantuan** tetap tersedia. Jelaskan apa yang direkam, minta persetujuan sebelum menyimpan hasil, dan pakai kode P01–P05 tanpa nama asli.
 4. Biarkan peserta menekan **Mulai sesi**. Gunakan satu kalimat pembuka.
 
@@ -36,16 +38,15 @@ Pilih **Akhiri uji**. Tanyakan sebelum menunjukkan ringkasan agar jawabannya tid
 
 Gunakan **Simpan JSON** jika disetujui, lalu **Pemain berikutnya**. Simpan file dengan kode sesi di luar Git. Kembali ke menu atau memuat ulang halaman menghilangkan ringkasan dari memori. Berkas yang sudah diunduh tetap berada di perangkat.
 
-| Sesi | Perangkat | Gerak dan tujuan ≤90 dtk | Aktivitas selesai tanpa bocoran | Bahaya dan manfaat dijelaskan | Tujuan kedua sukarela | Bantuan, bukti tindakan, alasan berhenti |
+| Sesi | Perangkat | Dugaan dan percobaan | Bantuan pertama | Misteri diuji sendiri? | Kegiatan kedua sukarela? | Kutipan |
 |---|---|---|---|---|---|---|
 | P01 | | | | | | |
 | P02 | | | | | | |
 | P03 | | | | | | |
 | P04 | | | | | | |
 | P05 | | | | | | |
-| Sasaran awal | | 4/5 | 3/5 | 4/5 | 3/5 | |
 
-Tulis **ya**, **tidak**, **?** atau **belum terpapar** pada tiap kolom. Laporkan jumlah per kategori dan simpan kelima sesi dalam penyebut. Jangan menyimpulkan kegagalan pemahaman jika pemain belum melihat kejadiannya. Gunakan uji pendatang berikutnya untuk memeriksa manfaat dunia bersama secara langsung.
+Laporkan jumlah ya, tidak dan ragu beserta jumlah peserta yang benar-benar bermain. Sisakan baris kosong bila belum ada peserta. Target historis lima orang di G10 masih hipotesis. Jangan mengekstrapolasi statistik retensi dari sampel ini.
 
 ## Membaca catatan otomatis
 
@@ -56,4 +57,4 @@ Tulis **ya**, **tidak**, **?** atau **belum terpapar** pada tiap kolom. Laporkan
 
 ## Tindak lanjut
 
-Jika kontrol menghalangi gerak, ulangi uji kontrol dahulu. Jika satu aktivitas selesai tetapi tidak ada inisiatif kedua, amati apa yang terlihat dari titik selesai sebelum menambah konten. Lanjutkan dengan dua sampai empat pemain di server lokal. Tukar urutan masuk dan peran pelapor, pemeriksa serta perajin. Catat siapa yang mendapat kredit dan apakah pemain lain bisa menjelaskan alasannya. Bandingkan dengan [hasil dua percobaan HTTP](g10-acceptance-report.md). Lore tetap dijeda di 4.13.
+Setelah 3–5 sesi, tutup prototipe JS. Pilih satu masalah dengan bukti tindakan yang jelas. Jika kendali menghalangi pemain, prioritaskan gerak dan kamera 3D. Jika petunjuk tidak terlihat, uji posisi kincir dan gerak perahu sejak spawn. Jika misteri dipahami tetapi pemain berhenti, cek apa yang tampak dari titik hasil pertama. Bandingkan dengan [arah Unity URP](../keputusan.md#arah-berikutnya--hulu-laren-3d). Hasil sesi tunggal tidak menguji jaringan.

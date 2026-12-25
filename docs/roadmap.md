@@ -23,7 +23,7 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 | [G5](gameplay/g5-integrasi-laren.md) | Sihir | Uji satu kemampuan dengan biaya dan alternatif bagi manusia tanpa sihir. | Rute dengan sihir dan alat lulus. Peracikan sihir lanjutan masih desain. |
 | [G6](gameplay/g6-level-progression.md) | Level, atribut dan perkembangan | Perubahan kemampuan yang mengubah cara menuntaskan perjalanan kedua. | XP satu kali, poin latihan, pengaruh stamina dan penyimpanan lulus tes. |
 | [G7](gameplay/g7-skill-profesi-build.md) | Keahlian, profesi dan gaya bermain | Dua pendekatan pada masalah yang sama tanpa memaksa satu kelas. | Empat profesi, biaya kit dan manfaat pengiriman teruji. Keahlian masih sederhana. |
-| [G8](gameplay/g8-exploration-discovery.md) | Eksplorasi aktif dan penemuan | Pengesahan bukti, atribusi bersama, kegagalan dan akses pendatang berikutnya. | Bukti dua arah dan perbaikan permanen teruji. Kredit bersama untuk laporan serentak belum ada. |
+| [G8](gameplay/g8-exploration-discovery.md) | Eksplorasi aktif dan penemuan | Pengesahan bukti, atribusi bersama, kegagalan dan akses pendatang berikutnya. | Bukti dua arah dan perbaikan permanen teruji. Kredit bersama lulus uji lokal dengan toleransi 18 langkah server. |
 | [G9](gameplay/g9-monster-ai.md) | Monster dan perilaku | Ancaman yang bereaksi terhadap medan dan dapat dipelajari pemain. | Patroli, aba-aba dan mundur teruji di model. Persepsi manusia belum diukur. |
 | [G10](gameplay/g10-vertical-slice.md) | Vertical slice dan batas produksi | Satu pengalaman utuh yang dapat dimainkan ulang, diuji dan dipangkas sesuai biaya serta hasil. | Satu build lokal dan server HTTP. Pemulihan paksa serta pendatang ketiga lulus. Playtest terbuka. |
 
@@ -47,9 +47,11 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 - [ ] Jalankan [uji awal G2](gameplay/g2-uji-pembuka.md) dengan pemain baru. Catat pilihan sukarela, penggunaan bantuan dan alasan mencoba lagi. Ulangi pada lintasan 15 menit penuh ketika ruang gerak G3 tersedia.
 - [x] Buat prototipe gerak G3 dan satukan aturan G4–G9 di [Hulu Laren](../prototipe/laren/README.md).
 - [x] Uji konflik dua klien HTTP dan manfaat bagi pendatang ketiga setelah restart server.
-- [ ] Amati lima pemain baru selama maksimal 15 menit untuk pengukuran awal. Periksa tujuan dalam 90 detik, bantuan, bahaya, manfaat publik dan kegiatan kedua.
+- [x] Koreksi kredit serentak untuk laporan, verifikasi dan perbaikan. Bekukan fitur JS/Canvas.
+- [ ] Amati 3–5 pemain baru, maksimal 15 menit per orang. Cari bukti bahwa pemain membentuk dugaan dan mengujinya tanpa penanda misi. Catat kegiatan kedua yang dimulai secara sukarela.
+- [ ] Sesudah catatan manusia tersedia, tutup tahap JS dan uji pembuka yang sama di Unity 6 URP untuk Windows dan Android. Batasi area pada Hulu Laren.
 - [ ] Uji dua sampai empat pemain nyata. Periksa penyimpanan browser, ponsel fisik, pertarungan bersama, latensi, kehilangan paket dan keadilan kredit.
-- [ ] Profilkan biaya tiap langkah simulasi, bandwidth dan penulisan state sebelum uji 4–16 klien. Evaluasi engine 3D, prediksi, autentikasi dan migrasi data sebelum perluasan.
+- [ ] Profilkan biaya tiap langkah simulasi, bandwidth dan penulisan state sebelum uji 4–16 klien. Evaluasi prediksi, autentikasi dan migrasi data sebelum perluasan.
 
 Contoh G1 dan G2 tetap terbatas pada satu perangkat. Lima alat terdahulu mencakup obrolan Aldren, keputusan Nela, kalender, pekan warga dan dua pemain di pasar. Uji otomatis Hulu Laren belum mengukur pengalaman manusia, kapasitas MMORPG atau integrasi AI generatif.
 
@@ -68,7 +70,7 @@ Contoh G1 dan G2 tetap terbatas pada satu perangkat. Lima alat terdahulu mencaku
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
 
-Jalur anime berjalan paralel setelah pengalaman di Laren cukup jelas. Urutan fase adalah alat perencanaan. Menguji ide gameplay skala kecil dapat dimulai sebelum semua lore selesai.
+Produksi serial dan perluasan wilayah ditunda hingga rilis awal memperoleh bukti penggunaan. Urutan fase adalah alat perencanaan. Menguji ide gameplay skala kecil dapat dimulai sebelum semua lore selesai.
 
 ## Daftar kerja jangka panjang
 
