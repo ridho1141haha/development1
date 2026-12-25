@@ -1,0 +1,30 @@
+PASS fresh state and selected target
+PASS outside range no mana cost
+PASS invalid target no mana cost
+PASS mana cannot go negative
+PASS wet wick cannot ignite
+PASS gust dries for 12 seconds
+PASS wick becomes wet after expiry
+PASS gust then ember lights wick once
+PASS spell recovery excludes melee and recast
+PASS cooldown excludes repeated cast
+PASS mana regeneration delayed then capped
+PASS guard prevents mana regen
+PASS pulse reveals panel, other spells do not
+PASS panel needs both light and reveal
+PASS locked gate cannot end expedition
+PASS ember damage differs on wet target
+PASS pool reapplies wet condition
+PASS gust pushes idle target; no HP damage
+PASS gust cannot push during windup
+PASS pulse adds poise once to next melee hit
+PASS pulse mark expires after six seconds
+PASS range rechecked at spell release
+PASS cast keeps initial target despite target change
+PASS damage interrupts cast without refund
+PASS stamina unchanged by spell cost
+PASS killing monster does not complete expedition
+PASS duel victory from magic
+Expedition: 8.38s, 3 casts, HP 100 / enemy HP 120
+PASS complete expedition via legal movement and input, no combat
+28 tests passed

@@ -2,7 +2,9 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Fokus aktif • G2.** Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Di Laren, uji apakah pemain memiliki tujuan sendiri sebelum diberi perintah, lalu memilih kegiatan kedua setelah hasil pertama.
+**Fokus aktif • G10, pengujian Hulu Laren.** [Panduan](gameplay/g10-vertical-slice.md) · [Uji 15 menit](gameplay/g10-uji-pemain.md) · [Hasil tes](gameplay/g10-acceptance-report.md) · [Keputusan prototipe](gameplay/g10-decision-log.md)
+
+Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 tetap terbuka. Apakah pemain di Laren menentukan tujuan sebelum diberi perintah, lalu memilih kegiatan kedua setelah hasil pertama?
 
 [Desain 15 menit pertama](gameplay/g2-15-menit-pertama.md) · [Uji pembuka tanpa bocoran](gameplay/g2-uji-pembuka.md) · [Sumber G2](../prototipe/g2/index.html)
 
@@ -14,16 +16,16 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 
 | Bab | Fokus | Hasil yang diperlukan | Status |
 |---|---|---|---|
-| G1 | Identitas dan core loop | Keputusan pemain, konsekuensi dan manfaat bagi pendatang berikutnya dalam satu lintasan. | Desain dan contoh lokal tersedia. Playtest terbuka. |
-| G2 | 15 menit pertama | Urutan kendali, rasa penasaran, bahaya, hasil pertama, pilihan bebas dan alasan meneruskan sesi. | Desain dan percobaan singkat tersedia. Playtest 15 menit belum dilakukan. |
-| G3 | Gerak dan traversal | Uji karakter, kamera, tabrakan, pijakan, stamina serta masukan PC dan sentuh di area sederhana. | Berikutnya |
-| G4 | Pertarungan | Satu lawan dengan serangan terbaca, menghindar, balasan, risiko dan pilihan mundur. | Direncanakan |
-| G5 | Sihir | Uji satu kemampuan dengan biaya dan alternatif bagi manusia tanpa sihir. | Direncanakan |
-| G6 | Level, atribut dan perkembangan | Perubahan kemampuan yang mengubah cara menuntaskan perjalanan kedua. | Direncanakan |
-| G7 | Keahlian, profesi dan gaya bermain | Dua pendekatan pada masalah yang sama tanpa memaksa satu kelas. | Direncanakan |
-| G8 | Eksplorasi aktif dan penemuan | Pengesahan bukti, atribusi bersama, kegagalan dan akses pendatang berikutnya. | Direncanakan |
-| G9 | Monster dan perilaku | Ancaman yang bereaksi terhadap medan dan dapat dipelajari pemain. | Direncanakan |
-| G10 | Vertical slice dan batas produksi | Satu pengalaman utuh yang dapat dimainkan ulang, diuji dan dipangkas sesuai biaya serta hasil. | Direncanakan |
+| [G1](gameplay/g1-identitas-dan-core-loop.md) | Identitas dan core loop | Keputusan pemain, konsekuensi dan manfaat bagi pendatang berikutnya dalam satu lintasan. | Satu lintasan dan manfaat bagi klien ketiga teruji lewat HTTP. Uji manusia terbuka. |
+| [G2](gameplay/g2-15-menit-pertama.md) | 15 menit pertama | Urutan kendali, rasa penasaran, bahaya, hasil pertama, pilihan bebas dan alasan meneruskan sesi. | Pembuka lokal dan sesi uji baru tersedia. Durasi dan tujuan sukarela perlu diamati. |
+| [G3](gameplay/g3-movement-traversal.md) | Gerak dan traversal | Uji karakter, kamera, tabrakan, pijakan, stamina serta masukan PC dan sentuh di area sederhana. | Arsip gerak 3D tersedia. Peta terpadu memakai 2.5D. Orbit dan sentuh fisik belum diuji bersama. |
+| [G4](gameplay/g4-combat-system.md) | Pertarungan | Satu lawan dengan serangan terbaca, menghindar, balasan, risiko dan pilihan mundur. | 12 tes combat terpadu lulus. Keterbacaan dan respons pada lag belum terukur. |
+| [G5](gameplay/g5-integrasi-laren.md) | Sihir | Uji satu kemampuan dengan biaya dan alternatif bagi manusia tanpa sihir. | Rute dengan sihir dan alat lulus. Peracikan sihir lanjutan masih desain. |
+| [G6](gameplay/g6-level-progression.md) | Level, atribut dan perkembangan | Perubahan kemampuan yang mengubah cara menuntaskan perjalanan kedua. | XP satu kali, poin latihan, pengaruh stamina dan penyimpanan lulus tes. |
+| [G7](gameplay/g7-skill-profesi-build.md) | Keahlian, profesi dan gaya bermain | Dua pendekatan pada masalah yang sama tanpa memaksa satu kelas. | Empat profesi, biaya kit dan manfaat pengiriman teruji. Keahlian masih sederhana. |
+| [G8](gameplay/g8-exploration-discovery.md) | Eksplorasi aktif dan penemuan | Pengesahan bukti, atribusi bersama, kegagalan dan akses pendatang berikutnya. | Bukti dua arah dan perbaikan permanen teruji. Kredit bersama untuk laporan serentak belum ada. |
+| [G9](gameplay/g9-monster-ai.md) | Monster dan perilaku | Ancaman yang bereaksi terhadap medan dan dapat dipelajari pemain. | Patroli, aba-aba dan mundur teruji di model. Persepsi manusia belum diukur. |
+| [G10](gameplay/g10-vertical-slice.md) | Vertical slice dan batas produksi | Satu pengalaman utuh yang dapat dimainkan ulang, diuji dan dipangkas sesuai biaya serta hasil. | Satu build lokal dan server HTTP. Pemulihan paksa serta pendatang ketiga lulus. Playtest terbuka. |
 
 ### Urutan pembuktian
 
@@ -35,7 +37,7 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 | Uji gabungan, misalnya 4–16 pemain | Amati perebutan aktivitas, keterbacaan layar, manfaat bagi pemain baru dan biaya tiap sesi. |
 | Perluasan menuju MMORPG | Naikkan kapasitas berdasarkan pengukuran beban, biaya, kestabilan dan kebutuhan konten. Tidak ada angka kapasitas produksi yang dijanjikan. |
 
-### Status G1–G2 dan pekerjaan terdekat
+### Status G1–G10 dan pekerjaan terdekat
 
 - [x] Tetapkan posisi eksplorasi, tantangan, kemajuan pribadi, jasa pertama dan manfaat bersama.
 - [x] Sediakan satu contoh yang dapat dikendalikan langsung dengan dua peran bergantian. Periksa logika lintasan, arus, syarat bukti dan pemuatan tahap lokal.
@@ -43,10 +45,13 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 - [x] **G2** — rancang 15 menit pertama dari pengambilan kendali hingga tujuan kedua. Izinkan pemain langsung menuju kincir.
 - [x] Periksa kiriman perahu, pergantian pemain, lintasan, bukti arah balik dan pemulihan tahap di contoh lokal.
 - [ ] Jalankan [uji awal G2](gameplay/g2-uji-pembuka.md) dengan pemain baru. Catat pilihan sukarela, penggunaan bantuan dan alasan mencoba lagi. Ulangi pada lintasan 15 menit penuh ketika ruang gerak G3 tersedia.
-- [ ] **G3** — pilih perangkat kerja berdasarkan uji gerak di PC dan ponsel. Mulai prototipe karakter di ruang uji sederhana.
-- [ ] Setelah gerak dan satu perjalanan berfungsi, sambungkan dua klien untuk menguji penyimpanan temuan. Tidak perlu menunggu G10.
+- [x] Buat prototipe gerak G3 dan satukan aturan G4–G9 di [Hulu Laren](../prototipe/laren/README.md).
+- [x] Uji konflik dua klien HTTP dan manfaat bagi pendatang ketiga setelah restart server.
+- [ ] Amati lima pemain baru selama maksimal 15 menit untuk pengukuran awal. Periksa tujuan dalam 90 detik, bantuan, bahaya, manfaat publik dan kegiatan kedua.
+- [ ] Uji dua sampai empat pemain nyata. Periksa penyimpanan browser, ponsel fisik, pertarungan bersama, latensi, kehilangan paket dan keadilan kredit.
+- [ ] Profilkan biaya tiap langkah simulasi, bandwidth dan penulisan state sebelum uji 4–16 klien. Evaluasi engine 3D, prediksi, autentikasi dan migrasi data sebelum perluasan.
 
-Contoh G1 dan G2 terbatas pada satu perangkat. Lima alat lokal terdahulu mencakup obrolan Aldren, keputusan Nela, kalender, pekan warga dan dua pemain di pasar. Belum ada pengujian manusia yang terdokumentasi untuk G1 maupun G2, klien-server MMORPG atau integrasi AI generatif yang terverifikasi.
+Contoh G1 dan G2 tetap terbatas pada satu perangkat. Lima alat terdahulu mencakup obrolan Aldren, keputusan Nela, kalender, pekan warga dan dua pemain di pasar. Uji otomatis Hulu Laren belum mengukur pengalaman manusia, kapasitas MMORPG atau integrasi AI generatif.
 
 ## Peta jangka panjang • Sepuluh fase kerja
 
@@ -56,10 +61,10 @@ Contoh G1 dan G2 terbatas pada satu perangkat. Lima alat lokal terdahulu mencaku
 | 2 | Planet, enam benua permukaan, Ilyon, Ordal dan Cekungan Nila | Geografi umum diterima. Skala permainan dan detail di luar Ardela terbuka. |
 | 3 | Politik, suku, Edrava, kerajaan yang runtuh, Nivara dan Sairen | Fondasi disepakati. Ada peta dan 28 hubungan bilateral sebagai acuan. |
 | 4 | Kehidupan masyarakat, kota awal dan NPC | Lore dijeda di 4.13. Kisah Tesa, Balai, guild, ekonomi, kalender, pekan warga dan dampak tindakan dua pemain terdokumentasi. |
-| 5 | Sistem inti MMORPG | G1 dan rancangan pembuka G2 tersedia. Penemuan bersama belum diuji di server. |
+| 5 | Sistem inti MMORPG | G1–G10 tersedia pada lingkup prototipe. Penemuan bersama lulus uji HTTP lokal. |
 | 6 | Desain Season 1 | Ardela dipilih. Cakupan wilayah yang benar-benar dapat dimainkan belum dikunci. |
-| 7 | Prototipe | Lima alat terdahulu serta percobaan lokal G1 dan G2. Dua klien daring belum terverifikasi. |
-| 8 | Multiplayer | Validasi bersama, penyimpanan, konflik dan kapasitas perlu diuji. |
+| 7 | Prototipe | Lima alat terdahulu, G1–G5 lokal dan Hulu Laren terpadu. Playtest terbuka. |
+| 8 | Multiplayer | Konflik dan pemulihan server lokal teruji. Latensi, keadilan, keamanan dan kapasitas masih terbuka. |
 | 9 | Produksi dan pengujian Season 1 | Memerlukan ruang lingkup dan bukti hasil pengujian. |
 | 10 | Soreth dan ekspansi selanjutnya | Soreth untuk Season 2. Rute sesudahnya dipengaruhi penemuan pemain. |
 
@@ -193,7 +198,7 @@ Simulasi lokal terpisah menggunakan satu NPC, dua tindakan pemain per hari dan e
 
 ## Ditunda • Rencana lore 4.14, dua regu di Punggung Kapur
 
-Usulan dua regu dari arah berlawanan tetap disimpan. Belum ada penulisan bab 4.14. Uji gameplay G1 dan G2 memakai lokasi lama tanpa melanjutkan kronologi cerita. Pekerjaan berikutnya adalah G3, gerak dan traversal.
+Usulan dua regu dari arah berlawanan tetap disimpan. Belum ada penulisan bab 4.14. Uji gameplay G1 dan G2 memakai lokasi lama tanpa melanjutkan kronologi cerita. Prioritas saat ini ialah playtest G10 di Hulu Laren.
 
 ## Uji terpenting sebelum memperluas area
 

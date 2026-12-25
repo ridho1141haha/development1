@@ -2,13 +2,25 @@
 
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 
-## Fokus sekarang • G2, 15 menit pertama di Laren
+## Fokus sekarang • G10, Hulu Laren
+
+**Satu peta untuk menguji perjalanan dari langkah pertama sampai perubahan yang bisa dipakai pemain lain.** Raveldis tetap menargetkan MMORPG PC dan mobile di dunia Mirvaska. Lore dijeda di 4.13.
+
+[**Panduan G10**](docs/gameplay/g10-vertical-slice.md) · [Uji pemain baru](docs/gameplay/g10-uji-pemain.md) · [Hasil pengujian](docs/gameplay/g10-acceptance-report.md) · [Keputusan teknis](docs/gameplay/g10-decision-log.md) · [Roadmap](docs/roadmap.md)
+
+- **Main sendiri** — buka [standalone.html](prototipe/laren/standalone.html) dari salinan lokal. Untuk sesi pengamatan tanpa mengubah slot lama, pilih **Uji pemain baru**.
+- **Main bersama** — jalankan `node prototipe/laren/server.cjs` dari akar repo dengan Node.js 22+. Buka [server lokal](http://127.0.0.1:8787) di dua profil browser terpisah dan pilih **Masuk dunia bersama**. Jangan membuka server ke internet.
+- **Status uji** — dua klien HTTP dapat mengubah dunia, lalu pemain ketiga memakai jalur hasil perbaikan setelah server dimulai ulang. Keadilan atribusi, pengalaman manusia selama 15 menit, input ponsel fisik dan kapasitas produksi masih terbuka.
+
+[Gerak G3](docs/gameplay/g3-movement-traversal.md) · [Combat G4](docs/gameplay/g4-combat-system.md) · [Sihir G5](docs/gameplay/g5-integrasi-laren.md) · [Atribut G6](docs/gameplay/g6-level-progression.md) · [Profesi G7](docs/gameplay/g7-skill-profesi-build.md) · [Penemuan G8](docs/gameplay/g8-exploration-discovery.md) · [Monster G9](docs/gameplay/g9-monster-ai.md)
+
+## G2 • 15 menit pertama di Laren
 
 **MMORPG PC dan mobile tetap menjadi tujuan. Lore dijeda pada 4.13.** Di Gerbang Gandum, kendali langsung ada di tangan pemain. Apa yang membuatnya mengambil langkah pertama tanpa daftar tugas?
 
 [**Baca desain G2**](docs/gameplay/g2-15-menit-pertama.md) · [Cara mencoba dan menguji](docs/gameplay/g2-uji-pembuka.md) · [Roadmap G1–G10](docs/roadmap.md) · [Keputusan](docs/keputusan.md)
 
-Untuk uji tanpa bocoran, jalankan [Pagi di Laren](prototipe/g2/index.html) dari salinan repo sebelum membaca rincian desain. Dua area lokal memadatkan sebagian pengalaman pembuka. Tidak ada syarat bermain selama 15 menit. Belum ada server atau hasil playtest manusia.
+Untuk uji tanpa bocoran, jalankan [Pagi di Laren](prototipe/g2/index.html) dari salinan repo sebelum membaca rincian desain. Dua area lokal memadatkan sebagian pengalaman pembuka. Tidak ada syarat bermain selama 15 menit. Contoh G2 ini tetap lokal. Uji manusia masih terbuka.
 
 ## G1 • Identitas gameplay dan core loop
 
@@ -86,7 +98,7 @@ Itulah pembuka kisah [Satu Nama Kurang](docs/cerita/satu-nama-kurang.md). Pemain
 - **Terbuka** berarti belum ada keputusan atau rincian awalnya belum bisa dipastikan.
 - **Rahasia kreator** menjelaskan batas pengetahuan tokoh dan pemain. Sebuah rahasia bisa berstatus disepakati maupun usulan.
 
-Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G2 · Lore 4.13.
+Edisi II · 25 Desember 2026 · Bahasa Indonesia · Gameplay G10 · Lore 4.13.
 
 ## Mulai di Laren
 

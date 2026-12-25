@@ -1,0 +1,14 @@
+PASS one light attack one hit, recovery blocks dodge
+PASS parry within 170 ms and shared stagger
+PASS early block takes chip not parry
+PASS charge cannot be parried
+PASS low stamina breaks guard
+PASS dodge invulnerability only at correct time
+PASS late dodge takes damage
+PASS G5 hitstun interrupts casting with no mana refund
+PASS G5 wet pool affects fire and Hembus poise
+PASS two actors damage a single enemy; no player damage or double kill rewards
+PASS leash stops attack and regenerates monster after retreat
+  bot HP 100 enemy HP 0 combat time 11.6 parries 4 hits 5
+PASS G9 legal scripted nonmagic victory from spawn
+12 integrated combat tests passed

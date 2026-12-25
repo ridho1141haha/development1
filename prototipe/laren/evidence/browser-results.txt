@@ -1,0 +1,4 @@
+PASS Chromium desktop complete physical expedition, 0 mana, enemy 120 HP, XP 50
+PASS mobile emulation held direction, jump, no horizontal overflow
+LIMITATION: browser navigation to file:// and loopback HTTP blocked by administrator in this environment; set_content UI only. Native browser storage and server UI not verified here.
+PASS browser page errors: 0

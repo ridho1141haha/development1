@@ -1,0 +1,3 @@
+PASS server serves the current page, stylesheet and all five client scripts
+PASS two controllers see each other, local key action awards XP only to its sender
+PASS rejoin reuses stored identity and a repeated interaction earns no extra XP

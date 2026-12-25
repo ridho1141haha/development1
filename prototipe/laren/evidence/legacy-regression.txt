@@ -1,0 +1,84 @@
+PASS normal and hard health
+PASS arc distance and direction
+PASS charge rectangle width and length
+PASS light one hit per action
+PASS light whiffs outside reach
+PASS heavy commitment rejects dodge before recovery ends
+PASS three light attacks chained in recovery
+PASS insufficient stamina refuses heavy
+PASS stamina regenerates only after delay
+PASS guard held before impact gives chip damage, not parry
+PASS parry in final 170 ms staggers enemy
+PASS releasing guard clears the parry window
+PASS charge cannot be parried, can be blocked
+PASS low stamina breaks guard
+PASS dodge in invulnerable interval avoids impact
+PASS dodge too late does not grant instant invulnerability
+PASS damage evaluated once per enemy attack
+PASS poise threshold interrupts attack
+PASS enemy direction locked when player strafes
+PASS hard mode damage multiplier
+PASS arena clamp prevents leaving play area
+PASS game stops on win and loss
+  result win HP 100 time 11.9 parry 4 hits 5
+PASS scripted policy wins normal
+  result win HP 100 time 19.3 parry 6 hits 8
+PASS scripted policy wins hard
+24 tests passed
+PASS fresh state and selected target
+PASS outside range no mana cost
+PASS invalid target no mana cost
+PASS mana cannot go negative
+PASS wet wick cannot ignite
+PASS gust dries for 12 seconds
+PASS wick becomes wet after expiry
+PASS gust then ember lights wick once
+PASS spell recovery excludes melee and recast
+PASS cooldown excludes repeated cast
+PASS mana regeneration delayed then capped
+PASS guard prevents mana regen
+PASS pulse reveals panel, other spells do not
+PASS panel needs both light and reveal
+PASS locked gate cannot end expedition
+PASS ember damage differs on wet target
+PASS pool reapplies wet condition
+PASS gust pushes idle target; no HP damage
+PASS gust cannot push during windup
+PASS pulse adds poise once to next melee hit
+PASS pulse mark expires after six seconds
+PASS range rechecked at spell release
+PASS cast keeps initial target despite target change
+PASS damage interrupts cast without refund
+PASS stamina unchanged by spell cost
+PASS killing monster does not complete expedition
+PASS duel victory from magic
+Expedition: 8.38s, 3 casts, HP 100 / enemy HP 120
+PASS complete expedition via legal movement and input, no combat
+28 tests passed
+PASS normal and hard health
+PASS arc distance and direction
+PASS charge rectangle width and length
+PASS light one hit per action
+PASS light whiffs outside reach
+PASS heavy commitment rejects dodge before recovery ends
+PASS three light attacks chained in recovery
+PASS insufficient stamina refuses heavy
+PASS stamina regenerates only after delay
+PASS guard held before impact gives chip damage, not parry
+PASS parry in final 170 ms staggers enemy
+PASS releasing guard clears the parry window
+PASS charge cannot be parried, can be blocked
+PASS low stamina breaks guard
+PASS dodge in invulnerable interval avoids impact
+PASS dodge too late does not grant instant invulnerability
+PASS damage evaluated once per enemy attack
+PASS poise threshold interrupts attack
+PASS enemy direction locked when player strafes
+PASS hard mode damage multiplier
+PASS arena clamp prevents leaving play area
+PASS game stops on win and loss
+  result win HP 100 time 11.9 parry 4 hits 5
+PASS scripted policy wins normal
+  result win HP 100 time 19.3 parry 6 hits 8
+PASS scripted policy wins hard
+24 tests passed

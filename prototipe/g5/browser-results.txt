@@ -1,0 +1,4 @@
+Desktop full expedition: Kamu menyelesaikan ekspedisi tanpa membunuh Tanduk Kapur. {'hp': 100, 'enemy': 120, 'spent': 38}
+Duel mode and pause passed
+Mobile held movement and two casts passed
+JS errors: 0

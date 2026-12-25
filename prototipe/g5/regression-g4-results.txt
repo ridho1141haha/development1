@@ -1,0 +1,27 @@
+PASS normal and hard health
+PASS arc distance and direction
+PASS charge rectangle width and length
+PASS light one hit per action
+PASS light whiffs outside reach
+PASS heavy commitment rejects dodge before recovery ends
+PASS three light attacks chained in recovery
+PASS insufficient stamina refuses heavy
+PASS stamina regenerates only after delay
+PASS guard held before impact gives chip damage, not parry
+PASS parry in final 170 ms staggers enemy
+PASS releasing guard clears the parry window
+PASS charge cannot be parried, can be blocked
+PASS low stamina breaks guard
+PASS dodge in invulnerable interval avoids impact
+PASS dodge too late does not grant instant invulnerability
+PASS damage evaluated once per enemy attack
+PASS poise threshold interrupts attack
+PASS enemy direction locked when player strafes
+PASS hard mode damage multiplier
+PASS arena clamp prevents leaving play area
+PASS game stops on win and loss
+  result win HP 100 time 11.9 parry 4 hits 5
+PASS scripted policy wins normal
+  result win HP 100 time 19.3 parry 6 hits 8
+PASS scripted policy wins hard
+24 tests passed

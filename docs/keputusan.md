@@ -11,6 +11,12 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## Prototipe • G3–G10
+
+- [Hulu Laren](gameplay/g10-vertical-slice.md) menguji gerak, pertarungan, jalur magis dan fisik, pertumbuhan, profesi, bukti lintasan dan satu musuh bersama di peta 2.5D. Kamera orbit G3 masih berada di arsip.
+- Simulasi server lokal mempertahankan dampak antarpemain setelah restart. Urutan pemrosesan laporan masih menentukan penerima kredit. [Catatan keputusan](gameplay/g10-decision-log.md) memisahkan aturan eksperimen dari desain jangka panjang.
+- Prioritas berikutnya adalah [uji lima pemain baru](gameplay/g10-uji-pemain.md), lalu kelompok kecil pada server yang sama. Lore berhenti di 4.13. Tidak ada perubahan pada status merek, pilihan engine produksi atau skala rilis.
+
 ## Arah produksi • G2
 
 - **Disepakati.** Lanjut ke [15 menit pertama bermain](gameplay/g2-15-menit-pertama.md). Fokus pada rasa penasaran dan penjelajahan sejak kendali tersedia, dengan pengenalan yang singkat.

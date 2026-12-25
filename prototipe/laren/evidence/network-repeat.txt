@@ -1,0 +1,48 @@
+PASS independent identities, authorization and visible remote players
+PASS G7 independent inventory and distinct profession costs
+PASS G2 live paper reaches second client
+PASS G8 concurrent reports: one canonical first, both proofs, replay ignored
+PASS G5 co-operative magic/tools; one gate event, individual progress, enemy alive
+PASS G8 concurrent verification/repair: one public effect and one consumed kit
+PASS G6 earned point changes persistent character capability
+PASS G10 SIGKILL/restart preserves attribution, gate, inventory, XP, attributes, token
+PASS G10 late third client uses repaired crossing in high water and delivers; no repeated first claim
+PASS G9 shared monster state and retreat observed over HTTP
+{
+  "first": "1",
+  "verified": "1",
+  "repaired": "1",
+  "history": 5,
+  "characters": [
+    {
+      "xp": 185,
+      "coins": 15,
+      "kit": 0,
+      "attrs": {
+        "agility": 1,
+        "vitality": 0,
+        "mind": 0,
+        "craft": 0
+      },
+      "id": "1"
+    },
+    {
+      "xp": 105,
+      "coins": 2,
+      "kit": 1,
+      "attrs": {
+        "agility": 0,
+        "vitality": 0,
+        "mind": 0,
+        "craft": 0
+      },
+      "id": "2"
+    }
+  ],
+  "late": {
+    "xp": 32,
+    "coins": 3,
+    "falls": 0
+  },
+  "passes": 10
+}

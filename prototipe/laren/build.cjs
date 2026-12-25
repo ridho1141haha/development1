@@ -1,0 +1,2 @@
+const fs=require('node:fs'),path=require('node:path'),d=__dirname;
+let h=fs.readFileSync(path.join(d,'index.html'),'utf8');h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync(path.join(d,'style.css'),'utf8')+'</style>');for(const n of ['combat.js','world.js','view.js','playtest.js','client.js'])h=h.replace('<script src="'+n+'"></script>','<script>\n'+fs.readFileSync(path.join(d,n),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>');fs.writeFileSync(path.join(d,'standalone.html'),h);

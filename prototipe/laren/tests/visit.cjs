@@ -1,0 +1,65 @@
+'use strict';
+// Execute the actual bundled scripts with synthetic DOM, storage and clock.
+// This is a controller test. It does not test layout or native browser persistence.
+const fs = require('node:fs'), path = require('node:path');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(path.join(__dirname,'..','standalone.html'),'utf8');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+assert.equal(scripts.length,5);
+const store = new Map();
+const {get,click,advance,key,tap,holds,doc,listeners,io,requests} =
+  require('./harness.cjs')(html,scripts,store);
+const result=()=>JSON.parse(decodeURIComponent(get('exportTrial').href.split(',')[1]));
+const pass=s=>console.log('PASS '+s);
+assert(!get('trial').hidden && get('start').hidden);
+click('cancelTrial');
+for(const v of ['1','2']){
+  get('slot').value=v;
+  click('localStart');advance(3);tap('e');advance(6);click('leave');
+}
+assert.equal(store.size,4);
+const before=Array.from(store), initialIO=io();
+click('trialInfo');click('trialStart');advance(6);
+assert(get('focusBtn').hidden && !get('endVisit').hidden);
+assert.equal(get('levelText').textContent,'1 · 0 XP');
+tap('e');tap('e');advance(6);
+assert.equal(get('levelText').textContent,'1 · 10 XP');
+key('w',true);advance(85);key('w',false);advance(6);
+tap('j');click('help');advance(2);click('closeHelp');tap('Escape');tap('Escape');
+doc.hidden=true;listeners.visibilitychange();advance(115);doc.hidden=false;listeners.visibilitychange();
+advance(2);click('endVisit');
+const r=result();
+assert.equal(r.milestones.length,1);
+assert.equal(r.milestones[0].key,'paper-seen');
+assert.equal(r.xp,10);assert.equal(r.help,2);assert(r.first.moved>=r.first.input);
+assert(r.first.fall>0 && r.falls>0);assert.equal(r.rejected,1);
+assert.equal(r.hiddenSeconds,2.3);assert(r.seconds>=r.simulationSeconds);
+assert(r.renderedFps>0);assert(!get('report').hidden);
+pass('fresh world, one milestone, fall, rejected action, two help openings and hidden time');
+assert(!/Rahasia|token|Penjelajah|character|world|name/i.test(JSON.stringify(r)));
+assert.equal(requests(),0);assert.deepEqual(Array.from(store),before);assert.deepEqual(io(),initialIO);
+pass('anonymous report, no network or storage access, two original slots intact');
+click('anotherTrial');assert(!get('exportTrial').href && !get('trial').hidden);
+click('trialStart');advance(8);
+const left=holds.find(b=>b.dataset.hold==='left');left.onpointerdown({pointerId:1,preventDefault:()=>{}});
+advance(12);left.onpointercancel({pointerId:1});advance(8);click('leave');
+const second=result();
+assert.equal(second.xp,0);assert.equal(second.help,0);assert.equal(second.falls,0);
+assert.equal(second.milestones.length,0);assert(second.first.moved>0);
+assert.deepEqual(io(),initialIO);assert.equal(requests(),0);
+pass('next participant starts clean, pointer movement and secondary exit work');
+click('finishTrial');assert(get('report').hidden && !get('exportTrial').href);
+click('localStart');advance(5);
+assert.equal(get('levelText').textContent,'1 · 10 XP');
+assert.equal(get('playerName').textContent,'Rahasia');
+assert(!get('focusBtn').hidden && get('endVisit').hidden);
+click('leave');
+pass('normal mode resumes saved character and restores stage selector');
+const L=require('../world.js'), watch=require('../playtest.js');
+const w=L.make(),p=L.newPlayer(w,'OldSave','1');delete p.metrics.deaths;
+Object.assign(p,{x:5.2,z:-5.7,hp:1});
+Object.assign(w.enemy,{x:7,z:-5.7,target:p.id,act:{kind:'bite',time:L.C.monster.bite.wind-.01,origin:{x:7,z:-5.7},face:Math.PI,hit:false}});
+let now=0;const log=watch(p,()=>now);now+=100;L.tick(w);log.sample(p,{},null,false);
+assert.equal(p.hp,100);assert.equal(log.finish(p,w.t).deaths,1);
+assert.equal(log.finish(p,w.t).first.death,.1);
+pass('one real model defeat counted with pre-counter save data');

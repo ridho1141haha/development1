@@ -1,0 +1,16 @@
+PASS G5 magic requires training, range and mana
+PASS G5 no magic full legal route, 0 mana spent and no monster death
+PASS G5 magic full legal route
+PASS G5 wet wick rejects flame, no repeated cost exploit
+PASS G2 paper optional and shared, one send per character
+PASS G3 falls return to shore and bridge not route proof
+PASS G6 level via noncombat, spend only earned attribute points, stamina cap changes
+PASS G6 repeats do not farm XP or coins
+PASS G7 artisan recipe discount and reversible role
+PASS G7 merchant delivery once on safe bridge
+PASS G8 stone route proof requires actual grounded stones and island; report exactly once
+PASS G8 later player verifies return, repair consumes one kit, next route safe in high tide
+PASS G9 enemy patrol, windup with locked direction, retreat leash
+PASS G9 attack sectors respect range and locked geometry
+PASS G10 duplicate sequence cannot award, state restore preserves achievements
+15 model tests passed
