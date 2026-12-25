@@ -12,7 +12,7 @@ module.exports = function harness(html, scripts, store, base) {
       replaceChildren(...items){this.children = items;},
       append(...items){this.children.push(...items);},
       removeAttribute(key){delete this[key];},
-      blur:noop, setPointerCapture:noop, getBoundingClientRect:()=>({width:800,height:500}),
+      after:noop, blur:noop, setPointerCapture:noop, getBoundingClientRect:()=>({width:800,height:500}),
       getContext:()=>new Proxy({},{get:()=>()=>({addColorStop:noop})})};
   }
   for (const [,tag,attrs,id] of html.matchAll(/<(\w+)([^>]*?\bid="([^"]+)"[^>]*)>/g)) {

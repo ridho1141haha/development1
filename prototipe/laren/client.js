@@ -73,7 +73,21 @@ $('anotherTrial').onclick = () => { closeReport(); openTrial(); };
 $('finishTrial').onclick = () => { closeReport(); $('start').hidden = false; window.scrollTo(0,0); };
 if (location.hash === '#uji') openTrial();
 function saveLocal(){if(world&&!visit){world.dirty=false;write(STORAGE,JSON.stringify(world));write(ACTIVE,id);lastLocalSave=world.t;}}
+// Detect the initial input device even when a browser reports a desktop viewport.
+function layoutControls(){
+ const touch=innerWidth<=690 || window.navigator?.maxTouchPoints>0 ||
+   window.matchMedia?.('(any-pointer: coarse)').matches || touchSeen;
+ document.body.classList.toggle('forceTouch',!!touch);
+ const context=$('context'), anchor=$(touch?'quickMagic':'targetInfo');
+ if(anchor.nextElementSibling!==context)anchor.after(context);
+}
+let touchSeen=false;
+addEventListener('resize',layoutControls);
+addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&!touchSeen){touchSeen=true;layoutControls();}
+});
 function begin(m,s){
+ layoutControls();
  acc=0;last=lastDraw=lastUi=0;
  document.body.classList.toggle('observing',!!visit);
  $('focusBtn').hidden=!!visit;
@@ -120,12 +134,16 @@ function leave(){
  document.body.classList.remove('observing');
  $('endVisit').hidden=$('zoom').hidden=$('help').hidden=$('helpDialog').hidden=true;
  mode=null;state=null;world=null;clear();pending=null;$('play').hidden=true;$('start').hidden=false;$('modeBadge').textContent='Belum terhubung';$('startError').textContent='';if(report)showReport(report);else window.scrollTo(0,0);}
-$('localStart').onclick=()=>localStart(false);$('newLocal').onclick=()=>localStart(true);$('serverStart').onclick=()=>serverStart(false);$('newServer').onclick=()=>serverStart(true);$('leave').onclick=leave;$('target').onchange=e=>{select(e.target.value);e.target.blur();};$('nearest').onclick=()=>select(nearest()[0]);$('quickCycle').onclick=()=>{const list=nearest();select(list[(list.indexOf(selected)+1)%list.length]);};$('world').onpointerdown=e=>{const k=view.pick(e.clientX,e.clientY);if(k)select(k);};$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Lihat peta':'Kamera dekat';};$('focusBtn').onclick=()=>{$('stagePanel').hidden=!$('stagePanel').hidden;};
+$('localStart').onclick=()=>localStart(false);$('newLocal').onclick=()=>localStart(true);$('serverStart').onclick=()=>serverStart(false);$('newServer').onclick=()=>serverStart(true);$('leave').onclick=leave;$('target').onchange=e=>{select(e.target.value);e.target.blur();};$('nearest').onclick=()=>select(nearest()[0]);$('quickCycle').onclick=()=>{const list=nearest();select(list[(list.indexOf(selected)+1)%list.length]);};$('world').onpointerdown=e=>{$('world').focus({preventScroll:true});const k=view.pick(e.clientX,e.clientY);if(k)select(k);};$('zoom').onclick=()=>{near=!near;$('zoom').textContent=near?'Lihat peta':'Kamera dekat';};$('focusBtn').onclick=()=>{$('stagePanel').hidden=!$('stagePanel').hidden;};
 const guides={5:'Coba suar dengan kain, batu api, dan gosokan arang; pada dunia baru, bandingkan Hembus, Bara, Denyut. Buka pintu dan periksa batu penanda. Tidak perlu melawan Tanduk.',6:'Peroleh 40 XP dari perjalanan (misalnya jembatan, panel dan batu penanda), pulang ke meja latihan, pilih Kelincahan, lalu bandingkan sprint dengan perjalanan pertama.',7:'Pilih perajin di meja latihan; ambil kayu dan buat kit. Alternatif: pedagang menerima paket gudang dan mengirimnya ke Balai utara. Profesi bisa diganti.',8:'Saat surut, lompat dan mendarat pada batu serta pulau tengah menuju utara. Lapor di Balai utara. Uji arah balik di selatan, lalu pasang kit. Pemain berikutnya dapat memakai jalur tanpa menunggu arus.',9:'Amati jejak di tepi kebun. Masuk dari barat, baca sektor dan fase serangan. Keluar dari kebun untuk menghentikan pengejaran. Kalahkan Tanduk hanya bila ingin.',10:'Bebas memilih tujuan. Jejak pemain lain terlihat pada perahu, atlas, dan jalur kurir. Pintu air, bengkel, dan kebun dapat dikunjungi tanpa urutan quest wajib.'};
 $('stage').onchange=()=>$('stageText').textContent=guides[$('stage').value];$('stage').onchange();
 $('help').onclick=()=>{visit?.openHelp();clear();$('helpDialog').hidden=false;};$('closeHelp').onclick=()=>{$('helpDialog').hidden=true;};
 const mapping={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right',shift:'run',f:'guard'},actions={j:'light',k:'heavy',' ':'dodge',c:'jump',e:'interact','1':'ember','2':'gust','3':'pulse'};
-addEventListener('keydown',e=>{if(!mode||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){if($('helpDialog').hidden)visit?.openHelp();clear();$('helpDialog').hidden=!$('helpDialog').hidden;return;}if(!$('helpDialog').hidden)return;if(k==='q'){e.preventDefault();if(!e.repeat){let list=nearest();select(list[(list.indexOf(selected)+1)%list.length]);}return;}if(mapping[k]){e.preventDefault();keys.add(mapping[k]);}else if(actions[k]){e.preventDefault();if(!e.repeat)act(actions[k]);}});addEventListener('keyup',e=>{keys.delete(mapping[e.key.toLowerCase()]);});addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{visit?.visibility(document.hidden);if(document.hidden)clear();});
+addEventListener('keydown',e=>{if(!mode||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){
+ clear();$('helpDialog').hidden=true;return;
+}
+if(k==='h'&&!e.repeat&&$('helpDialog').hidden){$('help').onclick();return;}
+if(!$('helpDialog').hidden)return;if(k==='q'){e.preventDefault();if(!e.repeat){let list=nearest();select(list[(list.indexOf(selected)+1)%list.length]);}return;}if(mapping[k]){e.preventDefault();keys.add(mapping[k]);}else if(actions[k]){e.preventDefault();if(!e.repeat)act(actions[k]);}});addEventListener('keyup',e=>{keys.delete(mapping[e.key.toLowerCase()]);});addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{visit?.visibility(document.hidden);if(document.hidden)clear();});
 for(const b of document.querySelectorAll('[data-hold]')){b.onpointerdown=e=>{if(!mode)return;e.preventDefault();b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b.dataset.hold);b.classList.add('held');};const end=e=>{pointers.delete(e.pointerId);b.classList.remove('held');};b.onpointerup=b.onpointercancel=b.onlostpointercapture=end;}
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>act(b.dataset.act);
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;}
@@ -159,7 +177,7 @@ function ui(){if(!state?.me)return;const p=state.me,b=state.pub,e=state.enemy,ca
  const cue=$('cue');cue.hidden=!e.act&&e.state!=='stagger';if(e.act){const a=e.act,v=Combat.monster[a.kind];cue.textContent=v.name+' · '+(a.time<v.wind?'PERSIAPAN '+(v.parry?'(parry / hindar)':'(hindar)'):a.time<v.wind+v.active?'AKTIF':'PEMULIHAN');}else cue.textContent='Tanduk terhuyung — kesempatan balas';
  const msg=p.events[0];$('message').textContent=netNotice||(msg&&state.t-msg.t<5?msg.text:p.act?.kind==='spell'?'Merapal '+Combat.spells[p.act.spell].name:p.act?.kind==='tool'?'Menggunakan alat…':'Amati perahu, roda kincir, atau jalur di sungai.');
 }
-function frame(now){const dt=last?Math.min(.10,(now-last)/1000):0;last=now;if(mode==='local'&&world){acc+=dt;while(acc>=Laren.DT){const p=world.players[id],a=queue.shift();const move=movement();
+function frame(now){const dt=last?Math.min(.10,(now-last)/1000):0;last=now;if(mode==='local'&&world&&$('helpDialog').hidden){acc+=dt;while(acc>=Laren.DT){const p=world.players[id],a=queue.shift();const move=movement();
  const result=Laren.command(world,p,{seq:p.lastSeq+1,move,target:a?.target||selected,...(a?{action:a.action,value:a.value}:{})});
  Laren.tick(world);
  visit?.sample(p,move,a?.action,result.accepted);

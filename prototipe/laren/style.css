@@ -14,3 +14,23 @@
 #exportTrial{background:var(--gold);border-radius:7px;color:#203735;font-weight:bold;text-decoration:none;display:grid;place-items:center}
 #endVisit{color:var(--gold)}
 @media(max-width:690px){body.observing #modeBadge,body.observing .brand small,body.observing .mark{display:none}body.observing .headright{max-width:72%}body.observing h1{font-size:17px}}
+
+/* Keep target actions beside the movement controls, including on first load. */
+.scene #context{margin:0;gap:4px}
+.scene #context button{min-height:36px;padding:5px 7px}
+@media(max-width:690px){
+ .viewport{height:clamp(200px,calc(100dvh - 455px),42dvh);min-height:200px}
+ .scene #context{max-height:120px;overflow:auto}
+}
+@media(min-width:691px) and (max-height:960px){
+ .forceTouch #play{display:flex;flex-direction:column;padding:6px 10px}
+ .forceTouch .scene{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:6px;align-content:start}
+ .forceTouch .viewport{grid-column:1;grid-row:1/6;height:calc(100dvh - 90px);min-height:230px}
+ .forceTouch .scene>:not(.viewport){grid-column:2}
+ .forceTouch .hud small{font-size:8px;letter-spacing:0}
+ .forceTouch .hud>div{padding:4px}
+ .forceTouch .hud{gap:3px}
+ .forceTouch .scene #context{align-self:start;max-height:clamp(76px,calc(100dvh - 315px),160px);overflow:auto}
+ .forceTouch .scene{grid-template-rows:auto auto auto auto 1fr}
+ .forceTouch .controls{align-self:start}
+}

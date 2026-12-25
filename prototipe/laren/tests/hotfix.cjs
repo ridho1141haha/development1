@@ -31,3 +31,22 @@ for(const side of [1,-1])test('one held direction per fall on bank '+side,()=>{
  }
  act({z:-side},'jump');assert(p.y>0);assert(p.z*side<2.1);
 });
+
+// Fixed keyboard inputs from the centreline, no mid-flight steering.
+function crossing(direction,heldTicks,start){
+ const {w,p,act}=setup();
+ w.t=start;p.x=0;p.z=-direction*2;p.safe={x:p.x,z:p.z};
+ for(let hop=0;hop<4;hop++){
+   for(let i=0;i<40;i++)act({x:0,z:i<heldTicks?direction:0},i===0?'jump':undefined);
+   if(p.metrics.falls)return {failedAt:hop+1};
+ }
+ return p.proof;
+}
+test('four short hops earn stone proof both ways at low water',()=>{
+ assert(crossing(-1,17,0).north);
+ assert(crossing(1,17,0).south);
+});
+test('overshooting or a rising north tide can break the third hop',()=>{
+ assert.equal(crossing(-1,20,0).failedAt,3);
+ assert.equal(crossing(-1,17,5).failedAt,3);
+});

@@ -25,7 +25,7 @@ assert.equal(get('levelText').textContent,'1 · 0 XP');
 tap('e');tap('e');advance(6);
 assert.equal(get('levelText').textContent,'1 · 10 XP');
 key('w',true);advance(85);key('w',false);advance(6);
-tap('j');click('help');advance(2);click('closeHelp');tap('Escape');tap('Escape');
+tap('j');click('help');advance(2);click('closeHelp');tap('Escape');assert(get('helpDialog').hidden);tap('h');assert(!get('helpDialog').hidden);tap('Escape');
 doc.hidden=true;listeners.visibilitychange();advance(115);doc.hidden=false;listeners.visibilitychange();
 advance(2);click('endVisit');
 const r=result();

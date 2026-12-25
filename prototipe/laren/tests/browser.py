@@ -17,7 +17,7 @@ with sync_playwright() as p:
   page.wait_for_timeout(100)
  def target(page,k):
   page.locator('#target').select_option(k)
-  page.locator('#target').evaluate('(e)=>e.blur()')
+  assert page.evaluate('document.activeElement.id!=="target"')
  def click(page,label,condition,timeout=5000):
   page.locator('#context').get_by_role('button',name=label,exact=True).click(timeout=timeout)
   page.wait_for_function(condition,timeout=timeout)
@@ -47,5 +47,38 @@ with sync_playwright() as p:
  mobile.locator('#trialStart').tap()
  mobile.wait_for_function('state && state.me.xp===0')
  print('PASS mobile trial report, fresh next participant')
- print('Scope: set_content only. Native storage and connected browser UI require a separate test.')
+ # Direct #uji navigation, without a preceding resize or a synthetic blur.
+ trial_url=(ROOT/'standalone.html').as_uri()+'#uji'
+ for width,height in [(390,844),(844,390),(1024,640)]:
+  trial=b.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True)
+  trial.on('pageerror',lambda e:errors.append(str(e)))
+  trial.goto(trial_url)
+  trial.locator('#trialStart').tap()
+  trial.wait_for_function('state && state.me')
+  for k in ['mentor','wood','bench','panel','watch']:
+   trial.evaluate('(key)=>select(key)',k)
+   trial.wait_for_function('(key)=>contextKey.startsWith(JSON.stringify([key]).slice(0,-1))',arg=k)
+   for selector in ['#world','#touch','#context button:first-child']:
+    box=trial.locator(selector).bounding_box()
+    assert box and box['y']>=0 and box['y']+box['height']<=height, (width,k,selector,box)
+   assert trial.evaluate('scrollY===0 && document.documentElement.scrollWidth<=innerWidth')
+  trial.close()
+  print('PASS touch layout on initial load',width,height)
+ desktop.goto(trial_url)
+ desktop.locator('#trialStart').click()
+ desktop.locator('#target').focus()
+ desktop.locator('#world').click()
+ assert desktop.evaluate('document.activeElement.id==="world"')
+ desktop.keyboard.press('Space')
+ desktop.wait_for_function('state.me.stamina<100')
+ desktop.keyboard.press('Escape')
+ assert desktop.locator('#helpDialog').is_hidden()
+ desktop.keyboard.press('h')
+ assert desktop.locator('#helpDialog').is_visible()
+ frozen=desktop.evaluate('world.t')
+ desktop.wait_for_timeout(500)
+ assert desktop.evaluate('world.t')==frozen
+ desktop.keyboard.press('Escape')
+ desktop.wait_for_function('(t)=>world.t>t',arg=frozen)
+ print('PASS target focus, dodge, Escape, local help pause and resume')
  assert not errors,errors;print('PASS browser page errors:',len(errors));b.close()
