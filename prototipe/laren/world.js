@@ -32,7 +32,10 @@ const Laren = (()=>{
   }
   function land(w,p,dt){if(!p.ground){p.vy-=17*dt;p.y+=p.vy*dt;if(p.y>0||p.vy>0)return;p.y=0;p.vy=0;p.ground=true;}
     const kind=floor(w,p.x,p.z),side=p.z>0?'south':'north';
-    if(kind==='water'){p.x=p.safe.x;p.z=p.safe.z;p.y=0;p.vy=0;p.ground=true;p.trace=null;p.act=null;p.metrics.falls++;tell(w,p,'Arus membawa kembali ke tepi. Amati batu dan buih.');dirty(w);return;}
+    if(kind==='water'){p.x=p.safe.x;p.z=Math.sign(p.safe.z)*Math.max(2.1,Math.abs(p.safe.z));
+      // A held direction is still the same failed attempt until released or redirected.
+      p.riverHold=p.move.z*p.z<0?Math.sign(p.move.z):0;
+      p.y=0;p.vy=0;p.ground=true;p.trace=null;p.act=null;p.metrics.falls++;tell(w,p,'Arus membawa kembali ke tepi. Amati batu dan buih.');dirty(w);return;}
     if(kind==='bridge'||kind==='rope'){if(!p.trace)p.trace={from:p.safe.z>0?'south':'north',via:kind};else p.trace.via=kind;}
     if(kind==='island'){if(!p.trace)p.trace={from:p.safe.z>0?'south':'north',via:'island'};else if(p.trace.via==='stone')p.trace.via='island';}
     if(kind==='stone'){if(!p.trace)p.trace={from:p.safe.z>0?'south':'north',via:'stone',stone:true};else p.trace.stone=true;}
@@ -46,7 +49,7 @@ const Laren = (()=>{
   const inField=p=>p.z<-2.2&&p.x>2.2&&dist(p,at(7,-5.7))<=5.2;
   function startAttack(w,p,i){const a=C.attack[i];if(!inField(p)||w.enemy.hp<=0||!pay(p,a.cost))return false;p.face=angle(p,w.enemy);begin(w,p,'attack',{i,face:p.face,queued:false});return true;}
   function stagger(e,n){e.act=null;e.stun=max(e.stun,n);e.poise=0;e.delay=.35;}
-  function hurt(w,p,e,n){p.hp=max(0,p.hp-n);p.metrics.taken+=n;if(p.act?.kind==='spell'&&!p.act.hit)p.metrics.interrupts++;p.act=null;p.guard=false;p.stun=.26;dirty(w);if(p.hp<=0){p.metrics.deaths=(p.metrics.deaths||0)+1;const cap=caps(p);Object.assign(p,{x:-4,z:7,y:0,vy:0,ground:true,safe:{x:-4,z:7},trace:null,hp:cap.hp,stamina:cap.stamina,mana:cap.mana,act:null,stun:1});tell(w,p,'Tumbang. Kembali ke Gerbang Gandum; bukti dan XP tetap ada.');}}
+  function hurt(w,p,e,n){p.hp=max(0,p.hp-n);p.metrics.taken+=n;if(p.act?.kind==='spell'&&!p.act.hit)p.metrics.interrupts++;p.act=null;p.guard=false;p.stun=.26;dirty(w);if(p.hp<=0){p.lastDeathAt=w.t;p.metrics.deaths=(p.metrics.deaths||0)+1;const cap=caps(p);Object.assign(p,{x:-4,z:7,y:0,vy:0,ground:true,safe:{x:-4,z:7},trace:null,hp:cap.hp,stamina:cap.stamina,mana:cap.mana,act:null,stun:1});tell(w,p,'Tumbang. Kembali ke Gerbang Gandum; bukti dan XP tetap ada.');return true;}return false;}
   function target(w,k){return k==='enemy'?w.enemy:places[k];}
   function damageEnemy(w,p,damage,poise){const e=w.enemy;if(e.hp<=0)return;e.hp=max(0,e.hp-damage);e.poise+=poise;e.credit[p.id]=true;p.metrics.damage+=damage;if(e.hp<=0){e.act=null;e.stun=0;e.downAt=w.t;e.state='down';for(const id of Object.keys(e.credit)){const q=w.players[id];if(q)award(w,q,'defeat',25,3,'guardian');}dirty(w);}
     else if(e.poise>=100)stagger(e,1.15);}
@@ -68,7 +71,7 @@ const Laren = (()=>{
     if(k==='rub'){if(b.lit&&!b.revealed){b.revealed=true;tell(w,p,'Cahaya dan gosokan arang mengungkap ukiran.');dirty(w);}else if(!b.lit)tell(w,p,'Perlu cahaya untuk membaca ukiran.');}
   }
   function interact(w,p,k){const b=w.pub;if(!close(p,k)){tell(w,p,'Dekati sasaran.');return false;}
-    if(k==='child'){tell(w,p,'“Kakakku cuma melipat dua.” Perahu biru bercap '+b.boat.seal+' dari '+b.boat.name+'.');award(w,p,'paper-seen',10);return true;}
+    if(k==='child'){award(w,p,'paper-seen',10);tell(w,p,'“Kakakku cuma melipat dua.” Perahu biru bercap '+b.boat.seal+' dari '+b.boat.name+'.');return true;}
     if(k==='panel'){if(!b.lit||!b.revealed){tell(w,p,'Panel perlu cahaya dan ukiran terbaca.');return false;}if(!b.gate){b.gate=true;event(w,'Pintu air dibuka',p);}award(w,p,'panel',15,0,'explorer');tell(w,p,'Pintu air terbuka. Ada batu penanda di baliknya.');return true;}
     if(k==='cache'){if(!b.gate)return false;award(w,p,'cache',25,2,'explorer');tell(w,p,'Batu penanda: catat arah pulang atau pilih pekerjaan baru.');return true;}
     if(k==='gate'){tell(w,p,b.gate?'Pintu terbuka, berjalanlah melewati celah.':'Pintu tertutup. Periksa panel.');return true;}
@@ -160,7 +163,11 @@ const Laren = (()=>{
     const m=cmd.move||{},finite=x=>typeof x==='number'&&Number.isFinite(x)?clamp(x,-1,1):0;p.move={x:finite(m.x),z:finite(m.z),run:m.run===true,guard:m.guard===true};p.seen=w.t;p.online=true;p.lastSeq=cmd.seq;
     if(typeof cmd.target==='string'&&(cmd.target==='enemy'||Object.hasOwn(places,cmd.target)))p.target=cmd.target;
     let accepted=false;if(keys.includes(cmd.action))accepted=perform(w,p,cmd.action,cmd.value,p.target);if(cmd.action)dirty(w);return {ok:true,accepted};}
-  function tickPlayer(w,p,dt){let cap=caps(p),e=w.enemy;const m=p.move,active=w.t-p.seen<.40;if(!active){m.x=m.z=0;m.guard=m.run=false;}if(w.t-p.seen>5){p.online=false;p.act=null;p.guard=false;dirty(w);return;}
+  function tickPlayer(w,p,dt){let cap=caps(p),e=w.enemy;const m={...p.move},active=w.t-p.seen<.40;if(!active){p.move={x:0,z:0,run:false,guard:false};m.x=m.z=0;m.guard=m.run=false;}if(w.t-p.seen>5){p.online=false;p.act=null;p.guard=false;dirty(w);return;}
+    if(p.riverHold){
+      if(!p.ground||p.act||m.z*p.riverHold<=0)p.riverHold=0;
+      else m.z=0;
+    }
     p.regen=max(0,p.regen-dt);p.manaRegen=max(0,p.manaRegen-dt);p.parryCd=max(0,p.parryCd-dt);p.stun=max(0,p.stun-dt);for(const k in p.cd)p.cd[k]=max(0,p.cd[k]-dt);
     if(p.stun<=0){const rising=m.guard&&!p.guardPrev;p.guardPrev=m.guard;if(!m.guard)p.parryUntil=-1;
       if(!p.act){p.guard=m.guard&&p.ground&&p.stamina>0;if(p.guard){p.face=angle(p,e);if(rising&&p.parryCd<=0&&pay(p,7)){p.parryUntil=w.t+.17;p.parryCd=.65;}p.stamina=max(0,p.stamina-4*dt);p.regen=.7;}
@@ -179,7 +186,7 @@ const Laren = (()=>{
     if(dist(e,places.pool)<=places.pool.r)e.wet=w.t+3;e.stun=max(0,e.stun-dt);if(e.stun>0){e.state='stagger';return;}
     const candidates=Object.values(w.players).filter(p=>p.online&&inField(p));
     const nearest=candidates.sort((a,b)=>dist(e,a)-dist(e,b)||a.id.localeCompare(b.id))[0];
-    if(!nearest){if(e.target){const p=w.players[e.target];if(p){p.metrics.retreats++;tell(w,p,'Tanduk berhenti mengejar di batas kebun.');}e.target=null;e.act=null;}
+    if(!nearest){if(e.target){const p=w.players[e.target];if(p && !(w.t-p.lastDeathAt<.1)){p.metrics.retreats++;tell(w,p,'Tanduk berhenti mengejar di batas kebun.');}e.target=null;e.act=null;}
       e.state='patrol';if(e.hp<e.maxHp){e.hp=min(e.maxHp,e.hp+8*dt);if(e.hp===e.maxHp){e.poise=0;e.credit={};}}const points=[at(7,-6),at(8.8,-5.1),at(6,-3.7)],goal=points[e.patrol%3];let d=dist(e,goal);if(d<.25)e.patrol++;else{let th=angle(e,goal);e.face=th;e.x+=cos(th)*min(d,dt*1.0);e.z+=sin(th)*min(d,dt*1.0);}return;}
     e.target=nearest.id;
     if(e.act){const a=e.act,v=C.monster[a.kind];a.time+=dt;e.state=a.time<v.wind?'windup':a.time<v.wind+v.active?'active':'recovery';if(a.time>=v.wind&&!a.hit){a.hit=true;let parried=false;
@@ -187,8 +194,8 @@ const Laren = (()=>{
         if(p.act?.kind==='dodge'&&p.act.time>=.07&&p.act.time<=.25){p.metrics.dodges++;tell(w,p,'Perfect dodge');continue;}
         const front=Math.abs(C.delta(angle(p,a.origin),p.face))<=1.22;
         if(p.guard&&front&&v.parry&&w.t<=p.parryUntil){p.metrics.parries++;parried=true;tell(w,p,'Parry! Tanduk terbuka.');continue;}
-        if(p.guard&&front&&pay(p,Math.ceil(v.cost*(p.role==='guardian'?.8:1)))){p.metrics.blocks++;hurt(w,p,e,Math.ceil(v.dmg*.2));p.stun=0;tell(w,p,'Block: hanya sebagian damage.');continue;}
-        const broken=p.guard&&front;if(broken){p.stamina=0;p.regen=.7;p.metrics.guardBreak++;}hurt(w,p,e,v.dmg);if(broken)p.stun=.75;tell(w,p,(broken?'Guard pecah! ':'')+'Terkena '+v.name+'; mundur atau baca aba-aba.');}
+        if(p.guard&&front&&pay(p,Math.ceil(v.cost*(p.role==='guardian'?.8:1)))){p.metrics.blocks++;if(hurt(w,p,e,Math.ceil(v.dmg*.2)))continue;p.stun=0;tell(w,p,'Block: hanya sebagian damage.');continue;}
+        const broken=p.guard&&front;if(broken){p.stamina=0;p.regen=.7;p.metrics.guardBreak++;}if(hurt(w,p,e,v.dmg))continue;if(broken)p.stun=.75;tell(w,p,(broken?'Guard pecah! ':'')+'Terkena '+v.name+'; mundur atau baca aba-aba.');}
       if(parried){stagger(e,1.10);return;}if(a.kind==='charge'){e.x=clamp(a.origin.x+cos(a.face)*v.reach,3.4,10.6);e.z=clamp(a.origin.z+sin(a.face)*v.reach,-7.8,-2.5);}}
       if(a.time>=C.end(v)){e.act=null;e.delay=.55;}return;}
     const d=dist(e,nearest);e.face=angle(e,nearest);e.delay=max(0,e.delay-dt);if(e.delay<=0&&d<=5.2){let k=d>3.2?'charge':e.turn%3===0?'bite':e.turn%3===1?'sweep':'charge';e.turn++;e.act={kind:k,time:0,origin:at(e.x,e.z),face:e.face,hit:false};e.state='windup';}else if(d>1.85){e.state='chase';e.x=clamp(e.x+cos(e.face)*1.8*dt,3.4,10.6);e.z=clamp(e.z+sin(e.face)*1.8*dt,-7.8,-2.5);}else e.state='watch';

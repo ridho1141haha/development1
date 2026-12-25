@@ -43,7 +43,7 @@ function observeVisit(start, now = () => performance.now()) {
       return {
         schema:'raveldis.laren.visit.v1', mode:'local-test',
         seconds:seconds(end-origin), hiddenSeconds:seconds(hidden),
-        simulationSeconds:seconds(simTime),
+        simulationSeconds:Math.round(simTime*100)/100,
         renderedFps:visible >= 1000 ? Math.round(rendered * 10000 / visible) / 10 : null,
         first:{...first}, help, rejected, falls, deaths, xp:p.xp,
         manaSpent:p.metrics.manaSpent, milestones:milestones.slice()
