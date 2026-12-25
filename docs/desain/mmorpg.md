@@ -85,7 +85,7 @@ Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas ba
 
 ## Progresi dan pertanyaan produksi
 
-[D4 • Pertarungan dan senjata](d4-combat-dan-senjata.md) mencakup D4.1–7 sampai stamina, kelelahan dan tenaga internal. Lihat [progres](../progres.md) untuk batas implementasi.
+[D4 • Pertarungan dan senjata](d4-combat-dan-senjata.md) mencakup D4.1–20 dari dasar gerak sampai cedera, pertarungan kelompok dan keadilan lintas perangkat. Lihat [progres](../progres.md) untuk batas implementasi.
 
 [D3 • Progresi karakter](d3-progresi-karakter.md) menetapkan arah level, atribut, spesialisasi tanpa kelas tetap, equipment, NPC dan privasi statistik. G6–G7 tetap acuan prototipe.
 

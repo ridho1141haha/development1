@@ -12,9 +12,11 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 
 ## D4 • Pertarungan dan senjata
 
-25 Desember 2026 · [D4.1–7](desain/d4-combat-dan-senjata.md) · [Progres](progres.md)
+25 Desember 2026 · [D4.1–20](desain/d4-combat-dan-senjata.md) · [Progres](progres.md)
 
 Pendekar murni dapat mencapai kemampuan luar biasa lewat latihan ekstrem dan penguasaan teknik tingkat tinggi sekaligus. Penguatan tubuh dengan mana khusus pendekar magis. Waktu pertahanan D4 masih usulan uji. Build G10 tetap.
+
+D4.8–20 melengkapi rancangan pertarungan. Serangan vital dapat menumbangkan veteran tanpa melewati kesempatan penyelamatan D1. Pertahankan respons terhadap penyergapan, perlindungan D2 terhadap dampak tidak langsung dan progresi horizontal D3. Kontrol serta koreksi waktu perlu diuji pada perangkat dan jaringan nyata. Skenario penerimaan A–L masih menunggu pengujian.
 
 ## D3 • Progresi karakter
 

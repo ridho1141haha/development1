@@ -11,20 +11,24 @@
 | [D1 • Identitas](desain/d1-identitas-pemain.md) | D1.1–11 | Identitas, siklus hidup dan hubungan |
 | [D2 • Hukum](desain/d2-hukum-dan-pemerintahan.md) | D2.1–20 | Kejahatan, peradilan dan kewarganegaraan |
 | [D3 • Progresi](desain/d3-progresi-karakter.md) | D3.1–17 | Level, atribut, latihan, profesi dan endgame |
-| [D4 • Pertarungan](desain/d4-combat-dan-senjata.md) | D4.1–7 | Tempo, sasaran, benturan, senjata, kombo, pertahanan dan sumber daya |
+| [D4 • Pertarungan](desain/d4-combat-dan-senjata.md) | D4.1–20 | 150 butir dari tempo dan pertahanan hingga keadilan PC dan ponsel |
 
-**D4 mencapai 35% dari agenda diskusi sementara** jika 20 topik diberi bobot sama. Tujuh topik pertama mencakup 73 butir keputusan. Persentase ini hanya mengukur cakupan pembahasan. Belum ada estimasi persentase produksi game. Lore tetap dijeda di 4.13.
+**Seluruh 20 topik D4 sudah memiliki rancangan awal.** D4.1–7 berisi 73 butir dan D4.8–20 menambahkan 77 butir. Belum ada estimasi persentase produksi game. Lore tetap dijeda di 4.13.
 
 D4.7.14 menetapkan jalur biologis dengan latihan ekstrem sekaligus penguasaan teknik tingkat tinggi untuk pencapaian luar biasa pendekar murni. Penguatan tubuh dengan mana khusus pendekar magis.
 
-### Agenda D4 yang masih terbuka
+### Cakupan lanjutan D4
 
-| Nomor sementara | Urutan pembahasan |
+| Bagian | Pokok desain |
 |---|---|
 | D4.8–10 | Kerusakan, zirah, penetrasi dan titik vital • Luka, perdarahan dan cedera • Keteguhan, kehilangan keseimbangan, dorongan dan momentum |
 | D4.11–14 | Bela diri • Panahan dan proyektil • Integrasi sihir • Lingkungan |
 | D4.15–17 | Tunggangan dan kendaraan • Kelompok dan pertempuran massal • Penyusupan dan pembunuhan |
 | D4.18–20 | Penciptaan teknik • Keseimbangan PvE dan PvP • Kontrol PC, ponsel dan latensi |
+
+**Keputusan penting.** Serangan tepat dapat menumbangkan veteran jika perlindungan terlewati dan ada kesempatan merespons. Pertolongan D1 tetap berlaku. Perlindungan PvP D2 mencakup serangan tidak langsung. Parameter parry dan kompensasi latensi masih perlu diuji.
+
+**Verifikasi D4.** Dua belas skenario A–L tercatat di [dokumen pertarungan](desain/d4-combat-dan-senjata.md#skenario-penerimaan-desain). Semuanya menunggu pengujian. Setelah observasi Hulu Laren, mulai dari A–C dengan pedang dan perisai. Tunda kendaraan, pertempuran massal dan pembuatan teknik.
 
 ## Apa yang sudah dibuktikan?
 

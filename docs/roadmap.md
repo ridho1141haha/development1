@@ -30,8 +30,8 @@ Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 te
 
 ## D4 • Pertarungan
 
-- [x] Catat [D4.1–7](desain/d4-combat-dan-senjata.md) sampai sumber daya dan tenaga internal.
-- [ ] Bahas D4.8 tentang kerusakan dan zirah. Lihat [progres dan prioritas pengujian](progres.md).
+- [x] Catat [D4.1–20](desain/d4-combat-dan-senjata.md) dan 12 skenario penerimaan desain.
+- [ ] Setelah observasi pembuka, uji skenario A–C di graybox Windows dan Android. Lihat [progres dan prioritas pengujian](progres.md).
 
 ## Fase G • Fondasi gameplay
 

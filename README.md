@@ -15,7 +15,7 @@ Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Win
 
 [Desain D1 • Identitas dan kehidupan pemain](docs/desain/d1-identitas-pemain.md) mencakup jangkar jiwa, kematian, usia, warisan, pernikahan dan dendam NPC. Implementasi sistem keluarga ditunda.
 
-[Progres proyek](docs/progres.md) · [Desain D4 • Pertarungan dan senjata](docs/desain/d4-combat-dan-senjata.md)
+[Progres proyek](docs/progres.md) · [Desain D4.1–20 • Pertarungan dan senjata](docs/desain/d4-combat-dan-senjata.md)
 
 [Desain D3 • Progresi karakter](docs/desain/d3-progresi-karakter.md) membahas level, atribut, latihan, profesi, perlengkapan, NPC, endgame dan privasi profil.
 
