@@ -45,6 +45,8 @@ Penemuan pertama dapat membuka wilayah, quest, pengetahuan dan jalur dagang bagi
 
 ## Politik pemain
 
+[D2 • Hukum, keamanan dan pemerintahan](d2-hukum-dan-pemerintahan.md) menghubungkan perlindungan PvP, profesi hukum, majelis hakim, jalur jabatan dan kewarganegaraan. Pemain berkewarganegaraan ganda hanya dapat menjabat di satu negara pada satu waktu.
+
 **Disepakati.** Pemain dapat memengaruhi hubungan negara, meraih jabatan bangsawan, pejabat, jenderal atau penguasa daerah, mendirikan desa, kota dan kerajaan, serta membantu atau menggagalkan kebangkitan negara lama. Mendirikan kekaisaran baru harus sangat sulit. NPC dapat memulai gerakan politik sendiri.
 
 **Masih bersyarat.** Penggulingan pemerintahan atau penggantian dinasti dipertimbangkan dengan syarat sangat berat. Usulan penilaian mencakup krisis legitimasi, dukungan warga dan bangsawan, kemampuan memasok penduduk, penguasaan wilayah penting, pengakuan atau netralitas negara tetangga, dan ketahanan pemerintahan baru. Kemenangan perang tunggal belum cukup. Perang saudara dan pemberontakan lanjutan mungkin terjadi.

@@ -29,6 +29,8 @@ Orang menjulukinya *Perempuan Bertangan Besi*. Irena sendiri harus meminta bantu
 
 Pengadilan kota berdiri sendiri dalam memutus perkara. Seorang pendatang boleh melapor, memberi kesaksian, menggugat upah dan meminta salinan putusan tanpa sumpah setia. Menjadi pejabat memerlukan kewarganegaraan serta rekam pelayanan yang dapat diperiksa.
 
+**Penerapan MMORPG.** [D2.14–18](../desain/d2-hukum-dan-pemerintahan.md#peradilan-dan-pengawasan) mengatur majelis pemain dan NPC serta pengawasan hakim. [D2.19–20](../desain/d2-hukum-dan-pemerintahan.md#jabatan-dan-kewarganegaraan) membedakan hak pendatang, kewarganegaraan, hak pilih dan jabatan. Pemegang jabatan di Laren terhitung menjabat di Valeris. Kewarganegaraan kedua tidak mengizinkannya menjabat serentak di negara lain.
+
 ## Delapan kursi, delapan hal yang dipertaruhkan
 
 Setiap empat tahun, warga tetap yang memiliki hak pilih di satu distrik memilih seorang wakil dan seorang pengganti dalam musyawarah terbuka. Serikat boleh mencalonkan orang. Mereka harus menghadapi pemilih yang juga terdiri atas penyewa rumah dan pekerja tanpa guild. Setiap orang terdaftar di satu distrik. Harta tidak menambah suara. Bangsawan dapat menang atau kalah seperti calon lain.

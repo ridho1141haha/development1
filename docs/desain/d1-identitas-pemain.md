@@ -20,7 +20,7 @@ Warga yang bertemu mereka di Gerbang Gandum melihat pendatang tanpa bukti kewarg
 
 **Usulan untuk diuji.** Hitung waktu nyata termasuk selama pemain keluar. Terapkan jeda pada karakter yang mati, pertahankan XP dan ingatan sejak kedatangan, lalu turunkan hitungan setelah masa pemulihan. Hindari hukuman seumur akun. Muatan titipan, barang bersama dan kendaraan di dunia tetap mengikuti kepemilikan serta lokasi yang sah agar kematian tidak menjadi jasa angkut instan.
 
-**Terbuka.** Durasi pertolongan, kenaikan jeda dari menit hingga kemungkinan jam, batas maksimum, pemulihan hitungan, perlakuan PvP dan cakupan karakter atau akun. Uji risiko pemain sengaja membunuh korban berulang untuk menghalanginya bermain sebelum menetapkan angka.
+**Terbuka.** Durasi pertolongan, kenaikan jeda dari menit hingga kemungkinan jam, batas maksimum, pemulihan hitungan, jeda dasar PvP dan cakupan karakter atau akun. [D2.10](d2-hukum-dan-pemerintahan.md#pvp-dan-pembuktian) mengecualikan pembunuhan ilegal dari kenaikan penalti dan melindungi barang pribadi serta XP. Kargo perdagangan berisiko mengikuti kontrak tersendiri. Uji risiko pemain sengaja membunuh korban berulang untuk menghalanginya bermain sebelum menetapkan angka.
 
 ## D1.3 • Jangkar jiwa dan tempat kembali
 
@@ -44,6 +44,8 @@ Ketidakhadiran biasa, berhenti bermain dan pensiun memiliki akibat berbeda. Kara
 | Tumbang | Peluang diselamatkan dan waktu menuju kematian terus berjalan | Terapkan hasil pertolongan atau sisa jeda sekali saja |
 | Dungeon sementara | Pertahankan rujukan ke sesi dan titik aman | Masuk kembali bila sesi sah. Jika sudah ditutup, gunakan titik evakuasi tanpa hadiah penyelesaian |
 | Tidak aktif lama | Tampilkan rutinitas sosial yang wajar di tempat aman setelah risiko selesai | Hentikan peran sementara dan ringkas perubahan yang benar-benar terjadi |
+
+**Pengecualian untuk buronan.** [D2.7–8](d2-hukum-dan-pemerintahan.md#buronan-dan-penangkapan) mengatur pengejaran saat logout. Buronan yang menjadi NPC sementara tetap bersembunyi dan dapat ditangkap secara sah. Selama dipenjara, masa hukuman berjalan walaupun pemilik offline.
 
 **Batas simulasi yang diusulkan.** Simpan lokasi sah, waktu, keadaan, hubungan dan jadwal. Untuk karakter yang jauh dari pengamat, cukup proses kejadian yang jatuh tempo. Hitung kegiatan yang terlihat saat area dikunjungi. Jangan menjalankan pergerakan, pencarian jalur atau percakapan untuk ribuan tubuh setiap saat. Uji beban sebelum menetapkan kapasitas server.
 

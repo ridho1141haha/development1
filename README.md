@@ -12,6 +12,8 @@
 
 [Desain D1 • Identitas dan kehidupan pemain](docs/desain/d1-identitas-pemain.md) mencakup jangkar jiwa, kematian, usia, warisan, pernikahan dan dendam NPC. Implementasi sistem keluarga ditunda.
 
+[Desain D2 • Hukum, keamanan dan pemerintahan](docs/desain/d2-hukum-dan-pemerintahan.md) membahas penjara, buronan, perlindungan PvP, peradilan, jabatan dan kewarganegaraan. Masih berupa rancangan.
+
 [**Panduan G10**](docs/gameplay/g10-vertical-slice.md) · [Uji pemain baru](docs/gameplay/g10-uji-pemain.md) · [Hasil pengujian](docs/gameplay/g10-acceptance-report.md) · [Keputusan teknis](docs/gameplay/g10-decision-log.md) · [Roadmap](docs/roadmap.md)
 
 - **Main sendiri** — buka [standalone.html](prototipe/laren/standalone.html) dari salinan lokal. Untuk sesi pengamatan tanpa mengubah slot lama, pilih **Uji pemain baru**.

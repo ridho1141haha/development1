@@ -11,6 +11,16 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## D2 • Hukum, keamanan dan pemerintahan
+
+[Acuan D2.1–D2.20](desain/d2-hukum-dan-pemerintahan.md) • 25 Desember 2026. Keputusan desain jangka panjang MMORPG. Prosedur dan angka yang masih berupa usulan ditandai dalam acuan.
+
+- **D2.1–5.** Pisahkan kejahatan dunia dari pelanggaran akun. Tahanan mendapat pertolongan saat kritis. Hukuman berjalan selama offline dan bisa dipercepat melalui kerja atau rehabilitasi.
+- **D2.6–8.** Informasi buronan menyebar melalui poster, kesaksian dan penyelidikan sesuai yurisdiksi. Buronan yang menjadi NPC sementara bisa ditangkap oleh aparat berwenang atau pemburu dengan kontrak resmi aktif.
+- **D2.9–13.** Risiko PvP mengikuti wilayah dan perang dengan perlindungan pemula serta pemain noncombat. Pembunuhan ilegal tidak menaikkan penalti kematian. Korban dapat melapor tanpa saksi. Sistem hukum dapat keliru dan menyediakan pembelaan, pemeriksaan ulang serta pemulihan.
+- **D2.14–18.** Profesi hukum terbuka bagi pemain. Hakim pemain dan NPC bersidang bersama. Pengawasan mencakup dewan kehakiman, antikorupsi, penyelidik, pers, masyarakat dan banding. Peran penguasa mengikuti kerajaan.
+- **D2.19–20.** Jalur jabatan mengikuti sistem kerajaan. Jalur umum kewarganegaraan menggabungkan domisili, pajak dan kontribusi, rekomendasi, ujian serta sumpah. Jalur khusus mengikuti kerajaan. Kewarganegaraan ganda mengikuti hukum dan diplomasi. Jabatan pemerintahan hanya di satu negara pada satu waktu.
+
 ## D1 • Kehidupan pemain di Mirvaska
 
 [Acuan D1.1–D1.11](desain/d1-identitas-pemain.md) • 25 Desember 2026. Berlaku untuk desain MMORPG. Pilihan ini memperbarui pertanyaan sosial di 4.10 dan mempertahankan fokus G10.

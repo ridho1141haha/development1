@@ -16,6 +16,12 @@ Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 te
 - [ ] Setelah pembuka dapat dimainkan, uji pertolongan, kematian, tempat kembali dan putus koneksi. Ukur dampak waktu tunggu sebelum mengunci penalti.
 - [ ] Tunda produksi keluarga, kelahiran, adopsi, pensiun, pewarisan dan konflik antargenerasi. Skenario penerimaan D1 belum dijalankan.
 
+## D2 • Hukum dan pemerintahan jangka panjang
+
+- [x] Dokumentasikan [D2.1–D2.20](desain/d2-hukum-dan-pemerintahan.md) dan batas wewenang Piagam Laren.
+- [ ] Setelah pembuka Hulu Laren siap, uji perlindungan korban, putus koneksi dan penangkapan tanpa menggandakan hukuman atau hadiah.
+- [ ] Sebelum produksi peradilan dan politik, uji konflik kepentingan, banding, pemulihan korban serta pelantikan lintas negara. Seluruh skenario D2 masih berupa rencana.
+
 ## Fase G • Fondasi gameplay
 
 Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik. Pembuatan dan pengujian kode boleh berjalan bersama penulisan.
