@@ -10,6 +10,12 @@ Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 te
 
 [Identitas gameplay dan core loop](gameplay/g1-identitas-dan-core-loop.md) · [Uji satu lintasan](gameplay/g1-uji-lintasan.md) · [Sumber percobaan](../prototipe/g1/index.html)
 
+## D1 • Keputusan desain jangka panjang
+
+- [x] Catat [D1.1–D1.11](desain/d1-identitas-pemain.md) beserta batas pengetahuan NPC dan pilihan yang masih terbuka.
+- [ ] Setelah pembuka dapat dimainkan, uji pertolongan, kematian, tempat kembali dan putus koneksi. Ukur dampak waktu tunggu sebelum mengunci penalti.
+- [ ] Tunda produksi keluarga, kelahiran, adopsi, pensiun, pewarisan dan konflik antargenerasi. Skenario penerimaan D1 belum dijalankan.
+
 ## Fase G • Fondasi gameplay
 
 Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik. Pembuatan dan pengujian kode boleh berjalan bersama penulisan.

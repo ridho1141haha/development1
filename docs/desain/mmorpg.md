@@ -6,6 +6,8 @@
 
 **Fondasi G1.** [Identitas dan core loop](../gameplay/g1-identitas-dan-core-loop.md) menjadi acuan untuk pekerjaan gameplay saat ini. Mulai dengan [percobaan lintasan lokal](../gameplay/g1-uji-lintasan.md), lalu buktikan perubahan dunia yang sama dari dua klien. Aturan skala penuh di bawah tetap menjadi tujuan desain.
 
+**[D1 • Kehidupan pemain](d1-identitas-pemain.md).** Pemain hadir sebagai pendatang. D1 membahas mengapa ia bisa kembali setelah mati, apa yang berlangsung saat ia pergi dan bagaimana keluarga serta lawan mengingatnya. Skenario ini belum berjalan dalam prototipe.
+
 ## Janji kepada pemain
 
 **Disepakati.** MMORPG orisinal bergenre fantasi tinggi untuk PC dan mobile. Eksplorasi menjadi kegiatan utama. Pertarungan, pembuatan barang, ekonomi, profesi, guild dan politik memberi alasan serta cara berbeda untuk menjelajah. Shangri-La Frontier, Sword Art Online dan Overgeared merupakan referensi awal untuk mendiskusikan dunia permainan, kehidupan pemain, profesi dan pencapaian. Dunia, pemeran, konflik dan sejarah proyek ini dikembangkan sendiri.
@@ -83,4 +85,4 @@ Dua teman boleh memiliki perahu bersama. Kelompok yang mengelola kapal lintas ba
 
 ## Keputusan desain yang belum dibuat
 
-Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, kematian dan respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.
+Atribut, level, kelas, batas profesi, sihir, pertarungan, progres peralatan, kelangkaan, crafting, mata uang, inflasi, guild, reputasi, misi tersembunyi, PvP, peperangan, durasi penalti kematian dan urutan lokasi respawn, kendaraan, tunggangan, rumah, simulasi NPC, arsitektur jaringan dan monetisasi belum memiliki spesifikasi final. Lore tentang potensi manusia tidak menentukan rumus kenaikan level.

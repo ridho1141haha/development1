@@ -85,6 +85,8 @@ Percepatan ini berlaku untuk tanggal, jadwal, pertumbuhan, pasokan dan usia. Ger
 
 ## Usia, hubungan dan ketidakhadiran
 
+**Pembedaan untuk MMORPG.** [D1.5](../desain/d1-identitas-pemain.md) memisahkan usia kronologis pemain yang mengikuti kalender dari usia biologis yang hanya bertambah saat online. Rutinitas NPC sementara selama absen tidak menambah usia biologis. Setelah pensiun permanen, tubuh kembali menua mengikuti waktu dunia. Contoh warga di bawah tetap mengikuti kalender NPC.
+
 | Waktu nyata yang lewat | Waktu Laren yang lewat pada 3,75× |
 |---|---|
 | Sehari | 3 hari 18 jam |

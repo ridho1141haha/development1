@@ -11,6 +11,14 @@
 
 Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada peta berbeda dari keputusan berikut, gunakan keputusan terbaru. Sebutan yang sudah diterima sebagai nama sementara dapat diganti tanpa mengubah peran tokoh atau lokasi.
 
+## D1 • Kehidupan pemain di Mirvaska
+
+[Acuan D1.1–D1.11](desain/d1-identitas-pemain.md) • 25 Desember 2026. Berlaku untuk desain MMORPG. Pilihan ini memperbarui pertanyaan sosial di 4.10 dan mempertahankan fokus G10.
+
+- **D1.1–D1.5.** Manusia Mirvaska kembali sebagai pendatang tanpa ingatan pribadi lama. Jangkar Laren menarik kemunculan pertama. Tumbang dapat ditolong. Kematian berulang memperpanjang jeda tanpa kehilangan barang pribadi. Usia kronologis mengikuti dunia, usia biologis pemain mengikuti waktu online. Pensiun permanen berbeda dari NPC sementara selama absen.
+- **D1.6–D1.8.** Anak selalu NPC dengan jiwa sendiri. Pemain dapat menikah dengan sesama pemain atau NPC dewasa yang bersedia. Hukum dan budaya menentukan jumlah pasangan. Pasangan aktif boleh bercerai saat pasangannya absen. Kelahiran dan adopsi ditunda.
+- **D1.9–D1.11.** NPC menentukan pasangan sendiri, termasuk kemungkinan menolak semua pelamar. Kedudukan tinggi tidak otomatis menutup peluang. Konflik dapat diingat seumur hidup, diceritakan lintas generasi, dibalas atau didamaikan berdasarkan informasi dan watak masing-masing.
+
 ## Arah berikutnya • Hulu Laren 3D
 
 **Pilihan kerja** — Unity 6 dengan Universal Render Pipeline, Windows dan Android. Prototipe JS/Canvas berhenti menerima fitur. Amati [3–5 sesi manusia](gameplay/g10-uji-pemain.md) dahulu. Sesudahnya pilih satu perbaikan yang didukung pengamatan dan uji ulang di 3D. Lore tetap di 4.13. Pertahankan pilihan sihir maupun alat, eksplorasi tanpa penanda misi, serta jejak pemain terdahulu.
@@ -86,7 +94,7 @@ Catatan ini memisahkan fondasi dari pengembangan baru. Jika keterangan lama pada
 
 - **Arah penggagas.** Setiap warga punya perilaku, kebiasaan, kepribadian, gaya bicara dan kehidupannya sendiri. Ia dapat bekerja, mengambil inisiatif dan ikut ekspedisi. Pertimbangkan percakapan teks atau suara, pilihan resmi pada keputusan quest, pernikahan, cedera menetap dan kematian permanen dengan perlindungan untuk penjaga layanan.
 - **Keputusan penulis untuk uji.** [Nela Vard](cerita/satu-petak-di-ujung-parit.md) adalah petani dewasa yang menyimpan salinan pengamatan tinggi air. [Keputusan pribadi](desain/kehidupan-npc.md) dan [layanan warga](desain/pendamping-dan-nasib-npc.md) diatur terpisah. Simulasi memakai dua pemain pada satu perangkat. Catatan asli dan identitas sumber tetap terlihat sesudah pengukuran dilaporkan.
-- **Usulan terbuka.** Eksklusivitas pernikahan, masa absen, penanganan perpisahan, batas risiko, NPC yang terlibat dan ukuran populasi aktif memerlukan pengujian. Tidak ada perubahan pada nasib Aldren, Mira, Jori atau Tesa. Percobaan tidak menetapkan kejadian wajib bagi versi mana pun.
+- **Diperbarui oleh D1.** Prinsip pernikahan dan perpisahan telah dipilih. Ambang absen, penerapan hukum setempat, batas risiko dan ukuran populasi aktif masih perlu diuji. Tidak ada perubahan pada nasib Aldren, Mira, Jori atau Tesa. Percobaan tidak menetapkan kejadian wajib bagi versi mana pun.
 
 ### 4.11 • Kepercayaan, kalender dan waktu pembukaan dunia
 

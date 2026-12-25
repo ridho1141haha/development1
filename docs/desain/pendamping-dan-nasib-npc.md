@@ -2,7 +2,7 @@
 
 [Kehidupan NPC](kehidupan-npc.md) · [Kisah Nela](../cerita/satu-petak-di-ujung-parit.md) · [Kasus Tesa](jasa-penemuan.md) · [Penginapan Gandum Emas](../ardela/gandum-emas.md)
 
-**Usulan untuk MMORPG.** Pernikahan, cedera menetap, kematian permanen dan kebebasan ikut petualangan adalah arah yang ingin dicoba. Bagian ini menetapkan batas untuk prototipe. Tidak ada nasib tokoh inti yang ditetapkan di sini. Serial dapat memilih sejarahnya sendiri.
+**Rancangan MMORPG.** [D1.6–D1.11](d1-identitas-pemain.md) menetapkan prinsip keluarga, kebebasan memilih pasangan dan konflik. Cedera menetap, kematian permanen NPC dan kebebasan ikut petualangan tetap membutuhkan pengujian. Bagian ini menetapkan batas untuk prototipe. Tidak ada nasib tokoh inti yang ditetapkan di sini. Serial dapat memilih sejarahnya sendiri.
 
 ## Sebelum mengajak seseorang berangkat
 
@@ -46,9 +46,9 @@ Contoh perjalanan hubungan dengan Nela bisa mengikuti urutan ini.
 - Jika keduanya menyepakati rencana, tampilkan pilihan resmi yang jelas. Catat persetujuan kedua pihak dan pemeriksaan status pasangan dalam satu perubahan. Obrolan, salah dengar suara atau hadiah tidak pernah cukup untuk menikah.
 - Setelah upacara, kebiasaan sehari-hari berubah. Nela dapat meminta pasangannya membeli garam, menyimpan surat untuk dibaca bersama, atau protes karena giliran air ditinggalkan. Ia masih bisa bepergian dengan orang lain. Tanah, hak kerja, inventaris dan rahasia keluarga tidak otomatis berpindah.
 
-**Uji pertama** memakai satu hubungan pernikahan eksklusif pada satu waktu untuk tokoh yang tersedia. Ini batas percobaan, belum menjadi adat seluruh ras atau kerajaan. Satu orang unik tidak bisa dijanjikan sebagai pasangan untuk ribuan pemain. Karena itu, sediakan warga dewasa lain dengan kesempatan membangun kehidupan sendiri. Jangan jadikan pernikahan dengan satu tokoh terkenal sebagai syarat konten, pencapaian wajib atau kemampuan tempur langka. Jangan jual klaim atas pasangan melalui toko.
+**Uji pertama** memakai satu hubungan pernikahan eksklusif pada satu waktu untuk tokoh yang tersedia. Batas percobaan ini hanya berlaku pada skenario monogami. Dalam D1, hukum dan budaya setempat menentukan jumlah pasangan. NPC dewasa termasuk tokoh penting tetap memilih sendiri dan boleh menolak seluruh pelamar. Satu orang unik tidak bisa dijanjikan sebagai pasangan untuk ribuan pemain. Karena itu, sediakan warga dewasa lain dengan kesempatan membangun kehidupan sendiri. Jangan jadikan pernikahan dengan satu tokoh terkenal sebagai syarat konten, pencapaian wajib atau kemampuan tempur langka. Jangan jual klaim atas pasangan melalui toko.
 
-Jika pemain absen lama, orang yang tinggal tetap bekerja, mengurus kepentingannya dan dapat meminta pembicaraan tentang kelanjutan hubungan. Sediakan pemberitahuan dan kesempatan merespons. Berpisah memerlukan jalur resmi yang tidak bergantung pada pasangan harus masuk bersamaan. Barang pribadi kembali kepada pemiliknya. Barang bersama mengikuti kesepakatan yang dicatat. Batas absen dan hak waris masih perlu diuji. Keturunan, usia lintas generasi dan pewarisan kemampuan belum masuk percobaan.
+Saat pemain berhenti bermain, karakternya dapat menjadi NPC sementara. Pasangan aktif tetap boleh mengajukan perceraian. Orang yang tinggal tetap bekerja, mengurus kepentingannya dan dapat meminta pembicaraan tentang kelanjutan hubungan. Sediakan pemberitahuan dan kesempatan merespons. Berpisah memerlukan jalur resmi yang tidak bergantung pada pasangan harus masuk bersamaan. Barang pribadi kembali kepada pemiliknya. Barang bersama mengikuti kesepakatan yang dicatat. Batas absen dan hak waris masih perlu diuji. Keturunan, usia lintas generasi dan pewarisan kemampuan belum masuk percobaan.
 
 ## Cedera menetap dan pemulihan
 

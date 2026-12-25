@@ -95,3 +95,11 @@ Ingat siapa yang tahu apa. Daro memeriksa retur. Penjual ikan hanya melihat awal
 [4.13](../cerita/dua-belas-mangkuk.md) mengambil satu cabang dari Jala, 15 Tuai 119 TP. Pertahankan pesanan ikan yang hilang pukul 05.35 dan pemeriksaan empat karung pukul 09.40. Salinan yang dibawa Tavin ke kios ikan berbeda dari ringkasan yang diizinkan untuk meja muatan. Kendi dan Ranting adalah nama contoh pemain. Nama dipakai kembali di [contoh atlas](../desain/jasa-penemuan.md) tanpa mewajibkan keduanya jadi penemu di setiap dunia.
 
 Catat angkutan yang dipilih pada 11.30. Gerobak meninggalkan dua tikar dan perahu meninggalkan dua keranjang pinjaman. Retak di bawah lukisan ikan terjadi saat pembakaran. Perajin yang dapat mengenalinya. Kejadian ini tidak memberi siapa pun akses ke buku upah atau undangan makan Runi. Mangkuk yang retak di antara dua belas pesanan Yenna berbeda dari petunjuk tentang Tesa.
+
+## D1 • Asal kutukan pemain
+
+**Batas penulis MMORPG.** [Identitas pemain](../desain/d1-identitas-pemain.md) menetapkan jiwa manusia asal Mirvaska, kehilangan ingatan pribadi saat pertama kembali, jangkar kuno dan fenomena alami pasca-[Patah Zaman](../dunia/patah-zaman.md). Kekuatan jangkar Laren menjelaskan pusat kemunculan awal. Perangkat dapat bertahan sebagai simbol ibadah tanpa pemahaman teknis. Sisakan ruang bagi perbedaan tafsir antarwarga.
+
+**Hipotesis untuk dikaji.** Penelitian kuno tentang kematian mungkin pernah mencoba menstabilkan jiwa. Kerusakan batas dimensi dapat menjelaskan mengapa sebagian jiwa tertahan dari zaman yang berbeda. Hubungan mantra terakhir dengan hilangnya ingatan, gangguan dari Nhalis, pemulihan Zarethos atau ancaman invasi baru belum diputuskan. Jangan menyajikan salah satu dugaan itu sebagai jawaban pasti dalam dialog atau sebagai kepastian sejarah serial.
+
+**Kronologi.** Bila jangkar Laren kelak dihubungkan dengan lempeng tua di bawah kota, bedakan usia lempeng dari penelitian air Edrava yang lebih muda. Letak tepat jangkar dan pemicu kemunculan sekarang masih terbuka. Warga perlu menyaksikan kejadian atau memperoleh keterangan sebelum mengenali polanya.

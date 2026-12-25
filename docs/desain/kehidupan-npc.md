@@ -50,6 +50,10 @@ Panen yang belum selesai setelah bantuan pemain, masa istirahat dan kematian dip
 
 Dua permintaan setara memberi kesempatan lebih dahulu kepada orang yang lebih jarang ditemani, kemudian bergiliran. Angka 72 mewakili waktu untuk **membicarakan** rencana rumah. Tidak ada skor yang mampu menciptakan persetujuan menikah. Model penuh harus mengenali janji sebelumnya, kesempatan bersama, jam yang kosong, biaya perjalanan dan bahaya baru. Angka tetap ini belum cukup untuk ekonomi seisi kota.
 
+## Konflik yang bertahan lintas generasi
+
+Menurut [D1.11](d1-identitas-pemain.md#d111--ingatan-dendam-dan-rekonsiliasi), seseorang dapat menyimpan ingatan seumur hidup. Anak yang mendengar cerita menerima kesaksian dengan sumber tertentu dan menilai sendiri apakah ia mempercayainya. Catat kepada siapa koreksi sampai. Periksa kembali alasan, peluang dan risiko sebelum melaksanakan rencana pembalasan. Perdamaian dapat menghentikan rencana tanpa menghapus ingatan.
+
 ## Hidup bersama NPC lain
 
 Pada pagi biasa Aldren di ladang. Bera tetap bisa menyewakan kamar. Jori mendapat panggilan dari Palu Tiga. Jika pembantu kandang berhalangan, ia bisa meminta pengangkut langganan menggantikannya satu jam dan membayar dari upah magang. Pengangkut dapat menolak karena harus berangkat. Jori lalu memilih menukar giliran bengkel atau kehilangan pagi itu. Pemain yang mengenal mereka bisa membantu, datang terlambat, atau tidak pernah tahu ada masalah.
