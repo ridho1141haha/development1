@@ -13,9 +13,13 @@ Bukti dapat diulang dari `prototipe/laren/tests/`, hasil teks dan tangkapan laya
 | `node prototipe/laren/tests/network.cjs` | 10 checkpoint lulus | dua klien concurrent report/verify/repair + mixed spell/tools + restart paksa + klien ketiga |
 | `python prototipe/laren/tests/browser.py` | desktop jalur nonmagic 0 mana, XP50, musuh 120 HP; mobile emulasi held direction/jump; 0 JS error | Chromium set_content; navigasi file:// dan localhost diblokir administrator, jadi localStorage native dan browser server UI belum diverifikasi |
 
-## Hotfix observasi • 3cd8b90
+## Acuan aktif • 26 Desember 2026
 
-Gunakan [build tetap](https://github.com/ridho1141haha/development1/blob/3cd8b90cb417915b9f658ee6ffc290fe3d5594f3/prototipe/laren/standalone.html) untuk P01–P05. Hasil Antigravity AI-01 memakai 84600e7. Jangan gabungkan metrik lama dengan sesi sesudah koreksi.
+Gunakan [protokol 8ccfcc3](g10-uji-pemain.md) untuk P01–P05. Build ini memperbaiki deteksi sentuh awal, aksi kontekstual, fokus dan Bantuan. [Evaluasi P0-A](p0-a-hulu-laren.md) mencatat keterbatasan serta hotfix lanjutan yang diuji [terpisah](https://github.com/ridho1141haha/development1/actions/runs/51876052973).
+
+## Arsip hotfix observasi • 3cd8b90
+
+Arsip [build terdahulu](https://github.com/ridho1141haha/development1/blob/3cd8b90cb417915b9f658ee6ffc290fe3d5594f3/prototipe/laren/standalone.html). Hasil Antigravity AI-01 memakai 84600e7. Jangan gabungkan metrik lama dengan sesi sesudah koreksi.
 
 - Dialog perahu tampil saat XP pertama diberikan. Pesan tumbang bertahan setelah serangan dan berakhirnya pengejaran.
 - Waktu simulasi sudah dalam detik. Nilai 315,14 tetap 315,14 setelah ekspor.
@@ -28,7 +32,7 @@ Lima kasus di [tests/hotfix.cjs](../../prototipe/laren/tests/hotfix.cjs) gagal p
 - [Uji server HTTP](../../prototipe/laren/evidence/network-shared.txt) lulus 10 pemeriksaan. Kendi dan Ranting masing-masing menerima 60 XP untuk laporan, verifikasi dan perbaikan. Kendi berakhir dengan 185 XP dan Ranting 165 XP. Selisih berasal dari belajar sihir dan mengirim perahu, masing-masing 10 XP. Satu kit terpakai. Identitas kedua kontributor bertahan setelah restart paksa. Pendatang ketiga mendapat 32 XP tanpa jatuh.
 - [Uji model](../../prototipe/laren/evidence/fairness.txt) mencakup 14 kombinasi urutan dan jeda, bukti tidak sah, pengiriman ulang, pemulihan saat jendela terbuka melalui serialisasi, data tunggal lama serta tiga pelapor. [Aturan kredit](g8-exploration-discovery.md) tetap eksperimental.
 - [Simulasi parry](../../prototipe/laren/evidence/latency.txt) memodelkan satu gigitan. Bot menargetkan guard 100 ms sebelum benturan dari isyarat yang diterima. Pada RTT simulasi 80 ms hasilnya berubah dari parry menjadi terkena bila ditambah 40 ms tunggu kirim. Pada 120 ms ketiga percobaan terlambat. Hasil ini khusus skenario tersebut. Belum ada uji jaringan seluler, jitter, ponsel atau pemain asli. Durasi parry tetap 170 ms.
-- [Versi tetap untuk peserta](g10-uji-pemain.md) diambil dari commit 3cd8b90 setelah hotfix. Pertanyaan uji lokal hanya tentang inisiatif menyelidiki misteri. Belum ada hasil peserta.
+- Versi historis 3cd8b90 sudah digantikan oleh 8ccfcc3. Pertanyaan uji lokal hanya tentang inisiatif menyelidiki misteri. Belum ada hasil peserta.
 
 ## Riwayat integrasi sebelum koreksi • 25 Desember 2026
 

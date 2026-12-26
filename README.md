@@ -3,7 +3,7 @@
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 [CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml) memeriksa data lokal yang terlacak, hasil build, regresi Node dan Chromium setiap push dan pull request. Simpan hasil observasi di `playtest-private/`. Jangan unggah token, data dunia atau naskah privat.
 
-Setelah observasi, perbaiki kendala terbesar lalu uji graybox Unity 6 URP di Windows dan Android. D1–D4 tetap rancangan jangka panjang. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Uji beban, latensi, putus sambung dan pemulihan data sebelum memilih arsitektur produksi.
+[P0-A • hasil simulasi agen](docs/gameplay/p0-a-hulu-laren.md) · [P1 • skrip Unity 6 URP](unity/P1/README.md). Persiapan graybox berjalan paralel dengan uji manusia P0-B. D1–D4 tetap rancangan jangka panjang. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Uji beban, latensi, putus sambung dan pemulihan data sebelum memilih arsitektur produksi.
 
 ## Fokus sekarang • Uji pembuka Hulu Laren
 

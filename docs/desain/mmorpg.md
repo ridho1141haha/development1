@@ -2,7 +2,7 @@
 
 [Indeks tematik](../../README.md) · [Laren](../ardela/laren.md) · [Serial animasi](anime.md) · [Roadmap](../roadmap.md)
 
-**Fokus G2.** [Lima belas menit pertama](../gameplay/g2-15-menit-pertama.md) menguji apakah pemain mau menyelidiki kejanggalan di Laren atas inisiatif sendiri. [Percobaan lokal](../gameplay/g2-uji-pembuka.md) memisahkan hasil pemeriksaan teknis dari hal yang hanya bisa diketahui lewat playtest.
+**Pembuka G2 diuji melalui G10.** [Status P0-B dan P1](../progres.md). [Lima belas menit pertama](../gameplay/g2-15-menit-pertama.md) menguji apakah pemain mau menyelidiki kejanggalan di Laren atas inisiatif sendiri. [Percobaan lokal](../gameplay/g2-uji-pembuka.md) memisahkan hasil pemeriksaan teknis dari hal yang hanya bisa diketahui lewat playtest.
 
 **Fondasi G1.** [Identitas dan core loop](../gameplay/g1-identitas-dan-core-loop.md) menjadi acuan untuk pekerjaan gameplay saat ini. Mulai dengan [percobaan lintasan lokal](../gameplay/g1-uji-lintasan.md), lalu buktikan perubahan dunia yang sama dari dua klien. Aturan skala penuh di bawah tetap menjadi tujuan desain.
 

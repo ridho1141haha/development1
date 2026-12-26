@@ -2,7 +2,7 @@
 
 [Indeks tematik](../README.md) · [Keputusan dan pertanyaan terbuka](keputusan.md)
 
-**Fokus aktif • G10, pengujian Hulu Laren.** [Panduan](gameplay/g10-vertical-slice.md) · [Uji 15 menit](gameplay/g10-uji-pemain.md) · [Hasil tes](gameplay/g10-acceptance-report.md) · [Keputusan prototipe](gameplay/g10-decision-log.md)
+**Fokus aktif • P0-B dan P1 terbatas.** [P0-A](gameplay/p0-a-hulu-laren.md) · [Graybox](../unity/P1/README.md) · [Panduan](gameplay/g10-vertical-slice.md) · [Uji 15 menit](gameplay/g10-uji-pemain.md) · [Hasil tes](gameplay/g10-acceptance-report.md) · [Keputusan prototipe](gameplay/g10-decision-log.md)
 
 Lore dijeda pada 4.13. Tujuan akhir tetap MMORPG PC dan mobile. Pertanyaan G2 tetap terbuka. Apakah pemain di Laren menentukan tujuan sebelum diberi perintah, lalu memilih kegiatan kedua setelah hasil pertama?
 
@@ -72,7 +72,7 @@ Fase G menghubungkan rancangan sistem dengan prototipe. Nomor menunjukkan topik.
 - [x] Uji konflik dua klien HTTP dan manfaat bagi pendatang ketiga setelah restart server.
 - [x] Koreksi kredit serentak untuk laporan, verifikasi dan perbaikan. Bekukan fitur JS/Canvas.
 - [ ] Amati 3–5 pemain baru, maksimal 15 menit per orang. Cari bukti bahwa pemain membentuk dugaan dan mengujinya tanpa penanda misi. Catat kegiatan kedua yang dimulai secara sukarela.
-- [ ] Sesudah catatan manusia tersedia, tutup tahap JS dan uji pembuka yang sama di Unity 6 URP untuk Windows dan Android. Batasi area pada Hulu Laren.
+- [ ] Uji dua rute lalu gunakan catatan manusia untuk menentukan revisi pembuka di Unity 6 URP untuk Windows dan Android. Batasi area pada Hulu Laren.
 - [ ] Uji dua sampai empat pemain nyata. Periksa penyimpanan browser, ponsel fisik, pertarungan bersama, latensi, kehilangan paket dan keadilan kredit.
 - [ ] Profilkan biaya tiap langkah simulasi, bandwidth dan penulisan state sebelum uji 4–16 klien. Evaluasi prediksi, autentikasi dan migrasi data sebelum perluasan.
 
