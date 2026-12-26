@@ -1,5 +1,7 @@
 # Raveldis • Catatan pengembangan
 
+[Raveldis DevOps](automation/README.md) · [Kontrol](automation/control.json) · [Antrean P1](automation/backlog.json)
+
 **MMORPG PC dan mobile · Serial animasi orisinal · Fantasi tinggi**
 [CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml) memeriksa data lokal yang terlacak, hasil build, regresi Node dan Chromium setiap push dan pull request. Simpan hasil observasi di `playtest-private/`. Jangan unggah token, data dunia atau naskah privat.
 

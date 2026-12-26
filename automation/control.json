@@ -1,0 +1,11 @@
+{
+  "phase": "P1",
+  "status": "PAUSED",
+  "emergencyStop": false,
+  "priorityOverride": null,
+  "maxTasksPerRun": 5,
+  "maxRetries": 3,
+  "allowPaidServices": false,
+  "allowScopeExpansion": false,
+  "allowAutoMerge": false
+}

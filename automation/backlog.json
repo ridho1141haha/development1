@@ -1,0 +1,7 @@
+[
+  {"id":"P1-001","title":"Audit laptop dan Unity tanpa instalasi","depends":[],"accept":"Catat CPU, GPU, ruang kosong, versi Editor dan modul Android tanpa identitas perangkat. Laporkan kekurangan."},
+  {"id":"P1-002","title":"Siapkan scene uji URP lokal","depends":["P1-001"],"accept":"Unity 6, URP dan Input System tersedia. Impor HuluLarenP1.cs dalam proyek terpisah dan catat hasil kompilasi. Jika modul belum ada, tandai terhambat."},
+  {"id":"P1-003","title":"Uji dua rute dan kamera Windows","depends":["P1-002"],"accept":"Ikuti unity/P1/README.md. Catat bukti kedua arah, jatuh dan pemulihan serta waktu frame."},
+  {"id":"P1-004","title":"Uji Android fisik","depends":["P1-002"],"accept":"Uji dua jari, kehilangan fokus, dua rute dan profil 10 menit di perangkat nyata yang diizinkan."},
+  {"id":"P1-005","title":"Evaluasi P1","depends":["P1-003","P1-004"],"accept":"Bandingkan bukti dan hambatan. Tunggu keputusan pemilik sebelum P2."}
+]
