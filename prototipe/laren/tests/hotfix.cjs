@@ -50,3 +50,11 @@ test('overshooting or a rising north tide can break the third hop',()=>{
  assert.equal(crossing(-1,20,0).failedAt,3);
  assert.equal(crossing(-1,17,5).failedAt,3);
 });
+test('E at the workbench explains the action without consuming materials',()=>{
+ const {w,p}=setup();
+ Object.assign(p,{x:L.places.bench.x,z:L.places.bench.z});
+ p.bag.wood=3;
+ assert.equal(L.perform(w,p,'interact',null,'bench'),false);
+ assert.match(p.events[0].text,/tombol sasaran/);
+ assert.equal(p.bag.wood,3);
+});

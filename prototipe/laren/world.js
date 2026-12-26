@@ -79,6 +79,7 @@ const Laren = (()=>{
     if(k==='south'||k==='north'){tell(w,p,b.repaired?'Jalur aman berkat '+b.repaired.name:b.first?'Penemu: '+b.first.name+' · '+(b.verified?'arah balik sah':'butuh bukti arah balik'):'Papan kosong: lintasan lama bukan bukti jalur baru.');return true;}
     if(k==='wick'){tell(w,p,b.lit?'Suar menyala':b.dryUntil>w.t?'Sumbu kering':'Sumbu basah; kain atau Hembus dapat membantu.');return true;}
     if(k==='mentor'){tell(w,p,'Pilih profesi, belajar sihir jika ingin, atau pakai poin atribut.');return true;}
+    if(['wood','bench','cargo','launch','enemy'].includes(k))tell(w,p,'Pilih aksi pada tombol sasaran.');
     return false;
   }
   // Shared worlds collect eligible submissions for 18 server steps. Local games settle immediately.
