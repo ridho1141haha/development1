@@ -10,6 +10,8 @@ namespace Raveldis.P1.World
     {
         public Material SharedMaterial { get; private set; }
         public CharacterController Player { get; private set; }
+        public Transform BodyVisual { get; private set; }
+        public GameObject OrientationIndicator { get; private set; }
         public Windmill Windmill { get; private set; }
 
         public bool Build(Transform root, MovementSettings settings)
@@ -57,8 +59,21 @@ namespace Raveldis.P1.World
             Player.radius = settings.CharacterRadius;
             Player.stepOffset = settings.StepOffset;
 
-            var body = Part(root, "Coat", settings.SouthSpawn + Vector3.up * 0.9f, new Vector3(0.6f, 1.7f, 0.5f), new Color(0.83f, 0.27f, 0.1f), false);
-            body.SetParent(Player.transform);
+            // Pivot visual tubuh terpisah dari CharacterController sehingga rotasi tubuh tidak mengubah collider/motor
+            var bodyPivot = new GameObject("BodyVisual").transform;
+            bodyPivot.SetParent(Player.transform, false);
+            bodyPivot.localPosition = Vector3.zero;
+            bodyPivot.localRotation = Quaternion.identity;
+            BodyVisual = bodyPivot;
+
+            var coat = Part(bodyPivot, "Coat", Vector3.up * 0.9f, new Vector3(0.6f, 1.7f, 0.5f), new Color(0.83f, 0.27f, 0.1f), false);
+            coat.localPosition = Vector3.up * 0.9f;
+
+            // Indikator arah hadap sederhana di bagian depan atas tubuh (tanpa collider, warna kontras)
+            var marker = Part(bodyPivot, "FaceMarker", new Vector3(0f, 1.38f, 0.28f), new Vector3(0.36f, 0.18f, 0.12f), new Color(0.98f, 0.92f, 0.72f), false);
+            marker.localPosition = new Vector3(0f, 1.38f, 0.28f);
+            OrientationIndicator = marker.gameObject;
+            OrientationIndicator.SetActive(settings.ShowOrientationIndicator);
 
             Physics.SyncTransforms();
             return true;
@@ -71,7 +86,8 @@ namespace Raveldis.P1.World
             obj.transform.SetParent(root, false);
             obj.transform.position = pos;
             obj.transform.localScale = size;
-            obj.GetComponent<Collider>().enabled = solid;
+            var col = obj.GetComponent<Collider>();
+            if (col != null) col.enabled = solid;
             var renderer = obj.GetComponent<Renderer>();
             renderer.sharedMaterial = SharedMaterial;
             var props = new MaterialPropertyBlock();

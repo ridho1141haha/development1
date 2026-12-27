@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Raveldis.P1.Character
 {
     /// <summary>
-    /// Menjalankan simulasi gerak (Legacy instan atau Responsive/Weighted dengan acceleration/deceleration/reversal),
-    /// gravitasi, coyote time, dan jump buffer pada CharacterController.
+    /// Menjalankan simulasi gerak (ground & air control terpisah), gravitasi, coyote time, dan jump buffer.
     /// </summary>
     public sealed class CharacterMotor
     {
@@ -13,6 +12,8 @@ namespace Raveldis.P1.Character
         private readonly MovementSettings settings;
 
         private Vector3 horizontalVelocity;
+        private float maxAllowedAirSpeed;
+        private bool wasGrounded = true;
         private bool analogSprintActive;
         private float vertical;
         private float grace;
@@ -29,28 +30,79 @@ namespace Raveldis.P1.Character
         {
             this.controller = controller;
             this.settings = settings;
+            maxAllowedAirSpeed = settings.MoveSpeed;
         }
 
         public void Step(in PlayerInputFrame input, float yaw, float dt)
         {
-            buffered = input.JumpPressed ? settings.JumpBuffer : buffered - dt;
-            grace = controller.isGrounded ? settings.CoyoteTime : grace - dt;
+            bool groundedNow = controller.isGrounded;
 
-            if (controller.isGrounded && vertical < 0f)
+            buffered = input.JumpPressed ? settings.JumpBuffer : buffered - dt;
+            grace = groundedNow ? settings.CoyoteTime : grace - dt;
+
+            if (groundedNow && vertical < 0f)
                 vertical = settings.GroundVerticalVelocity;
 
+            bool jumpedThisFrame = false;
             if (buffered > 0f && grace > 0f)
             {
                 vertical = settings.JumpVelocity;
                 grace = buffered = 0f;
+                jumpedThisFrame = true;
             }
 
             vertical -= settings.Gravity * dt;
 
-            Vector3 horizontalStep;
-            if (settings.Profile == MovementProfileType.Legacy)
+            bool airborne = !groundedNow || jumpedThisFrame;
+            if (airborne && wasGrounded)
             {
-                // Jalur Legacy identik 100% dengan baseline P1
+                // Kunci batas kecepatan horizontal udara saat lepas landas agar tidak bisa dieksploitasi
+                float capBase = settings.EnableSprint ? settings.SprintSpeed : settings.MoveSpeed;
+                maxAllowedAirSpeed = Mathf.Max(horizontalVelocity.magnitude, settings.MoveSpeed);
+                maxAllowedAirSpeed = Mathf.Min(maxAllowedAirSpeed, capBase);
+            }
+
+            Vector3 horizontalStep;
+            if (settings.Profile == MovementProfileType.Legacy && settings.AirProfile == AirControlProfileType.LegacyAir)
+            {
+                // Jalur Legacy + LegacyAir identik 100% dengan baseline P1
+                Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * new Vector3(input.Move.x, 0f, input.Move.y);
+                horizontalVelocity = forward * settings.MoveSpeed;
+                MovementState = horizontalVelocity.sqrMagnitude > 0.0001f ? GroundMovementState.Jogging : GroundMovementState.Idle;
+                horizontalStep = horizontalVelocity;
+            }
+            else if (airborne && settings.AirProfile != AirControlProfileType.LegacyAir)
+            {
+                Vector3 targetVelocity = ComputeTargetHorizontalVelocity(in input, yaw);
+                float rate;
+                if (targetVelocity.sqrMagnitude < 0.0001f)
+                {
+                    rate = settings.AirDeceleration;
+                }
+                else if (horizontalVelocity.sqrMagnitude > 0.0001f && Vector3.Dot(horizontalVelocity, targetVelocity) < 0f)
+                {
+                    rate = settings.AirReversal;
+                }
+                else if (targetVelocity.sqrMagnitude < horizontalVelocity.sqrMagnitude)
+                {
+                    rate = settings.AirDeceleration;
+                }
+                else
+                {
+                    rate = settings.AirAcceleration;
+                }
+
+                horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * dt);
+                float curSpeed = horizontalVelocity.magnitude;
+                if (curSpeed > maxAllowedAirSpeed)
+                    horizontalVelocity = horizontalVelocity * (maxAllowedAirSpeed / curSpeed);
+                if (horizontalVelocity.sqrMagnitude < 0.000001f)
+                    horizontalVelocity = Vector3.zero;
+
+                horizontalStep = horizontalVelocity;
+            }
+            else if (settings.Profile == MovementProfileType.Legacy)
+            {
                 Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * new Vector3(input.Move.x, 0f, input.Move.y);
                 horizontalVelocity = forward * settings.MoveSpeed;
                 MovementState = horizontalVelocity.sqrMagnitude > 0.0001f ? GroundMovementState.Jogging : GroundMovementState.Idle;
@@ -85,6 +137,7 @@ namespace Raveldis.P1.Character
             }
 
             controller.Move((horizontalStep + Vector3.up * vertical) * dt);
+            wasGrounded = controller.isGrounded;
         }
 
         private Vector3 ComputeTargetHorizontalVelocity(in PlayerInputFrame input, float yaw)
@@ -99,7 +152,6 @@ namespace Raveldis.P1.Character
                     return Vector3.zero;
                 }
 
-                // Sprint hysteresis untuk analog joystick
                 if (settings.EnableSprint)
                 {
                     if (!analogSprintActive && mag >= settings.SprintThreshold)
@@ -137,7 +189,6 @@ namespace Raveldis.P1.Character
                 return dir * targetSpeed;
             }
 
-            // Keyboard input
             analogSprintActive = false;
             if (input.Move.sqrMagnitude < 0.0001f)
             {
@@ -148,7 +199,6 @@ namespace Raveldis.P1.Character
             Vector3 kbDir = Quaternion.Euler(0f, yaw, 0f) * new Vector3(input.Move.x, 0f, input.Move.y);
             if (kbDir.sqrMagnitude > 0.0001f) kbDir.Normalize();
 
-            // Prioritaskan Walk jika LeftCtrl dan LeftShift ditekan bersamaan
             if (input.WalkHeld)
             {
                 MovementState = GroundMovementState.Walking;
@@ -170,6 +220,7 @@ namespace Raveldis.P1.Character
             analogSprintActive = false;
             MovementState = GroundMovementState.Idle;
             buffered = 0f;
+            maxAllowedAirSpeed = settings.MoveSpeed;
         }
 
         public void ClearJumpBuffer() => buffered = 0f;
@@ -185,6 +236,8 @@ namespace Raveldis.P1.Character
             vertical = 0f;
             grace = 0f;
             buffered = 0f;
+            wasGrounded = true;
+            maxAllowedAirSpeed = settings.MoveSpeed;
         }
     }
 }

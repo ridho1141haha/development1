@@ -17,17 +17,20 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private PlayerInputReader inputReader;
     private GrayboxWorld world;
     private CharacterMotor motor;
+    private CharacterRotation bodyRotation;
     private ThirdPersonCamera orbitCamera;
     private CrossingTracker crossing;
     private RespawnController respawn;
     private DebugHUD hud;
 
-    // Properti baca-saja untuk inspeksi pengujian otomatis tanpa refleksi field privat
+    // Properti baca-saja untuk inspeksi pengujian otomatis
     public CharacterController Player => motor?.Controller;
+    public Transform BodyVisual => world?.BodyVisual;
     public MovementSettings Settings => settings;
     public Vector3 HorizontalVelocity => motor != null ? motor.HorizontalVelocity : Vector3.zero;
     public float HorizontalSpeed => motor != null ? motor.HorizontalSpeed : 0f;
     public GroundMovementState MovementState => motor != null ? motor.MovementState : GroundMovementState.Idle;
+    public float BodyFacingYaw => bodyRotation != null ? bodyRotation.FacingYaw : 0f;
     public float Yaw => orbitCamera != null ? orbitCamera.Yaw : 0f;
     public float Pitch => orbitCamera != null ? orbitCamera.Pitch : 22f;
     public int LeftTouchId => touchReader.LeftTouchId;
@@ -39,14 +42,23 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public bool IslandFlag => crossing != null && crossing.Island;
     public bool IsNorth => crossing != null && crossing.IsNorth;
 
-    public void ApplyMovementProfile(MovementProfileType profile, bool enableSprint = false)
+    public void ApplyMovementProfile(
+        MovementProfileType profile,
+        bool enableSprint = false,
+        AirControlProfileType airProfile = AirControlProfileType.LegacyAir)
     {
         if (settings == null) settings = new MovementSettings();
-        settings.ApplyProfile(profile, enableSprint);
+        settings.ApplyProfile(profile, enableSprint, airProfile);
+        if (world?.OrientationIndicator != null)
+            world.OrientationIndicator.SetActive(settings.ShowOrientationIndicator);
         motor?.ResetMomentum();
     }
 
-    public void SetStartingSideForTest(bool north) => crossing?.SetSide(north);
+    public void SetStartingSideForTest(bool north)
+    {
+        crossing?.SetSide(north);
+        bodyRotation?.ResetFacing(north);
+    }
 
     void OnEnable() => touchReader.Enable();
 
@@ -72,6 +84,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
         view.nearClipPlane = 0.05f;
 
         motor = new CharacterMotor(world.Player, settings);
+        bodyRotation = new CharacterRotation(world.BodyVisual, settings);
         orbitCamera = new ThirdPersonCamera(view);
         crossing = new CrossingTracker();
         respawn = new RespawnController(settings);
@@ -100,8 +113,15 @@ public sealed class HuluLarenP1 : MonoBehaviour
         orbitCamera.ApplyLook(input.Look);
         motor.Step(in input, orbitCamera.Yaw, dt);
 
-        if (!respawn.CheckAndHandleFall(motor, crossing, ResetInput))
+        if (respawn.CheckAndHandleFall(motor, crossing, ResetInput))
+        {
+            bodyRotation.ResetFacing(crossing.IsNorth);
+        }
+        else
+        {
             crossing.EvaluateGround(motor.IsGrounded, motor.Position);
+            bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
+        }
 
         orbitCamera.UpdateTransform(motor.Position);
     }
