@@ -38,3 +38,25 @@ Bukti CSV: `D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005-midair-360.
 
 ## 4. Kesimpulan Kandidat Terbaik P1.1-005
 **`Responsive + BalancedAir + Forgiving`** (`Coyote 110 ms`, `JumpBuffer 140 ms`, `AirAccel 8 / AirDecel 6 / AirRev 8`) dipilih sebagai **Kandidat B**: mempertahankan tingkat penyelamatan overshoot tertinggi (**`80,0%` = 72/90**), lulus **`40/40`** full traversal, **`180/180`** landing (`0` bukti palsu), dan **`900/900`** jump timing (`0` double jump ilegal).
+
+---
+
+## 5. P1.1-005A — Validasi Final & Audit Metode Benchmark (Analog Kontinu vs Duty-Cycle)
+
+### A. Verifikasi Terisolasi `JMP-04` / `JMP-05` (`900/900 PASS`)
+Harness `JMP-04` dan `JMP-05` dipindahkan ke platform uji terisolasi pada ketinggian `y = 10,5 m` (ruang jatuh `11,35 m` di atas batas respawn produksi `-0,85 m`, tanpa mengubah parameter produksi). Hasil membuktikan **`900/900 PASS`** (`IllegalDoubleJumps = 0`, `falls = 0` saat input diberikan) tepat sebelum dan sesudah batas coyote:
+- **`Baseline` / `TimingB` (`90 ms`):** 30 FPS (`66,7 ms` lulus / `100,0 ms` diblok), 60 FPS (`83,3 ms` / `100,0 ms`), 90 FPS (`88,9 ms` / `100,0 ms`).
+- **`TimingA` / `Forgiving` (`110 ms`):** 30 FPS (`100,0 ms` lulus / `133,3 ms` diblok), 60 FPS (`100,0 ms` / `116,7 ms`), 90 FPS (`100,0 ms` / `111,1 ms`).
+
+### B. Regresi Penuh (`2.290 / 2.290 PASS`)
+`REG-01..16` (`160/160`), `MOV-01..15` (`450/450`), `ROT-01..10` (`150/150`), `AIR-01..15` (`450/450`), `JMP-01..15` (`900/900`), `LAND-01..12` (`180/180`) — **0 kegagalan**.
+
+### C. Perbandingan Benchmark: Duty-Cycle Historis vs Analog Kontinu (`BalancedAir`, 234 Percobaan)
+Bukti CSV Analog Kontinu: `D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jump-analog-234.csv`
+
+| Magnitude / Kecepatan | Duty-Cycle Historis (`PASS / SHORT / OVER`) | Analog Kontinu (`PASS / SHORT / OVER`) | Catatan Perbedaan |
+| :--- | :---: | :---: | :--- |
+| **60%** | `70/78` (`2` / `6`) | `36/78` (`42` / `0`) | Duty-cycle berosilasi di ~3,6 m/s; analog 60% murni stabil di `2,77 m/s` (lebih pendek secara fisik). |
+| **80%** | `60/78` (`2` / `16`) | **`74/78`** (`4` / `0`) | Analog 80% (`3,73 m/s`) stabil tanpa pulsa sehingga akurat (**94,9%**). |
+| **100%** | `56/78` (`6` / `16`) | **`64/78`** (`0` / `14`) | Analog 100% (`4,70 m/s`) tidak terganggu pemotongan fase frame (**82,1%**). |
+| **Total (234)** | **`186/234` (`79,5%`)** | **`174/234` (`74,4%`)** | Konsistensi antar-FPS Analog Kontinu: **30 FPS = `58/78`**, **60 FPS = `58/78`**, **90 FPS = `58/78`** (**0 variansi fase FPS**). |

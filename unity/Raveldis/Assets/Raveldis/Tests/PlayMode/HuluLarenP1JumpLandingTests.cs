@@ -15,6 +15,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
 {
     private GameObject rootObj;
     private GameObject camObj;
+    private GameObject isolatedLedgeObj;
     private HuluLarenP1 p1;
     private Keyboard keyboard;
     private Touchscreen touchscreen;
@@ -40,7 +41,17 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
         Time.captureFramerate = 0;
         if (rootObj != null) UnityEngine.Object.DestroyImmediate(rootObj);
         if (camObj != null) UnityEngine.Object.DestroyImmediate(camObj);
+        if (isolatedLedgeObj != null) UnityEngine.Object.DestroyImmediate(isolatedLedgeObj);
         base.TearDown();
+    }
+
+    private void EnsureIsolatedCoyoteLedge()
+    {
+        if (isolatedLedgeObj != null) UnityEngine.Object.DestroyImmediate(isolatedLedgeObj);
+        isolatedLedgeObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        isolatedLedgeObj.name = "IsolatedCoyoteTestLedge";
+        isolatedLedgeObj.transform.position = new Vector3(200f, 10f, 0f);
+        isolatedLedgeObj.transform.localScale = new Vector3(10f, 1f, 10f);
     }
 
     private IEnumerator SpawnCfg(MovementProfileType g, AirControlProfileType a, JumpTimingProfileType t, int fps)
@@ -48,6 +59,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
         Time.captureFramerate = fps;
         if (rootObj != null) UnityEngine.Object.DestroyImmediate(rootObj);
         if (camObj != null) UnityEngine.Object.DestroyImmediate(camObj);
+        if (isolatedLedgeObj != null) UnityEngine.Object.DestroyImmediate(isolatedLedgeObj);
         yield return null;
 
         camObj = new GameObject("Main Camera");
@@ -67,9 +79,9 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
     [UnityTest]
     public IEnumerator E1_JumpTimingRegression_900Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005-jmp-900.csv";
+        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jmp-900.csv";
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
-        var rows = new List<string> { "timing,fps,scenario,rep,status,jumps,max_y" };
+        var rows = new List<string> { "timing,fps,scenario,rep,status,jumps,max_y,elapsed_ms,falls" };
 
         var timings = new[] { JumpTimingProfileType.Baseline, JumpTimingProfileType.TimingA, JumpTimingProfileType.TimingB, JumpTimingProfileType.Forgiving };
         int total = 0, passed = 0, illegalDoubleJumps = 0;
@@ -110,27 +122,37 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
                     RecJmp(rows, tim, fps, "JMP-03", rep, p1.TotalJumps == 1 && my > 0.9f, p1.TotalJumps, my, ref total, ref passed);
 
-                    // JMP-04: Coyote time WITHIN window (walk off edge, wait 1 frame (~33/16/11ms < 90ms), press Space -> MUST jump)
+                    // JMP-04: Coyote time WITHIN window (isolated elevated ledge, right before CoyoteTime boundary, Falls == 0)
                     yield return SpawnCfg(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, tim, fps);
-                    p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.08f, -5.35f); p1.Player.enabled = true; yield return null;
+                    EnsureIsolatedCoyoteLedge();
+                    p1.Player.enabled = false; p1.Player.transform.position = new Vector3(200f, 10.58f, 4.35f); p1.Player.enabled = true;
+                    yield return null; yield return null;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-                    int g = 0; while (p1.IsGrounded && g++ < fps) yield return null;
-                    // 1 frame after leaving ledge is well within 90ms / 110ms coyote
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.Space)); yield return null;
+                    int g = 0; while (p1.IsGrounded && g++ < fps * 2) yield return null;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                    RecJmp(rows, tim, fps, "JMP-04", rep, p1.TotalJumps == 1, p1.TotalJumps, p1.Player.transform.position.y, ref total, ref passed);
-
-                    // JMP-05: Coyote time EXPIRED (wait Ceil(CoyoteTime*fps)+1 frames while still airborne -> MUST NOT jump)
-                    yield return SpawnCfg(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, tim, fps);
-                    p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.08f, -5.35f); p1.Player.enabled = true; yield return null;
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
-                    g = 0; while (p1.IsGrounded && g++ < fps) yield return null;
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                    int waitExpired = Mathf.CeilToInt(p1.Settings.CoyoteTime * fps) + 1;
-                    for (int f = 0; f < waitExpired; f++) yield return null;
+                    int kBefore = Mathf.Max(0, Mathf.FloorToInt((p1.Settings.CoyoteTime - 0.0005f) / dt) - 1);
+                    for (int f = 0; f < kBefore; f++) yield return null;
+                    float elapsedBeforeMs = (kBefore + 1) * dt * 1000f;
+                    bool notRespawnedBefore = p1.Falls == 0 && p1.Player.transform.position.y > 5f;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space)); yield return null;
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
-                    RecJmp(rows, tim, fps, "JMP-05", rep, p1.TotalJumps == 0, p1.TotalJumps, p1.Player.transform.position.y, ref total, ref passed);
+                    RecJmp(rows, tim, fps, "JMP-04", rep, notRespawnedBefore && p1.TotalJumps == 1, p1.TotalJumps, p1.Player.transform.position.y, elapsedBeforeMs, p1.Falls, ref total, ref passed);
+
+                    // JMP-05: Coyote time EXPIRED (isolated elevated ledge, right after CoyoteTime boundary, Falls == 0 -> MUST NOT jump)
+                    yield return SpawnCfg(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, tim, fps);
+                    EnsureIsolatedCoyoteLedge();
+                    p1.Player.enabled = false; p1.Player.transform.position = new Vector3(200f, 10.58f, 4.35f); p1.Player.enabled = true;
+                    yield return null; yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    g = 0; while (p1.IsGrounded && g++ < fps * 2) yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    int kAfter = Mathf.CeilToInt((p1.Settings.CoyoteTime + 0.0005f) / dt) - 1;
+                    for (int f = 0; f < kAfter; f++) yield return null;
+                    float elapsedAfterMs = (kAfter + 1) * dt * 1000f;
+                    bool notRespawnedAfter = p1.Falls == 0 && p1.Player.transform.position.y > 5f;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space)); yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return null;
+                    RecJmp(rows, tim, fps, "JMP-05", rep, notRespawnedAfter && p1.TotalJumps == 0, p1.TotalJumps, p1.Player.transform.position.y, elapsedAfterMs, p1.Falls, ref total, ref passed);
 
                     // JMP-06: Jump buffer BEFORE landing (within buffer window -> triggers 2nd jump right on landing)
                     yield return SpawnCfg(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, tim, fps);
@@ -250,8 +272,13 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
 
     private static void RecJmp(List<string> rows, JumpTimingProfileType t, int fps, string sc, int rep, bool ok, int j, float my, ref int total, ref int passed)
     {
+        RecJmp(rows, t, fps, sc, rep, ok, j, my, 0f, 0, ref total, ref passed);
+    }
+
+    private static void RecJmp(List<string> rows, JumpTimingProfileType t, int fps, string sc, int rep, bool ok, int j, float my, float elapsedMs, int falls, ref int total, ref int passed)
+    {
         total++; if (ok) passed++;
-        rows.Add(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5},{6:F2}", t, fps, sc, rep, ok ? "PASS" : "FAIL", j, my));
+        rows.Add(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5},{6:F2},{7:F1},{8}", t, fps, sc, rep, ok ? "PASS" : "FAIL", j, my, elapsedMs, falls));
     }
 
     // E2: LAND-01..LAND-12 x 30/60/90 FPS x 5 reps = 180 trials
@@ -583,5 +610,93 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
         Assert.AreEqual(10, brNS);
         Assert.AreEqual(10, stSN);
         Assert.AreEqual(10, stNS);
+    }
+
+    // E3B (P1.1-005A): Comparative Jump Sensitivity using continuous analog stick input (60%, 80%, 100%)
+    [UnityTest]
+    public IEnumerator E3B_AnalogContinuousJumpSensitivity_234Trials()
+    {
+        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jump-analog-234.csv";
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+        var rows = new List<string> { "method,air_profile,direction,fps,analog_pct,offset_m,actual_takeoff_z,landing_z,outcome" };
+
+        int total = 0, hits = 0, shorts = 0, overs = 0;
+        Vector2 origin = new Vector2(Screen.width * 0.22f, Screen.height * 0.45f);
+        float maxRadius = Screen.height * 0.14f;
+        int touchSeq = 10;
+
+        foreach (string dir in new[] { "North", "South" })
+        {
+            bool goingNorth = dir == "North";
+            float optZ = goingNorth ? -5.80f : 5.80f;
+            foreach (int fps in new[] { 30, 60, 90 })
+            {
+                foreach (int pct in new[] { 60, 80, 100 })
+                {
+                    float mag = pct / 100f;
+                    Vector2 targetPos = origin + new Vector2(0f, (goingNorth ? 1f : -1f) * mag * maxRadius);
+                    for (int oi = -6; oi <= 6; oi++)
+                    {
+                        float offset = oi * 0.1f;
+                        float targetZ = goingNorth ? (optZ + offset) : (optZ - offset);
+                        yield return SpawnCfg(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, JumpTimingProfileType.Forgiving, fps);
+                        if (!goingNorth)
+                        {
+                            p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.08f, 9.0f); p1.Player.enabled = true;
+                            p1.SetStartingSideForTest(true); yield return null;
+                        }
+
+                        int tid = touchSeq++;
+                        BeginTouch(tid, origin, queueEventOnly: true, screen: touchscreen); yield return null;
+                        MoveTouch(tid, targetPos, origin, queueEventOnly: true, screen: touchscreen);
+
+                        float actualTo = float.NaN, landZ = float.NaN;
+                        bool jumped = false, landed = false;
+                        int guard = 0, maxF = fps * 6, af = 0;
+                        while (guard < maxF)
+                        {
+                            float z = p1.Player.transform.position.z;
+                            if (!jumped)
+                            {
+                                if ((goingNorth ? (z >= targetZ) : (z <= targetZ)) && p1.IsGrounded)
+                                {
+                                    actualTo = z;
+                                    Press(keyboard.spaceKey); yield return null; Release(keyboard.spaceKey);
+                                    jumped = true; guard++; continue;
+                                }
+                            }
+                            else
+                            {
+                                af++;
+                                if (af > 3 && p1.IsGrounded) { landZ = p1.Player.transform.position.z; landed = true; break; }
+                                if (p1.Falls > 0) { landZ = p1.Player.transform.position.z; break; }
+                                if (p1.Player.transform.position.y < -0.2f && float.IsNaN(landZ)) landZ = p1.Player.transform.position.z;
+                            }
+                            yield return null; guard++;
+                        }
+                        EndTouch(tid, targetPos, queueEventOnly: true, screen: touchscreen); yield return null;
+
+                        bool hit = p1.StoneFlag && p1.Falls == 0 && landed;
+                        string outcome;
+                        if (hit) { outcome = "PASS_STONE"; hits++; }
+                        else if (!jumped) { outcome = "FAIL_OVERSHOOT"; overs++; }
+                        else
+                        {
+                            float absL = Mathf.Abs(landZ);
+                            if (absL > 3.8f) { outcome = "FAIL_TOO_SHORT"; shorts++; }
+                            else if (absL < 2.2f) { outcome = "FAIL_OVERSHOOT"; overs++; }
+                            else { outcome = "FAIL_EDGE"; shorts++; }
+                        }
+                        total++;
+                        rows.Add(string.Format(CultureInfo.InvariantCulture, "AnalogContinuous,BalancedAir,{0},{1},{2},{3:F1},{4:F2},{5:F2},{6}",
+                            dir, fps, pct, offset, actualTo, landZ, outcome));
+                    }
+                }
+            }
+        }
+
+        File.WriteAllLines(outPath, rows);
+        Debug.Log($"[RAVELDIS_P11_005A] E3B_Analog234 BalancedAir: PASS_STONE={hits}/234 ({hits * 100f / 234f:F1}%) | TOO_SHORT={shorts} | OVERSHOOT={overs}");
+        Assert.AreEqual(234, total);
     }
 }
