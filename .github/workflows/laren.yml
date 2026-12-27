@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node automation/ops.cjs validate && node automation/test.cjs
+      - run: node automation/ops.cjs validate && node automation/test.cjs && node automation/wsa-test.cjs
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 10

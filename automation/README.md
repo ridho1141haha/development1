@@ -2,6 +2,10 @@
 
 Status awal **PAUSED**. Ini alat koordinasi Git dan protokol agen. Tidak ada daemon, pemicu per jam, akses laptop, penggabungan otomatis atau integrasi aplikasi yang dinyalakan oleh commit ini.
 
+## Android lokal
+
+P1-004 menggunakan [WSA melalui ADB](WSA.md) tanpa HP fisik. Jika target tidak terverifikasi, hentikan langkah Android. Tetap gunakan HP sebagai antarmuka kendali bila diinginkan.
+
 ## Kontrol dari HP
 
 1. Buka [kontrol di main](https://github.com/ridho1141haha/development1/edit/main/automation/control.json). Ubah status menjadi RUNNING untuk mengizinkan klaim, PAUSED untuk jeda atau STOPPED untuk berhenti. emergencyStop bernilai true mengalahkan RUNNING. Simpan perubahan di main. Pulihkan dengan false dan RUNNING setelah kondisi aman.

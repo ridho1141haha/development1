@@ -1,6 +1,6 @@
 # Progres Raveldis
 
-26 Desember 2026 · [Keputusan](keputusan.md) · [Roadmap](roadmap.md) · [CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml)
+27 Desember 2026 · [Keputusan](keputusan.md) · [Roadmap](roadmap.md) · [CI Hulu Laren](https://github.com/ridho1141haha/development1/actions/workflows/laren.yml)
 
 **Prioritas berikutnya adalah mengamati 3–5 pemain baru selama 15 menit per orang di Hulu Laren.** Fitur JS/Canvas dibekukan. Penulisan desain boleh berlanjut tanpa memperluas wilayah atau menambah mekanik ke build uji.
 
@@ -10,7 +10,7 @@
 |---|---|
 | [P0-A](gameplay/p0-a-hulu-laren.md) | Simulasi selesai dengan deviasi. [CI hotfix](https://github.com/ridho1141haha/development1/actions/runs/51876052973) lulus. |
 | [P0-B](gameplay/g10-uji-pemain.md) | Menunggu 3–5 manusia pada baseline tetap. |
-| [P1](../unity/P1/README.md) | Skrip graybox tersedia. Kompilasi, uji perangkat dan profil performa belum dilakukan. |
+| [P1](../unity/P1/README.md) | Build lokal Windows dan smoke Android v2 SM-A057F dilaporkan berhasil. [WSA](../automation/WSA.md) menjadi target harian, belum diuji. Profil perangkat belum lengkap. |
 | P2 | Setelah P1, uji satu lawan, pedang dan perisai serta jalur alat dan sihir. |
 | P3 | Uji 2–4 klien, kredit bersama, gangguan jaringan dan pemulihan dunia. |
 | P4 | Satu perjalanan 3D utuh, satu pekerjaan dan satu dampak ekonomi yang digunakan pemain berikut. |
@@ -48,7 +48,7 @@ D4.7.14 menetapkan jalur biologis dengan latihan ekstrem sekaligus penguasaan te
 - **Observasi agen.** Tiga agen Antigravity mencoba build 3cd8b90. Ketiganya mencapai tujuan kedua, tidak ada yang menyelesaikan jalur batu. Empat perbaikan mencakup D-pad saat pertama dimuat, tombol kontekstual, fokus Spasi dan perilaku Bantuan saat dibuka atau ditutup.
 - **Jalur batu.** Dalam posisi uji tertentu saat surut, menahan arah 17 langkah simulasi per lompatan berhasil dua arah. Pada 20 langkah, lompatan ketiga ke utara melewati batu. Pasang juga dapat menutup lintasan. Durasi input dan posisi mendarat tiap agen tidak tersedia, sehingga penyebab kegagalan mereka belum bisa dipastikan.
 - **Pemain manusia.** Belum ada sesi manusia tercatat dalam [protokol P01–P05](gameplay/g10-uji-pemain.md). Minat, kebingungan dan kesenangan masih perlu diamati langsung.
-- **Produksi.** Belum ada build Unity terverifikasi. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Kapasitas ramai, latensi nyata, penyimpanan browser lintas sesi di perangkat sasaran, putus sambung dan pemulihan data masih perlu dibuktikan.
+- **Produksi.** Build P1 lokal masih dalam validasi. Server HTTP dengan snapshot dan penyimpanan JSON sinkron hanya untuk prototipe. Kapasitas ramai, latensi nyata, penyimpanan browser lintas sesi di perangkat sasaran, putus sambung dan pemulihan data masih perlu dibuktikan.
 
 ## Urutan kerja
 

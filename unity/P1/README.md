@@ -1,6 +1,6 @@
 # P1 • Hulu Laren di Unity 6 URP
 
-**Status 26 Desember 2026** — [Skrip graybox](HuluLarenP1.cs) untuk diimpor. Belum dikompilasi atau dijalankan di Unity. Folder ini belum berupa proyek Editor mandiri atau build Windows/APK.
+**27 Desember 2026** — Build Windows dan APK v2 lokal dilaporkan berhasil. Folder ini berisi [skrip](HuluLarenP1.cs), belum berupa proyek lengkap. Saat mereproduksi APK, sertakan material URP Lit yang direferensikan di Resources seperti perbaikan lokal v2. Gunakan [WSA untuk siklus harian](../../automation/WSA.md). Pengujian fisik tambahan bersifat opsional di P1.
 
 ## Menjalankan
 
@@ -18,6 +18,8 @@ Satu lintasan lokal dengan kincir, jembatan barat, dua batu dan pulau tengah. Ja
 - Dari spawn, dokumentasikan apakah kincir dan kedua pilihan rute terlihat sebelum bergerak. Catat rute yang dipilih tanpa arahan. Setelah observasi bebas, lakukan uji terarah berikut.
 - Lintasi jembatan dua arah. Pastikan tidak ada bukti batu. Lewati batu dan pulau sampai tepi seberang dari kedua arah. Pastikan hasil sah hanya setelah mendarat. Jatuh di tengah lintasan harus menghapus pijakan sementara dan mempertahankan sisi asal.
 - Ulangi 10 kali per arah per perangkat. Catat input, pijakan terakhir, posisi jatuh, hasil dan pemahaman pemain. Periksa respons saat kedua jari bergerak, saat kehilangan fokus dan saat kamera terhalang. Hentikan perluasan bila input tersangkut, bukti salah, atau pemain tidak bisa menjelaskan kegagalan.
+### Profil perangkat sasaran terpisah dari WSA
+
 - Uji kandidat perangkat bawah Windows 10/11 x64, RAM 8 GB, grafis terintegrasi pada 1280×720 dan Android 12+ ARM64, RAM 4 GB, layar sekitar 720p. Ini target pengukuran awal. Spesifikasi minimum rilis belum diketahui.
 - Setelah pemanasan, rekam 10 menit per perangkat. Usulan batas awal p95 waktu frame ≤ 16,7 ms Windows dan ≤ 33,3 ms Android. Catat juga p99, memori puncak, panas, ukuran build dan masalah visual. Ulangi setelah satu perubahan setiap kali. Jangan menerima P1 hanya berdasarkan Editor.
 
