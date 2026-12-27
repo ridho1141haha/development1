@@ -1,6 +1,7 @@
 using Raveldis.P1.Cam;
 using Raveldis.P1.Character;
 using Raveldis.P1.Core;
+using Raveldis.P1.Diagnostics;
 using Raveldis.P1.Feedback;
 using Raveldis.P1.Input;
 using Raveldis.P1.Traversal;
@@ -36,6 +37,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private WaterFeedback waterFx;
     private DiscoveryFeedback discoveryFx;
     private TraversalFeedbackUI traversalFeedback;
+    private PerformanceRecorder perfRecorder;
     private float lastStepDt;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
@@ -188,10 +190,14 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
         // Tampilkan nama wilayah sementara saat mulai di Gerbang Gandum
         locationBanner.TryShow("gerbang_gandum", "HULU LAREN", "Gerbang Gandum");
+
+        // Aktifkan profiler/screenshot hanya jika dipanggil via flag CLI (-raveldisBenchmark / -raveldisCaptureScreenshots)
+        perfRecorder = new PerformanceRecorder(this);
     }
 
     void OnDestroy()
     {
+        perfRecorder?.Dispose();
         playerHUD?.Dispose();
         mobileUI?.Dispose();
         feedbackPool?.Dispose();
@@ -206,7 +212,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
     void OnApplicationFocus(bool focused)
     {
-        if (!focused) ResetInput();
+        perfRecorder?.OnApplicationFocus(focused);
+        if (!focused && (perfRecorder == null || !perfRecorder.IsBenchmarkActive)) ResetInput();
     }
 
     void OnApplicationPause(bool paused)
@@ -225,7 +232,9 @@ public sealed class HuluLarenP1 : MonoBehaviour
         if (kb != null && kb.f3Key.wasPressedThisFrame)
             ToggleDebugHUD();
 
-        PlayerInputFrame input = inputReader.ReadFrame();
+        PlayerInputFrame input;
+        if (perfRecorder == null || !perfRecorder.TryGetSimulatedInput(out input))
+            input = inputReader.ReadFrame();
         orbitCamera.ApplyLook(input.Look);
         orbitCamera.ApplyZoom(input.ZoomDelta);
 
@@ -253,6 +262,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
         notifications?.Tick(dt);
         feedbackPool?.Tick(dt);
         discoveryFx?.Tick(dt);
+        perfRecorder?.Tick(Time.unscaledDeltaTime);
     }
 
     void LateUpdate()

@@ -55,7 +55,7 @@ namespace Raveldis.P1.UI
                 $"Crossing: {tracker?.ResultMessage} | Stone={tracker?.Stone} Island={tracker?.Island} Bridge={tracker?.Bridge} North={tracker?.IsNorth} | Falls={respawn?.Falls}\n" +
                 $"Touch: Stick={stickMag:F0}% | Left={touchReader?.LeftTouchId} Right={touchReader?.RightTouchId} Pinch={touchReader?.PinchTouchId} Jump={touchReader?.JumpTouchId}";
 
-            GUI.Box(new Rect(10f, 10f, Mathf.Min(Screen.width - 20f, 920f), cachedStyle.fontSize * 6.5f), text, cachedStyle);
+            GUI.Box(new Rect(10f, 10f, Mathf.Min(Screen.width - 20f, 940f), cachedStyle.fontSize * 8.2f), text, cachedStyle);
         }
     }
 }
