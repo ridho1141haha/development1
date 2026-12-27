@@ -18,17 +18,21 @@ namespace Raveldis.P1.Input
 
         public PlayerInputFrame ReadFrame()
         {
-            Vector2 move = Vector2.zero;
+            Vector2 kbMove = Vector2.zero;
             Vector2 look = Vector2.zero;
             bool jump = false;
+            bool walkHeld = false;
+            bool sprintHeld = false;
 
             var kb = Keyboard.current;
             if (kb != null)
             {
-                move = new Vector2(
+                kbMove = new Vector2(
                     (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0),
                     (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0));
                 jump = kb.spaceKey.wasPressedThisFrame;
+                walkHeld = kb.leftCtrlKey.isPressed;
+                sprintHeld = kb.leftShiftKey.isPressed;
             }
 
             var mouse = Mouse.current;
@@ -36,8 +40,12 @@ namespace Raveldis.P1.Input
                 look = mouse.delta.ReadValue() * 0.16f;
 
             Touch.Read(ref look, ref jump);
-            move = Vector2.ClampMagnitude(move + Touch.Stick, 1f);
-            return new PlayerInputFrame(move, look, jump);
+            Vector2 stick = Touch.Stick;
+            bool hasAnalog = Touch.LeftTouchId >= 0 && kbMove.sqrMagnitude < 0.0001f;
+            float analogMag = hasAnalog ? stick.magnitude : 0f;
+
+            Vector2 combined = Vector2.ClampMagnitude(kbMove + stick, 1f);
+            return new PlayerInputFrame(combined, look, jump, walkHeld, sprintHeld, hasAnalog, analogMag);
         }
 
         public void Reset() => Touch.Reset();

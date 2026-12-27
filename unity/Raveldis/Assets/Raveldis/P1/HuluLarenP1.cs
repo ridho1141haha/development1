@@ -24,6 +24,10 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
     // Properti baca-saja untuk inspeksi pengujian otomatis tanpa refleksi field privat
     public CharacterController Player => motor?.Controller;
+    public MovementSettings Settings => settings;
+    public Vector3 HorizontalVelocity => motor != null ? motor.HorizontalVelocity : Vector3.zero;
+    public float HorizontalSpeed => motor != null ? motor.HorizontalSpeed : 0f;
+    public GroundMovementState MovementState => motor != null ? motor.MovementState : GroundMovementState.Idle;
     public float Yaw => orbitCamera != null ? orbitCamera.Yaw : 0f;
     public float Pitch => orbitCamera != null ? orbitCamera.Pitch : 22f;
     public int LeftTouchId => touchReader.LeftTouchId;
@@ -35,10 +39,22 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public bool IslandFlag => crossing != null && crossing.Island;
     public bool IsNorth => crossing != null && crossing.IsNorth;
 
+    public void ApplyMovementProfile(MovementProfileType profile, bool enableSprint = false)
+    {
+        if (settings == null) settings = new MovementSettings();
+        settings.ApplyProfile(profile, enableSprint);
+        motor?.ResetMomentum();
+    }
+
     public void SetStartingSideForTest(bool north) => crossing?.SetSide(north);
 
     void OnEnable() => touchReader.Enable();
-    void OnDisable() => touchReader.Disable();
+
+    void OnDisable()
+    {
+        touchReader.Disable();
+        ResetInput();
+    }
 
     void Start()
     {
@@ -67,7 +83,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void ResetInput()
     {
         inputReader?.Reset();
-        motor?.ClearJumpBuffer();
+        motor?.ResetMomentum();
     }
 
     void OnApplicationFocus(bool focused)

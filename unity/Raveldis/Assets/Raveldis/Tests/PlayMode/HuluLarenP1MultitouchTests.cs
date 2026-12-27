@@ -71,6 +71,7 @@ public class HuluLarenP1MultitouchTests : InputTestFixture
 
         rootObj = new GameObject("HuluLarenP1Root");
         p1 = rootObj.AddComponent<HuluLarenP1>();
+        p1.ApplyMovementProfile(Raveldis.P1.Character.MovementProfileType.Legacy, false);
         yield return null;
         yield return null;
     }
