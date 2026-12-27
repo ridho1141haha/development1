@@ -17,20 +17,14 @@ public class HuluLarenP1MultitouchTests : InputTestFixture
     private HuluLarenP1 p1;
     private Touchscreen touchscreen;
 
-    private static readonly FieldInfo PlayerField = typeof(HuluLarenP1).GetField("player", BindingFlags.NonPublic | BindingFlags.Instance);
-    private static readonly FieldInfo YawField = typeof(HuluLarenP1).GetField("yaw", BindingFlags.NonPublic | BindingFlags.Instance);
-    private static readonly FieldInfo PitchField = typeof(HuluLarenP1).GetField("pitch", BindingFlags.NonPublic | BindingFlags.Instance);
-    private static readonly FieldInfo LeftField = typeof(HuluLarenP1).GetField("left", BindingFlags.NonPublic | BindingFlags.Instance);
-    private static readonly FieldInfo RightField = typeof(HuluLarenP1).GetField("right", BindingFlags.NonPublic | BindingFlags.Instance);
-    private static readonly FieldInfo StickField = typeof(HuluLarenP1).GetField("stick", BindingFlags.NonPublic | BindingFlags.Instance);
     private static readonly MethodInfo FocusMethod = typeof(HuluLarenP1).GetMethod("OnApplicationFocus", BindingFlags.NonPublic | BindingFlags.Instance);
 
-    private CharacterController Player => (CharacterController)PlayerField.GetValue(p1);
-    private float Yaw => (float)YawField.GetValue(p1);
-    private float Pitch => (float)PitchField.GetValue(p1);
-    private int LeftId => (int)LeftField.GetValue(p1);
-    private int RightId => (int)RightField.GetValue(p1);
-    private Vector2 Stick => (Vector2)StickField.GetValue(p1);
+    private CharacterController Player => p1.Player;
+    private float Yaw => p1.Yaw;
+    private float Pitch => p1.Pitch;
+    private int LeftId => p1.LeftTouchId;
+    private int RightId => p1.RightTouchId;
+    private Vector2 Stick => p1.Stick;
 
     private static readonly List<string> CsvRows = new List<string> { "scenario,trial,status,detail" };
 
