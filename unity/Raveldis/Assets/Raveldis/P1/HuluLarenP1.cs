@@ -1,11 +1,13 @@
 using Raveldis.P1.Cam;
 using Raveldis.P1.Character;
 using Raveldis.P1.Core;
+using Raveldis.P1.Feedback;
 using Raveldis.P1.Input;
 using Raveldis.P1.Traversal;
 using Raveldis.P1.UI;
 using Raveldis.P1.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // Koordinator siklus hidup dan urutan simulasi Hulu Laren P1.
 // File dan GUID asli dipertahankan untuk kompatibilitas scene HuluLarenP1.unity.
@@ -14,6 +16,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     [SerializeField] private MovementSettings settings = new MovementSettings();
     [SerializeField] private CameraSettings cameraSettings = new CameraSettings();
     [SerializeField] private MobileControlSettings mobileSettings = new MobileControlSettings();
+    [SerializeField] private HUDSettings hudSettings = new HUDSettings();
 
     private readonly TouchInputReader touchReader = new TouchInputReader();
     private PlayerInputReader inputReader;
@@ -25,6 +28,14 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private RespawnController respawn;
     private DebugHUD hud;
     private MobileControlsUI mobileUI;
+    private NotificationManager notifications;
+    private LocationBanner locationBanner;
+    private PlayerHUD playerHUD;
+    private FeedbackPool feedbackPool;
+    private LandingFeedback landingFx;
+    private WaterFeedback waterFx;
+    private DiscoveryFeedback discoveryFx;
+    private TraversalFeedbackUI traversalFeedback;
     private float lastStepDt;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
@@ -33,7 +44,17 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public MovementSettings Settings => settings;
     public CameraSettings CameraSettings => cameraSettings;
     public MobileControlSettings MobileSettings => mobileSettings;
+    public HUDSettings HUDSettings => hudSettings;
     public MobileControlsUI MobileUI => mobileUI;
+    public PlayerHUD PlayerHUD => playerHUD;
+    public NotificationManager Notifications => notifications;
+    public LocationBanner LocationBanner => locationBanner;
+    public TraversalFeedbackUI TraversalFeedback => traversalFeedback;
+    public FeedbackPool FeedbackPool => feedbackPool;
+    public LandingFeedback LandingFx => landingFx;
+    public WaterFeedback WaterFx => waterFx;
+    public DiscoveryFeedback DiscoveryFx => discoveryFx;
+    public CrossingTracker Crossing => crossing;
     public TouchInputReader TouchReader => touchReader;
     public PlayerInputReader InputReader => inputReader;
     public ThirdPersonCamera OrbitCamera => orbitCamera;
@@ -92,6 +113,18 @@ public sealed class HuluLarenP1 : MonoBehaviour
         touchReader.SetSettings(mobileSettings);
     }
 
+    public void SetHUDMode(HUDMode mode)
+    {
+        if (hudSettings == null) hudSettings = new HUDSettings();
+        hudSettings.Mode = mode;
+    }
+
+    public void ToggleDebugHUD()
+    {
+        if (hudSettings == null) hudSettings = new HUDSettings();
+        hudSettings.Mode = hudSettings.Mode == HUDMode.Debug ? HUDMode.Player : HUDMode.Debug;
+    }
+
     public void SetStartingSideForTest(bool north)
     {
         crossing?.SetSide(north);
@@ -109,6 +142,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void OnDisable()
     {
         touchReader.Disable();
+        feedbackPool?.ClearAll();
+        discoveryFx?.Clear();
         ResetInput();
     }
 
@@ -117,6 +152,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
         if (settings == null) settings = new MovementSettings();
         if (cameraSettings == null) cameraSettings = new CameraSettings();
         if (mobileSettings == null) mobileSettings = new MobileControlSettings();
+        if (hudSettings == null) hudSettings = new HUDSettings();
         touchReader.SetSettings(mobileSettings);
         inputReader = new PlayerInputReader(touchReader, cameraSettings);
         world = new GrayboxWorld();
@@ -139,11 +175,26 @@ public sealed class HuluLarenP1 : MonoBehaviour
         respawn = new RespawnController(settings);
         hud = new DebugHUD();
         mobileUI = new MobileControlsUI(transform, mobileSettings);
+
+        notifications = new NotificationManager(hudSettings);
+        locationBanner = new LocationBanner(hudSettings);
+        playerHUD = new PlayerHUD(transform, hudSettings, locationBanner, notifications);
+
+        feedbackPool = new FeedbackPool(transform, 24);
+        landingFx = new LandingFeedback(feedbackPool);
+        waterFx = new WaterFeedback(feedbackPool, -0.60f);
+        discoveryFx = new DiscoveryFeedback(feedbackPool);
+        traversalFeedback = new TraversalFeedbackUI(notifications, landingFx, discoveryFx);
+
+        // Tampilkan nama wilayah sementara saat mulai di Gerbang Gandum
+        locationBanner.TryShow("gerbang_gandum", "HULU LAREN", "Gerbang Gandum");
     }
 
     void OnDestroy()
     {
+        playerHUD?.Dispose();
         mobileUI?.Dispose();
+        feedbackPool?.Dispose();
         world?.Dispose();
     }
 
@@ -169,21 +220,39 @@ public sealed class HuluLarenP1 : MonoBehaviour
         lastStepDt = dt;
         world.Windmill.Tick(dt);
 
+        // Toggle Debug HUD dengan tombol F3 pada Windows
+        var kb = Keyboard.current;
+        if (kb != null && kb.f3Key.wasPressedThisFrame)
+            ToggleDebugHUD();
+
         PlayerInputFrame input = inputReader.ReadFrame();
         orbitCamera.ApplyLook(input.Look);
         orbitCamera.ApplyZoom(input.ZoomDelta);
+
+        float preStepVelY = motor.VerticalVelocity;
+        Vector3 preStepPos = motor.Position;
         motor.Step(in input, orbitCamera.Yaw, dt);
 
+        bool hadProofBeforeFall = crossing.Stone || crossing.Island;
         if (respawn.CheckAndHandleFall(motor, crossing, ResetInput))
         {
+            waterFx?.OnWaterFall(preStepPos);
+            traversalFeedback?.OnWaterFallAndRespawn(hadProofBeforeFall);
             bodyRotation.ResetFacing(crossing.IsNorth);
             orbitCamera.SnapToTarget(motor.Position);
+            discoveryFx?.Clear();
         }
         else
         {
             crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY);
+            traversalFeedback?.EvaluateCrossing(crossing, motor.Position, motor.JustLanded, preStepVelY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
         }
+
+        locationBanner?.Tick(dt);
+        notifications?.Tick(dt);
+        feedbackPool?.Tick(dt);
+        discoveryFx?.Tick(dt);
     }
 
     void LateUpdate()
@@ -191,7 +260,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
         if (orbitCamera == null || motor == null) return;
         orbitCamera.StepTransform(motor.Position, motor.IsGrounded, motor.JustLanded, lastStepDt);
         mobileUI?.Tick(touchReader, lastStepDt);
+        playerHUD?.Tick(lastStepDt);
     }
 
-    void OnGUI() => hud?.Draw(crossing, respawn);
+    void OnGUI() => hud?.Draw(hudSettings != null ? hudSettings.Mode : HUDMode.Player, crossing, respawn, motor, settings, cameraSettings, touchReader);
 }
