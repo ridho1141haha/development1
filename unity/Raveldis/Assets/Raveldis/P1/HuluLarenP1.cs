@@ -12,6 +12,7 @@ using UnityEngine;
 public sealed class HuluLarenP1 : MonoBehaviour
 {
     [SerializeField] private MovementSettings settings = new MovementSettings();
+    [SerializeField] private CameraSettings cameraSettings = new CameraSettings();
 
     private readonly TouchInputReader touchReader = new TouchInputReader();
     private PlayerInputReader inputReader;
@@ -22,11 +23,14 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private CrossingTracker crossing;
     private RespawnController respawn;
     private DebugHUD hud;
+    private float lastStepDt;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
     public CharacterController Player => motor?.Controller;
     public Transform BodyVisual => world?.BodyVisual;
     public MovementSettings Settings => settings;
+    public CameraSettings CameraSettings => cameraSettings;
+    public ThirdPersonCamera OrbitCamera => orbitCamera;
     public Vector3 HorizontalVelocity => motor != null ? motor.HorizontalVelocity : Vector3.zero;
     public float HorizontalSpeed => motor != null ? motor.HorizontalSpeed : 0f;
     public float VerticalVelocity => motor != null ? motor.VerticalVelocity : 0f;
@@ -38,9 +42,13 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public GroundMovementState MovementState => motor != null ? motor.MovementState : GroundMovementState.Idle;
     public float BodyFacingYaw => bodyRotation != null ? bodyRotation.FacingYaw : 0f;
     public float Yaw => orbitCamera != null ? orbitCamera.Yaw : 0f;
-    public float Pitch => orbitCamera != null ? orbitCamera.Pitch : 22f;
+    public float Pitch => orbitCamera != null ? orbitCamera.Pitch : (cameraSettings != null ? cameraSettings.DefaultPitch : 15f);
+    public float CameraTargetDistance => orbitCamera != null ? orbitCamera.TargetDistance : 4.5f;
+    public float CameraCurrentDistance => orbitCamera != null ? orbitCamera.CurrentDistance : 4.5f;
+    public bool CameraIsObstructed => orbitCamera != null && orbitCamera.IsObstructed;
     public int LeftTouchId => touchReader.LeftTouchId;
     public int RightTouchId => touchReader.RightTouchId;
+    public int PinchTouchId => touchReader.PinchTouchId;
     public Vector2 Stick => touchReader.Stick;
     public string ResultMessage => crossing != null ? crossing.ResultMessage : string.Empty;
     public int Falls => respawn != null ? respawn.Falls : 0;
@@ -61,10 +69,23 @@ public sealed class HuluLarenP1 : MonoBehaviour
         motor?.ResetMomentum();
     }
 
+    public void ApplyCameraProfile(CameraProfileType profile)
+    {
+        if (cameraSettings == null) cameraSettings = new CameraSettings();
+        cameraSettings.ApplyProfile(profile);
+        orbitCamera?.ApplyProfile(profile);
+    }
+
     public void SetStartingSideForTest(bool north)
     {
         crossing?.SetSide(north);
         bodyRotation?.ResetFacing(north);
+    }
+
+    public void SnapCameraToPlayer()
+    {
+        if (orbitCamera != null && motor != null)
+            orbitCamera.SnapToTarget(motor.Position);
     }
 
     void OnEnable() => touchReader.Enable();
@@ -78,7 +99,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void Start()
     {
         if (settings == null) settings = new MovementSettings();
-        inputReader = new PlayerInputReader(touchReader);
+        if (cameraSettings == null) cameraSettings = new CameraSettings();
+        inputReader = new PlayerInputReader(touchReader, cameraSettings);
         world = new GrayboxWorld();
         if (!world.Build(transform, settings))
         {
@@ -88,11 +110,13 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
         Camera view = Camera.main;
         if (!view) view = new GameObject("P1 Camera").AddComponent<Camera>();
-        view.nearClipPlane = 0.05f;
+        view.nearClipPlane = cameraSettings.NearClipPlane;
+        view.fieldOfView = cameraSettings.FieldOfView;
 
         motor = new CharacterMotor(world.Player, settings);
         bodyRotation = new CharacterRotation(world.BodyVisual, settings);
-        orbitCamera = new ThirdPersonCamera(view);
+        orbitCamera = new ThirdPersonCamera(view, cameraSettings, world.Player.transform);
+        orbitCamera.SnapToTarget(motor.Position);
         crossing = new CrossingTracker();
         respawn = new RespawnController(settings);
         hud = new DebugHUD();
@@ -114,23 +138,30 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void Update()
     {
         float dt = Mathf.Min(Time.deltaTime, settings.MaxDeltaTime);
+        lastStepDt = dt;
         world.Windmill.Tick(dt);
 
         PlayerInputFrame input = inputReader.ReadFrame();
         orbitCamera.ApplyLook(input.Look);
+        orbitCamera.ApplyZoom(input.ZoomDelta);
         motor.Step(in input, orbitCamera.Yaw, dt);
 
         if (respawn.CheckAndHandleFall(motor, crossing, ResetInput))
         {
             bodyRotation.ResetFacing(crossing.IsNorth);
+            orbitCamera.SnapToTarget(motor.Position);
         }
         else
         {
             crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
         }
+    }
 
-        orbitCamera.UpdateTransform(motor.Position);
+    void LateUpdate()
+    {
+        if (orbitCamera == null || motor == null) return;
+        orbitCamera.StepTransform(motor.Position, motor.IsGrounded, motor.JustLanded, lastStepDt);
     }
 
     void OnGUI() => hud?.Draw(crossing, respawn);
