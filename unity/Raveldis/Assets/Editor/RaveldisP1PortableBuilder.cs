@@ -107,4 +107,48 @@ public static class RaveldisP1PortableBuilder
             EditorApplication.Exit(1);
         }
     }
+
+    public static void BuildAndroidQAPortable()
+    {
+        VerifyPrerequisites();
+
+        string origAppId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+        string origProductName = PlayerSettings.productName;
+
+        try
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.raveldis.hulularen.qa");
+            PlayerSettings.productName = "Raveldis P1 QA";
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+            string outDir = CreateUniqueRunDir("AndroidQA");
+            string apkPath = Path.Combine(outDir, "RaveldisP1QA.apk");
+
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = apkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.Development
+            };
+
+            var report = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"[RAVELDIS_PORTABLE] Android QA ARM64 (com.raveldis.hulularen.qa) Result: {report.summary.result} | Errors: {report.summary.totalErrors} | Warnings: {report.summary.totalWarnings} | Output: {apkPath}");
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                EditorApplication.Exit(1);
+            }
+        }
+        finally
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, origAppId);
+            PlayerSettings.productName = origProductName;
+        }
+    }
 }

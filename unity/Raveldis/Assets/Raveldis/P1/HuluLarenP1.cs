@@ -13,6 +13,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
 {
     [SerializeField] private MovementSettings settings = new MovementSettings();
     [SerializeField] private CameraSettings cameraSettings = new CameraSettings();
+    [SerializeField] private MobileControlSettings mobileSettings = new MobileControlSettings();
 
     private readonly TouchInputReader touchReader = new TouchInputReader();
     private PlayerInputReader inputReader;
@@ -23,6 +24,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private CrossingTracker crossing;
     private RespawnController respawn;
     private DebugHUD hud;
+    private MobileControlsUI mobileUI;
     private float lastStepDt;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
@@ -30,6 +32,10 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public Transform BodyVisual => world?.BodyVisual;
     public MovementSettings Settings => settings;
     public CameraSettings CameraSettings => cameraSettings;
+    public MobileControlSettings MobileSettings => mobileSettings;
+    public MobileControlsUI MobileUI => mobileUI;
+    public TouchInputReader TouchReader => touchReader;
+    public PlayerInputReader InputReader => inputReader;
     public ThirdPersonCamera OrbitCamera => orbitCamera;
     public Vector3 HorizontalVelocity => motor != null ? motor.HorizontalVelocity : Vector3.zero;
     public float HorizontalSpeed => motor != null ? motor.HorizontalSpeed : 0f;
@@ -49,6 +55,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public int LeftTouchId => touchReader.LeftTouchId;
     public int RightTouchId => touchReader.RightTouchId;
     public int PinchTouchId => touchReader.PinchTouchId;
+    public int JumpTouchId => touchReader.JumpTouchId;
     public Vector2 Stick => touchReader.Stick;
     public string ResultMessage => crossing != null ? crossing.ResultMessage : string.Empty;
     public int Falls => respawn != null ? respawn.Falls : 0;
@@ -76,6 +83,15 @@ public sealed class HuluLarenP1 : MonoBehaviour
         orbitCamera?.ApplyProfile(profile);
     }
 
+    public void ApplyMobileControlMode(JoystickMode mode, CameraTouchSensitivityPreset sensitivity = CameraTouchSensitivityPreset.Normal, bool invertY = false)
+    {
+        if (mobileSettings == null) mobileSettings = new MobileControlSettings();
+        mobileSettings.JoystickMode = mode;
+        mobileSettings.SensitivityPreset = sensitivity;
+        mobileSettings.InvertY = invertY;
+        touchReader.SetSettings(mobileSettings);
+    }
+
     public void SetStartingSideForTest(bool north)
     {
         crossing?.SetSide(north);
@@ -100,6 +116,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
     {
         if (settings == null) settings = new MovementSettings();
         if (cameraSettings == null) cameraSettings = new CameraSettings();
+        if (mobileSettings == null) mobileSettings = new MobileControlSettings();
+        touchReader.SetSettings(mobileSettings);
         inputReader = new PlayerInputReader(touchReader, cameraSettings);
         world = new GrayboxWorld();
         if (!world.Build(transform, settings))
@@ -120,9 +138,14 @@ public sealed class HuluLarenP1 : MonoBehaviour
         crossing = new CrossingTracker();
         respawn = new RespawnController(settings);
         hud = new DebugHUD();
+        mobileUI = new MobileControlsUI(transform, mobileSettings);
     }
 
-    void OnDestroy() => world?.Dispose();
+    void OnDestroy()
+    {
+        mobileUI?.Dispose();
+        world?.Dispose();
+    }
 
     void ResetInput()
     {
@@ -133,6 +156,11 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void OnApplicationFocus(bool focused)
     {
         if (!focused) ResetInput();
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) ResetInput();
     }
 
     void Update()
@@ -162,6 +190,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     {
         if (orbitCamera == null || motor == null) return;
         orbitCamera.StepTransform(motor.Position, motor.IsGrounded, motor.JustLanded, lastStepDt);
+        mobileUI?.Tick(touchReader, lastStepDt);
     }
 
     void OnGUI() => hud?.Draw(crossing, respawn);

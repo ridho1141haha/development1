@@ -231,7 +231,7 @@ public class HuluLarenP1MovementBenchmarkTests : InputTestFixture
                     // MOV-11: Joystick deadzone (0.08 < 0.12 -> Idle, 0 m/s)
                     yield return SpawnProfile(prof, fps, false);
                     Vector2 origin = new Vector2(Screen.width * 0.2f, Screen.height * 0.3f);
-                    float radius = Screen.height * 0.14f;
+                    float radius = p1.TouchReader.JoystickMaxDisplacementPx;
                     BeginTouch(1, origin, queueEventOnly: true, screen: touchscreen);
                     yield return null;
                     for (int f = 0; f < 10; f++)

@@ -146,7 +146,7 @@ public class HuluLarenP1RotationAirTests : InputTestFixture
                 // ROT-07: Small analog input inside deadzone (0.08) -> zero jitter
                 yield return SpawnConfig(MovementProfileType.Responsive, AirControlProfileType.BalancedAir, fps);
                 Vector2 orig = new Vector2(Screen.width * 0.2f, Screen.height * 0.3f);
-                float rad = Screen.height * 0.14f;
+                float rad = p1.TouchReader.JoystickMaxDisplacementPx;
                 BeginTouch(1, orig, queueEventOnly: true, screen: touchscreen); yield return null;
                 float maxJitter = 0f;
                 for (int f = 0; f < 10; f++)
