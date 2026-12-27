@@ -25,7 +25,7 @@ namespace Raveldis.P1.Diagnostics
         private BenchmarkScenarioType scenario;
         private QualityPresetType preset;
         private string presetDesc = "Original";
-        private string reportDir = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\perf-p1.1-009";
+        private string reportDir = string.Empty;
         private string runTag = "run";
         private float warmupSeconds = 5f;
         private float durationSeconds = 60f;
@@ -74,6 +74,9 @@ namespace Raveldis.P1.Diagnostics
                 else if (string.Equals(a, "-raveldisCapFps", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[++i], out int c))
                     capFps = Mathf.Max(0, c);
             }
+
+            if (string.IsNullOrWhiteSpace(reportDir))
+                reportDir = Path.Combine(Application.persistentDataPath, "RaveldisPerf");
 
             if (benchmarkActive)
             {
@@ -160,24 +163,36 @@ namespace Raveldis.P1.Diagnostics
             ssFrame++;
             // Ambil rangkaian screenshot runtime nyata pada beberapa kondisi utama
             if (ssFrame == 20) Capture("SS-01-spawn-gerbang-gandum.png");
-            else if (ssFrame == 80) { p1.SetHUDMode(HUDMode.Player); p1.LocationBanner?.HideImmediate(); }
+            else if (ssFrame == 50) { p1.OrbitCamera?.SetOrientationForTest(16f, 6f, 4.8f); p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 60) Capture("SS-13-spawn-facing-windmill.png");
+            else if (ssFrame == 80) { p1.OrbitCamera?.SetOrientationForTest(0f, 15f, 4.5f); p1.SnapCameraToPlayer(); p1.SetHUDMode(HUDMode.Player); p1.LocationBanner?.HideImmediate(); }
             else if (ssFrame == 90) Capture("SS-02-player-hud-idle.png");
-            else if (ssFrame == 110) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.25f, -3.0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 102) { if (p1.MobileUI?.JoystickRect != null) p1.MobileUI.JoystickRect.Find("Thumb").GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 72f); }
+            else if (ssFrame == 108) Capture("SS-03-joystick-active.png");
+            else if (ssFrame == 112) { if (p1.MobileUI?.JoystickRect != null) p1.MobileUI.JoystickRect.Find("Thumb").GetComponent<RectTransform>().anchoredPosition = Vector2.zero; p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.25f, -3.0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
             else if (ssFrame == 125) { p1.Notifications?.Enqueue("Pijakan batu tercatat.", NotificationCategory.Environment, FeedbackAccent.Success, 2.0f); p1.LandingFx?.OnLand(new Vector3(0f, 0f, -3f), -6.8f, true); }
             else if (ssFrame == 130) Capture("SS-04-stone-landing.png");
             else if (ssFrame == 145) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
             else if (ssFrame == 160) Capture("SS-05-island-landing.png");
             else if (ssFrame == 175) { p1.WaterFx?.OnWaterFall(new Vector3(0f, -0.6f, -4.5f)); p1.Notifications?.Enqueue("Jejak lintasan terputus.", NotificationCategory.Failure, FeedbackAccent.Warning, 2.5f); }
             else if (ssFrame == 180) Capture("SS-06-water-splash-notif.png");
-            else if (ssFrame == 195) { p1.Notifications?.Enqueue("Lintasan baru berhasil dibuktikan.", NotificationCategory.Discovery, FeedbackAccent.Discovery, 3.0f); p1.DiscoveryFx?.OnDiscovery(new Vector3(0f, 0.2f, 6f)); }
-            else if (ssFrame == 200) Capture("SS-08-discovery-banner.png");
-            else if (ssFrame == 215) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(-7f, 0.1f, 0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); p1.Notifications?.Enqueue("Menyeberang melalui jembatan.", NotificationCategory.Environment, FeedbackAccent.Neutral, 2.5f); }
-            else if (ssFrame == 225) Capture("SS-09-bridge-crossing.png");
+            else if (ssFrame == 188) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.08f, -9f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 194) Capture("SS-07-recovery-after-fall.png");
+            else if (ssFrame == 202) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 6.2f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); p1.Notifications?.Enqueue("Lintasan baru berhasil dibuktikan.", NotificationCategory.Discovery, FeedbackAccent.Discovery, 3.0f); p1.DiscoveryFx?.OnDiscovery(new Vector3(0f, 0.2f, 6.2f)); }
+            else if (ssFrame == 210) Capture("SS-08-discovery-banner.png");
+            else if (ssFrame == 218) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(-7f, 0.1f, 0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); p1.Notifications?.Enqueue("Menyeberang melalui jembatan.", NotificationCategory.Environment, FeedbackAccent.Neutral, 2.5f); }
+            else if (ssFrame == 228) Capture("SS-09-bridge-crossing.png");
             else if (ssFrame == 240) { p1.SetHUDMode(HUDMode.Minimal); }
             else if (ssFrame == 250) Capture("SS-10-minimal-hud.png");
             else if (ssFrame == 265) { p1.SetHUDMode(HUDMode.Debug); }
             else if (ssFrame == 275) Capture("SS-11-debug-hud.png");
-            else if (ssFrame == 295)
+            else if (ssFrame == 285) { p1.SetHUDMode(HUDMode.Player); p1.Player.enabled = false; p1.Player.transform.position = new Vector3(-2f, 0.1f, -9f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(18f, 38f, 7.0f); p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 295) Capture("SS-14-full-river-overview.png");
+            else if (ssFrame == 305) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, -9f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(0f, 10f, 2.0f); p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 315) Capture("SS-15-closeup-character.png");
+            else if (ssFrame == 325) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 7.0f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(180f, 16f, 4.5f); p1.SnapCameraToPlayer(); }
+            else if (ssFrame == 335) Capture("SS-16-north-looking-south.png");
+            else if (ssFrame == 350)
             {
                 Debug.Log("[RAVELDIS_SS] Screenshot capture complete.");
                 finished = true;

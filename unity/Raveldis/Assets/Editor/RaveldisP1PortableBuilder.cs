@@ -151,4 +151,63 @@ public static class RaveldisP1PortableBuilder
             PlayerSettings.productName = origProductName;
         }
     }
+
+    public static void BuildWindowsRC1()
+    {
+        VerifyPrerequisites();
+        string outDir = ResolveBuildRoot();
+        Directory.CreateDirectory(outDir);
+        string exePath = Path.Combine(outDir, "Raveldis.exe");
+
+        string origProductName = PlayerSettings.productName;
+        try
+        {
+            PlayerSettings.productName = "Raveldis";
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = exePath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+
+            var report = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"[RAVELDIS_PORTABLE] Windows RC1 (Non-Dev) Result: {report.summary.result} | Errors: {report.summary.totalErrors} | Warnings: {report.summary.totalWarnings} | Output: {exePath}");
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+        finally
+        {
+            PlayerSettings.productName = origProductName;
+        }
+    }
+
+    public static void BuildAndroidRC1()
+    {
+        VerifyPrerequisites();
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+        string outDir = ResolveBuildRoot();
+        Directory.CreateDirectory(outDir);
+        string apkPath = Path.Combine(outDir, "Raveldis.apk");
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = apkPath,
+            target = BuildTarget.Android,
+            options = BuildOptions.None
+        };
+
+        var report = BuildPipeline.BuildPlayer(opts);
+        Debug.Log($"[RAVELDIS_PORTABLE] Android RC1 (Non-Dev) Result: {report.summary.result} | Errors: {report.summary.totalErrors} | Warnings: {report.summary.totalWarnings} | Output: {apkPath}");
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            EditorApplication.Exit(1);
+    }
 }
