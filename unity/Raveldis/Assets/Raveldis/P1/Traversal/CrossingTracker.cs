@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Raveldis.P1.Traversal
 {
     /// <summary>
-    /// Melacak pijakan (batu, pulau, jembatan) dan bukti penyeberangan antar sisi selatan/utara.
+    /// Melacak pijakan permukaan sah (normal atas >= minSupportNormalY, tidak sedang naik)
+    /// dan bukti penyeberangan antar sisi selatan/utara.
     /// </summary>
     public sealed class CrossingTracker
     {
@@ -11,6 +12,7 @@ namespace Raveldis.P1.Traversal
         public bool Island { get; private set; }
         public bool Bridge { get; private set; }
         public bool IsNorth { get; private set; }
+        public string LastSupportSurface { get; private set; } = string.Empty;
         public string ResultMessage { get; private set; } = "Gerbang Gandum";
 
         public void SetSide(bool north) => IsNorth = north;
@@ -23,13 +25,29 @@ namespace Raveldis.P1.Traversal
             ResultMessage = message;
         }
 
-        public void EvaluateGround(bool isGrounded, Vector3 playerPosition)
+        public void EvaluateGround(bool isGrounded, float verticalVelocity, Vector3 playerPosition, float minSupportNormalY = 0.70f)
         {
-            if (!isGrounded) return;
-            if (!Physics.Raycast(playerPosition + Vector3.up * 0.25f, Vector3.down, out var hit, 0.5f))
+            // Hanya catat pijakan sah jika benar-benar menapak (bukan sedang naik atau sekadar menyentuh sisi vertikal)
+            if (!isGrounded || verticalVelocity > 0.05f)
+            {
+                LastSupportSurface = string.Empty;
                 return;
+            }
+
+            if (!Physics.Raycast(playerPosition + Vector3.up * 0.25f, Vector3.down, out var hit, 0.5f))
+            {
+                LastSupportSurface = string.Empty;
+                return;
+            }
+
+            if (hit.normal.y < minSupportNormalY)
+            {
+                LastSupportSurface = string.Empty;
+                return;
+            }
 
             string surface = hit.collider.name;
+            LastSupportSurface = surface;
             Stone |= surface == "Stone";
             Island |= surface == "Island";
             Bridge |= surface == "Bridge";

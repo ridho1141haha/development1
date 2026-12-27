@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Raveldis.P1.Character
 {
     /// <summary>
-    /// Menjalankan simulasi gerak (ground & air control terpisah), gravitasi, coyote time, dan jump buffer.
+    /// Menjalankan simulasi gerak (ground & air control terpisah), gravitasi, coyote time, jump buffer,
+    /// dan pelacakan eksplisit status Grounded vs JustLanded vs JumpCount.
     /// </summary>
     public sealed class CharacterMotor
     {
@@ -14,6 +15,7 @@ namespace Raveldis.P1.Character
         private Vector3 horizontalVelocity;
         private float maxAllowedAirSpeed;
         private bool wasGrounded = true;
+        private bool hasJumpedSinceGrounded;
         private bool analogSprintActive;
         private float vertical;
         private float grace;
@@ -21,6 +23,10 @@ namespace Raveldis.P1.Character
 
         public CharacterController Controller => controller;
         public bool IsGrounded => controller.isGrounded;
+        public bool JustLanded { get; private set; }
+        public bool JumpedThisFrame { get; private set; }
+        public int TotalJumps { get; private set; }
+        public float VerticalVelocity => vertical;
         public Vector3 Position => controller.transform.position;
         public Vector3 HorizontalVelocity => horizontalVelocity;
         public float HorizontalSpeed => horizontalVelocity.magnitude;
@@ -37,26 +43,42 @@ namespace Raveldis.P1.Character
         {
             bool groundedNow = controller.isGrounded;
 
-            buffered = input.JumpPressed ? settings.JumpBuffer : buffered - dt;
-            grace = groundedNow ? settings.CoyoteTime : grace - dt;
+            // Refresh coyote time hanya saat benar-benar menapak tanah (bukan saat melayang atau baru melompat)
+            if (groundedNow && vertical <= 0.05f)
+            {
+                grace = settings.CoyoteTime;
+                hasJumpedSinceGrounded = false;
+            }
+            else
+            {
+                grace = Mathf.Max(0f, grace - dt);
+            }
+
+            // Satu tekanan menghasilkan satu buffer yang dikonsumsi sekali
+            if (input.JumpPressed)
+                buffered = settings.JumpBuffer;
+            else
+                buffered = Mathf.Max(0f, buffered - dt);
 
             if (groundedNow && vertical < 0f)
                 vertical = settings.GroundVerticalVelocity;
 
-            bool jumpedThisFrame = false;
-            if (buffered > 0f && grace > 0f)
+            JumpedThisFrame = false;
+            if (buffered > 0f && grace > 0f && !hasJumpedSinceGrounded)
             {
                 vertical = settings.JumpVelocity;
-                grace = buffered = 0f;
-                jumpedThisFrame = true;
+                grace = 0f;
+                buffered = 0f;
+                hasJumpedSinceGrounded = true;
+                JumpedThisFrame = true;
+                TotalJumps++;
             }
 
             vertical -= settings.Gravity * dt;
 
-            bool airborne = !groundedNow || jumpedThisFrame;
+            bool airborne = !groundedNow || JumpedThisFrame;
             if (airborne && wasGrounded)
             {
-                // Kunci batas kecepatan horizontal udara saat lepas landas agar tidak bisa dieksploitasi
                 float capBase = settings.EnableSprint ? settings.SprintSpeed : settings.MoveSpeed;
                 maxAllowedAirSpeed = Mathf.Max(horizontalVelocity.magnitude, settings.MoveSpeed);
                 maxAllowedAirSpeed = Mathf.Min(maxAllowedAirSpeed, capBase);
@@ -65,7 +87,6 @@ namespace Raveldis.P1.Character
             Vector3 horizontalStep;
             if (settings.Profile == MovementProfileType.Legacy && settings.AirProfile == AirControlProfileType.LegacyAir)
             {
-                // Jalur Legacy + LegacyAir identik 100% dengan baseline P1
                 Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * new Vector3(input.Move.x, 0f, input.Move.y);
                 horizontalVelocity = forward * settings.MoveSpeed;
                 MovementState = horizontalVelocity.sqrMagnitude > 0.0001f ? GroundMovementState.Jogging : GroundMovementState.Idle;
@@ -76,21 +97,13 @@ namespace Raveldis.P1.Character
                 Vector3 targetVelocity = ComputeTargetHorizontalVelocity(in input, yaw);
                 float rate;
                 if (targetVelocity.sqrMagnitude < 0.0001f)
-                {
                     rate = settings.AirDeceleration;
-                }
                 else if (horizontalVelocity.sqrMagnitude > 0.0001f && Vector3.Dot(horizontalVelocity, targetVelocity) < 0f)
-                {
                     rate = settings.AirReversal;
-                }
                 else if (targetVelocity.sqrMagnitude < horizontalVelocity.sqrMagnitude)
-                {
                     rate = settings.AirDeceleration;
-                }
                 else
-                {
                     rate = settings.AirAcceleration;
-                }
 
                 horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * dt);
                 float curSpeed = horizontalVelocity.magnitude;
@@ -113,21 +126,13 @@ namespace Raveldis.P1.Character
                 Vector3 targetVelocity = ComputeTargetHorizontalVelocity(in input, yaw);
                 float rate;
                 if (targetVelocity.sqrMagnitude < 0.0001f)
-                {
                     rate = settings.Deceleration;
-                }
                 else if (horizontalVelocity.sqrMagnitude > 0.0001f && Vector3.Dot(horizontalVelocity, targetVelocity) < 0f)
-                {
                     rate = settings.DirectionReversal;
-                }
                 else if (targetVelocity.sqrMagnitude < horizontalVelocity.sqrMagnitude)
-                {
                     rate = settings.Deceleration;
-                }
                 else
-                {
                     rate = settings.Acceleration;
-                }
 
                 horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * dt);
                 if (horizontalVelocity.sqrMagnitude < 0.000001f)
@@ -137,7 +142,10 @@ namespace Raveldis.P1.Character
             }
 
             controller.Move((horizontalStep + Vector3.up * vertical) * dt);
-            wasGrounded = controller.isGrounded;
+
+            bool groundedAfter = controller.isGrounded;
+            JustLanded = !wasGrounded && groundedAfter && vertical <= 0.05f;
+            wasGrounded = groundedAfter;
         }
 
         private Vector3 ComputeTargetHorizontalVelocity(in PlayerInputFrame input, float yaw)
@@ -219,7 +227,10 @@ namespace Raveldis.P1.Character
             horizontalVelocity = Vector3.zero;
             analogSprintActive = false;
             MovementState = GroundMovementState.Idle;
+            grace = 0f;
             buffered = 0f;
+            JustLanded = false;
+            JumpedThisFrame = false;
             maxAllowedAirSpeed = settings.MoveSpeed;
         }
 
@@ -237,6 +248,9 @@ namespace Raveldis.P1.Character
             grace = 0f;
             buffered = 0f;
             wasGrounded = true;
+            hasJumpedSinceGrounded = false;
+            JustLanded = false;
+            JumpedThisFrame = false;
             maxAllowedAirSpeed = settings.MoveSpeed;
         }
     }

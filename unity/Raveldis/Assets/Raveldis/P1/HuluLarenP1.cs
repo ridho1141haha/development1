@@ -29,6 +29,12 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public MovementSettings Settings => settings;
     public Vector3 HorizontalVelocity => motor != null ? motor.HorizontalVelocity : Vector3.zero;
     public float HorizontalSpeed => motor != null ? motor.HorizontalSpeed : 0f;
+    public float VerticalVelocity => motor != null ? motor.VerticalVelocity : 0f;
+    public bool IsGrounded => motor != null && motor.IsGrounded;
+    public bool JustLanded => motor != null && motor.JustLanded;
+    public bool JumpedThisFrame => motor != null && motor.JumpedThisFrame;
+    public int TotalJumps => motor != null ? motor.TotalJumps : 0;
+    public string LastSupportSurface => crossing != null ? crossing.LastSupportSurface : string.Empty;
     public GroundMovementState MovementState => motor != null ? motor.MovementState : GroundMovementState.Idle;
     public float BodyFacingYaw => bodyRotation != null ? bodyRotation.FacingYaw : 0f;
     public float Yaw => orbitCamera != null ? orbitCamera.Yaw : 0f;
@@ -45,10 +51,11 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public void ApplyMovementProfile(
         MovementProfileType profile,
         bool enableSprint = false,
-        AirControlProfileType airProfile = AirControlProfileType.LegacyAir)
+        AirControlProfileType airProfile = AirControlProfileType.LegacyAir,
+        JumpTimingProfileType timingProfile = JumpTimingProfileType.Baseline)
     {
         if (settings == null) settings = new MovementSettings();
-        settings.ApplyProfile(profile, enableSprint, airProfile);
+        settings.ApplyProfile(profile, enableSprint, airProfile, timingProfile);
         if (world?.OrientationIndicator != null)
             world.OrientationIndicator.SetActive(settings.ShowOrientationIndicator);
         motor?.ResetMomentum();
@@ -119,7 +126,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
         }
         else
         {
-            crossing.EvaluateGround(motor.IsGrounded, motor.Position);
+            crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
         }
 

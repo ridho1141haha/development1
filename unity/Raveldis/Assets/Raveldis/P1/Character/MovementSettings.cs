@@ -12,8 +12,18 @@ namespace Raveldis.P1.Character
     public enum AirControlProfileType
     {
         LegacyAir,
+        SoftAir,
         BalancedAir,
+        BalancedPlus,
         AgileAir
+    }
+
+    public enum JumpTimingProfileType
+    {
+        Baseline,
+        TimingA,
+        TimingB,
+        Forgiving
     }
 
     public enum GroundMovementState
@@ -25,15 +35,16 @@ namespace Raveldis.P1.Character
     }
 
     /// <summary>
-    /// Konfigurasi movement P1.1-004: 3 profil ground (Legacy/Responsive/Weighted),
-    /// 3 profil air control (LegacyAir/BalancedAir/AgileAir), dan parameter rotasi karakter.
-    /// Parameter lompatan, gravitasi, coyote time, jump buffer, dan dimensi karakter tetap terkunci ke baseline P1.
+    /// Konfigurasi movement P1.1-005: 3 profil ground, 5 profil air control (termasuk SoftAir & BalancedPlus),
+    /// 4 profil jump timing (Baseline/TimingA/TimingB/Forgiving), dan parameter rotasi karakter.
+    /// JumpVelocity (6.8), Gravity (20), GroundVerticalVelocity (-2), dan dimensi karakter tetap terkunci.
     /// </summary>
     [System.Serializable]
     public sealed class MovementSettings
     {
         public MovementProfileType Profile = MovementProfileType.Responsive;
         public AirControlProfileType AirProfile = AirControlProfileType.BalancedAir;
+        public JumpTimingProfileType JumpTimingProfile = JumpTimingProfileType.Forgiving;
         public bool EnableSprint = false;
 
         // Ground movement speeds (locked from P1.1-003)
@@ -65,13 +76,16 @@ namespace Raveldis.P1.Character
         public float SprintThreshold = 0.90f;
         public float SprintReleaseThreshold = 0.78f;
 
-        // Locked P1 baseline jump/physics constants
+        // Jump timing (configurable via JumpTimingProfileType — default Forgiving for Build B)
+        public float CoyoteTime = 0.11f;
+        public float JumpBuffer = 0.14f;
+
+        // Locked P1 baseline physics & dimensions
         public float JumpVelocity = 6.8f;
         public float Gravity = 20f;
-        public float CoyoteTime = 0.09f;
-        public float JumpBuffer = 0.12f;
         public float GroundVerticalVelocity = -2f;
         public float MaxDeltaTime = 0.05f;
+        public float MinSupportNormalY = 0.70f;
 
         public float CharacterHeight = 1.8f;
         public float CharacterRadius = 0.32f;
@@ -83,7 +97,8 @@ namespace Raveldis.P1.Character
         public void ApplyProfile(
             MovementProfileType profile,
             bool enableSprint = false,
-            AirControlProfileType airProfile = AirControlProfileType.BalancedAir)
+            AirControlProfileType airProfile = AirControlProfileType.BalancedAir,
+            JumpTimingProfileType timingProfile = JumpTimingProfileType.Baseline)
         {
             Profile = profile;
             EnableSprint = enableSprint;
@@ -116,6 +131,7 @@ namespace Raveldis.P1.Character
             }
 
             ApplyAirProfile(airProfile);
+            ApplyJumpTimingProfile(timingProfile);
         }
 
         public void ApplyAirProfile(AirControlProfileType airProfile)
@@ -129,9 +145,21 @@ namespace Raveldis.P1.Character
                     AirReversal = 0f;
                     AirRotationSpeed = 270f;
                     break;
+                case AirControlProfileType.SoftAir:
+                    AirAcceleration = 8f;
+                    AirDeceleration = 5f;
+                    AirReversal = 8f;
+                    AirRotationSpeed = 270f;
+                    break;
                 case AirControlProfileType.BalancedAir:
                     AirAcceleration = 8f;
                     AirDeceleration = 6f;
+                    AirReversal = 8f;
+                    AirRotationSpeed = 270f;
+                    break;
+                case AirControlProfileType.BalancedPlus:
+                    AirAcceleration = 8f;
+                    AirDeceleration = 7.5f;
                     AirReversal = 8f;
                     AirRotationSpeed = 270f;
                     break;
@@ -140,6 +168,30 @@ namespace Raveldis.P1.Character
                     AirDeceleration = 9f;
                     AirReversal = 12f;
                     AirRotationSpeed = 360f;
+                    break;
+            }
+        }
+
+        public void ApplyJumpTimingProfile(JumpTimingProfileType timingProfile)
+        {
+            JumpTimingProfile = timingProfile;
+            switch (timingProfile)
+            {
+                case JumpTimingProfileType.Baseline:
+                    CoyoteTime = 0.09f;
+                    JumpBuffer = 0.12f;
+                    break;
+                case JumpTimingProfileType.TimingA:
+                    CoyoteTime = 0.11f;
+                    JumpBuffer = 0.12f;
+                    break;
+                case JumpTimingProfileType.TimingB:
+                    CoyoteTime = 0.09f;
+                    JumpBuffer = 0.14f;
+                    break;
+                case JumpTimingProfileType.Forgiving:
+                    CoyoteTime = 0.11f;
+                    JumpBuffer = 0.14f;
                     break;
             }
         }
