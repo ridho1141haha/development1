@@ -1,0 +1,7 @@
+{
+  "name": "Raveldis.P1",
+  "references": [
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}
