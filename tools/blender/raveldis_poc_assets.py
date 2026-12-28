@@ -20,7 +20,14 @@ from raveldis_generate_lod import generate_lods
 from raveldis_render_preview import render_preview
 from raveldis_asset_manifest import write_manifest
 
-ROOT = r"D:\Raveldis-Art\AssetPipeline"
+ROOT = os.environ.get(
+    "RAVELDIS_ASSET_PIPELINE_ROOT",
+    os.path.join(os.path.dirname(os.path.dirname(SCRIPT_DIR)), "artifacts", "AssetPipeline"),
+)
+if "--root" in sys.argv:
+    idx = sys.argv.index("--root")
+    if idx + 1 < len(sys.argv):
+        ROOT = sys.argv[idx + 1]
 BLEND_DIR = os.path.join(ROOT, "Source", "Blender")
 FBX_DIR = os.path.join(ROOT, "Export", "FBX")
 PREV_DIR = os.path.join(ROOT, "Previews")
