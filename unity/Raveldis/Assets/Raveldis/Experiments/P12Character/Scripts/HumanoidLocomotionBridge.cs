@@ -1,17 +1,16 @@
 using UnityEngine;
-using Raveldis.P1.Character;
 
 namespace Raveldis.Experiments.P12Character
 {
     /// <summary>
-    /// Jembatan animasi locomotion P1.2-005 (read-only terhadap CharacterMotor P1.1).
+    /// Jembatan animasi locomotion P1.2-005 (read-only terhadap HuluLarenP1).
     /// Root motion selalu nonaktif; pergerakan tetap 100% dikendalikan CharacterMotor asli.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HumanoidLocomotionBridge : MonoBehaviour
     {
         public Animator animator;
-        public CharacterMotor motor;
+        public HuluLarenP1 controller;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
@@ -26,12 +25,12 @@ namespace Raveldis.Experiments.P12Character
 
         void LateUpdate()
         {
-            if (animator == null || motor == null) return;
-            animator.SetFloat(SpeedHash, motor.HorizontalSpeed, 0.08f, Time.deltaTime);
-            animator.SetFloat(VerticalSpeedHash, motor.VerticalVelocity);
-            animator.SetBool(GroundedHash, motor.IsGrounded);
-            if (motor.JumpedThisFrame) animator.SetTrigger(JumpHash);
-            if (motor.JustLanded) animator.SetTrigger(LandedHash);
+            if (animator == null || controller == null) return;
+            animator.SetFloat(SpeedHash, controller.HorizontalSpeed, 0.08f, Time.deltaTime);
+            animator.SetFloat(VerticalSpeedHash, controller.VerticalVelocity);
+            animator.SetBool(GroundedHash, controller.IsGrounded);
+            if (controller.JumpedThisFrame) animator.SetTrigger(JumpHash);
+            if (controller.JustLanded) animator.SetTrigger(LandedHash);
         }
 
         public void ResetAnimatorState()

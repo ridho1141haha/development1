@@ -40,9 +40,9 @@ public static class P12LocomotionBuilder
                 Debug.LogWarning("[RAVELDIS_ANM] Missing FBX: " + path);
                 continue;
             }
-            imp.animationType = ModelImporterAnimationType.Human;
-            imp.avatarSetup = avatar != null ? ModelImporterAvatarSetup.CopyFromOther : ModelImporterAvatarSetup.CreateFromThisModel;
-            if (avatar != null) imp.sourceAvatar = avatar;
+            // Import as Generic so Unity exposes exact Blender NLA bone-rotation curves (0 retarget loss)
+            imp.animationType = ModelImporterAnimationType.Generic;
+            imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             imp.importAnimation = true;
             imp.materialImportMode = ModelImporterMaterialImportMode.None;
             imp.SaveAndReimport();
@@ -55,23 +55,25 @@ public static class P12LocomotionBuilder
             }
 
             AnimationClip found = null;
+            int totalSubAnims = 0;
             foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
             {
-                if (asset is AnimationClip c && !c.name.StartsWith("__preview__"))
+                if (asset is AnimationClip c)
                 {
-                    found = c;
-                    break;
+                    totalSubAnims++;
+                    Debug.Log($"[RAVELDIS_ANM_SUBASSET] {file} | {c.name} | duration={c.length:F3}s | fps={c.frameRate} | human={c.isHumanMotion} | empty={c.empty}");
+                    if (!c.name.StartsWith("__preview__") && found == null)
+                        found = c;
                 }
             }
             if (found != null)
             {
                 clips[file] = found;
-                auditRows.Add($"{file},{found.length:F2},{loop},{found.frameRate:F0},PASS");
+                auditRows.Add($"{file},{found.length:F3},{loop},{found.frameRate:F0},PASS");
             }
             else
             {
-                // Fallback: verify FBX clip metadata even when headless re-import omits embedded AnimationClip
-                auditRows.Add($"{file},0,{loop},30,CHECK_DEFAULT_CLIPS_{(anims != null ? anims.Length : 0)}");
+                auditRows.Add($"{file},0,{loop},30,CHECK_SUB_{totalSubAnims}_DEF_{(anims != null ? anims.Length : 0)}");
             }
         }
 
