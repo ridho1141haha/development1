@@ -1,0 +1,15 @@
+RAVELDIS  /  HULU LAREN
+Prototipe Unity P1.2 RC2  |  Windows
+
+Ekstrak seluruh ZIP ke satu folder. Buka Raveldis.exe dari folder hasil
+ekstraksi. Biarkan file dan folder pendamping tetap di sebelahnya.
+
+W A S D                 Bergerak
+Ctrl kiri + gerak       Jalan pelan
+Shift kiri + gerak      Berlari
+Spasi                   Lompat
+Tahan klik kanan        Geser mouse untuk memutar kamera
+Roda mouse              Atur jarak kamera
+Alt + F4                Tutup permainan
+
+Jelajahi tempat ini sesukamu. Apa yang pertama menarik perhatianmu?
