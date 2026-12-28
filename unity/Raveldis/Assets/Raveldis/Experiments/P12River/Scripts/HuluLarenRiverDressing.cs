@@ -167,12 +167,12 @@ namespace Raveldis.Experiments.P12River
                 p.GetComponent<Renderer>().sharedMaterial = pebbleMat;
             }
 
-            // 2. Main stylized turquoise river surface (sitting cleanly at y = -0.14m below stepping stones!)
+            // 2. Main stylized turquoise river surface (widened +0.8m on Z to cover legacy blue plane completely!)
             var surf = new GameObject("StylizedRiver_Surface");
             surf.transform.SetParent(root.transform, false);
             surf.transform.position = new Vector3(0f, -0.14f, 0.45f);
             var mf = surf.AddComponent<MeshFilter>();
-            mf.sharedMesh = BuildSubdividedPlane(26.0f, 6.4f, 40, 12);
+            mf.sharedMesh = BuildSubdividedPlane(26.0f, 7.2f, 40, 12);
             var mr = surf.AddComponent<MeshRenderer>();
             mr.sharedMaterial = activeMat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
