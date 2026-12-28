@@ -81,5 +81,6 @@ Shader "Raveldis/Exp/ToonThreeTone"
             }
             ENDHLSL
         }
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
     }
 }

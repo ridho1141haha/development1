@@ -72,5 +72,6 @@ Shader "Raveldis/Exp/ToonTwoTone"
             }
             ENDHLSL
         }
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
     }
 }

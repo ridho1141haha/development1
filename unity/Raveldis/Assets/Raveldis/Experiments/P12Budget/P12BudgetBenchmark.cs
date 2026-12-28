@@ -33,6 +33,10 @@ namespace Raveldis.Experiments.P12Budget
         };
         private readonly List<GameObject> spawned = new List<GameObject>();
         private readonly List<UnityEngine.Object> tempAssets = new List<UnityEngine.Object>();
+        private readonly List<Matrix4x4[]> grassBatches = new List<Matrix4x4[]>();
+        private Mesh grassInstancedMesh;
+        private Material grassInstancedMat;
+        private bool renderInstancedGrass;
         private float[] frameBuf = new float[8192];
         private int frameCount;
 
@@ -113,34 +117,33 @@ namespace Raveldis.Experiments.P12Budget
                 return;
             }
 
-            // GEO-01..GEO-09 (10k..1,000k tris)
-            int[] trisTargets = { 10000, 25000, 50000, 100000, 200000, 350000, 500000, 750000, 1000000 };
-            for (int i = 0; i < trisTargets.Length; i++)
-                cases.Add(new TestCase { Id = $"GEO-0{i + 1}", Kind = StageKind.Geo, ParamA = trisTargets[i], Label = $"{trisTargets[i] / 1000}k_tris" });
+            // VAL-01..VAL-12 (fair ShadowCaster comparison, selective outline, Village/Crowded instanced vs non-instanced)
+            cases.Add(new TestCase { Id = "VAL-01", Kind = StageKind.Geo, ParamA = 150000, Label = "150k_tris" });
+            cases.Add(new TestCase { Id = "VAL-02", Kind = StageKind.Geo, ParamA = 350000, Label = "350k_tris" });
+            cases.Add(new TestCase { Id = "VAL-03", Kind = StageKind.Geo, ParamA = 500000, Label = "500k_tris" });
 
-            // DC-01..DC-07 (50..1,000 draw calls, non-instanced unique materials vs instanced shared)
-            int[] dcTargets = { 50, 100, 200, 300, 500, 750, 1000 };
-            for (int i = 0; i < dcTargets.Length; i++)
-                cases.Add(new TestCase { Id = $"DC-0{i + 1}", Kind = StageKind.DrawCall, ParamA = dcTargets[i], ParamB = 0, Label = $"{dcTargets[i]}_dc_unique" });
-            cases.Add(new TestCase { Id = "DC-INST-500", Kind = StageKind.DrawCall, ParamA = 500, ParamB = 1, Label = "500_objs_instanced" });
+            cases.Add(new TestCase { Id = "VAL-04", Kind = StageKind.ShaderExp, ParamA = 0, ParamB = 0, Label = "URP_Lit_100k_shadow" });
+            cases.Add(new TestCase { Id = "VAL-05", Kind = StageKind.ShaderExp, ParamA = 1, ParamB = 0, Label = "ToonTwoTone_100k_shadow" });
+            cases.Add(new TestCase { Id = "VAL-06", Kind = StageKind.ShaderExp, ParamA = 2, ParamB = 0, Label = "ToonThreeTone_100k_shadow" });
+            cases.Add(new TestCase { Id = "VAL-07", Kind = StageKind.ShaderExp, ParamA = 3, ParamB = 0, Label = "ToonHybridBE_100k_shadow" });
+            cases.Add(new TestCase { Id = "VAL-08", Kind = StageKind.ShaderExp, ParamA = 3, ParamB = 2, Label = "ToonHybridBE_SelectiveOutline" });
 
-            // SH-01..SH-04 + OutlinePass cost measured separately (all at ~100k tris)
-            cases.Add(new TestCase { Id = "SH-01", Kind = StageKind.ShaderExp, ParamA = 0, ParamB = 0, Label = "URP_Lit_100k" });
-            cases.Add(new TestCase { Id = "SH-02", Kind = StageKind.ShaderExp, ParamA = 1, ParamB = 0, Label = "ToonTwoTone_100k" });
-            cases.Add(new TestCase { Id = "SH-03", Kind = StageKind.ShaderExp, ParamA = 2, ParamB = 0, Label = "ToonThreeTone_100k" });
-            cases.Add(new TestCase { Id = "SH-04", Kind = StageKind.ShaderExp, ParamA = 3, ParamB = 0, Label = "ToonHybridBE_100k" });
-            cases.Add(new TestCase { Id = "SH-04-OUTLINE", Kind = StageKind.ShaderExp, ParamA = 3, ParamB = 1, Label = "ToonHybridBE_Outline_100k" });
-
-            // Combined environment proxy loads (Sparse / Village / Crowded)
-            cases.Add(new TestCase { Id = "ENV-SPARSE", Kind = StageKind.Combined, ParamA = 0, Label = "Sparse_1p_20t_2b_30pr_500g" });
-            cases.Add(new TestCase { Id = "ENV-VILLAGE", Kind = StageKind.Combined, ParamA = 1, Label = "Village_10p_60t_8b_100pr_2000g" });
-            cases.Add(new TestCase { Id = "ENV-CROWDED", Kind = StageKind.Combined, ParamA = 2, Label = "Crowded_30p_120t_15b_250pr_5000g" });
+            cases.Add(new TestCase { Id = "VAL-09", Kind = StageKind.Combined, ParamA = 1, ParamB = 0, Label = "Village_NoInstancing" });
+            cases.Add(new TestCase { Id = "VAL-10", Kind = StageKind.Combined, ParamA = 1, ParamB = 1, Label = "Village_InstancedGrass" });
+            cases.Add(new TestCase { Id = "VAL-11", Kind = StageKind.Combined, ParamA = 2, ParamB = 0, Label = "Crowded_NoInstancing" });
+            cases.Add(new TestCase { Id = "VAL-12", Kind = StageKind.Combined, ParamA = 2, ParamB = 1, Label = "Crowded_InstancedGrass" });
 
             NextCase();
         }
 
         void Update()
         {
+            if (renderInstancedGrass && grassInstancedMesh != null && grassInstancedMat != null)
+            {
+                for (int b = 0; b < grassBatches.Count; b++)
+                    Graphics.DrawMeshInstanced(grassInstancedMesh, 0, grassInstancedMat, grassBatches[b], grassBatches[b].Length, null, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+            }
+
             if (captureMode)
             {
                 TickShaderScreenshots();
@@ -215,9 +218,9 @@ namespace Raveldis.Experiments.P12Budget
             else if (tc.Kind == StageKind.ShaderExp)
             {
                 Shader sh = tc.ParamA == 0 ? shLit : tc.ParamA == 1 ? shTwo : tc.ParamA == 2 ? shThree : (shHybrid ?? shLit);
-                BuildGeoLoad(100000, sh, tc.ParamB == 1);
+                BuildGeoLoad(100000, sh, tc.ParamB);
             }
-            else if (tc.Kind == StageKind.Combined) BuildCombinedEnv(tc.ParamA);
+            else if (tc.Kind == StageKind.Combined) BuildCombinedEnv(tc.ParamA, tc.ParamB == 1);
         }
 
         private void RecordCurrentCase(TestCase tc)
@@ -250,20 +253,20 @@ namespace Raveldis.Experiments.P12Budget
             Debug.Log("[RAVELDIS_P12] " + row);
         }
 
-        private void BuildGeoLoad(int targetTriangles, Shader sh, bool addOutline = false)
+        private void BuildGeoLoad(int targetTriangles, Shader sh, int outlineMode = 0)
         {
             cam.transform.position = new Vector3(0f, 8f, -22f);
             cam.transform.LookAt(new Vector3(0f, 1.5f, 0f));
 
-            // Create a high-tessellation sphere mesh (roughly 2,000 tris per mesh)
-            Mesh mesh = CreateUvSphereMesh(32, 32); // 32*32*2 = 2,048 tris
+            // Create a high-tessellation sphere mesh (roughly 2,048 tris per mesh, outward winding fixed!)
+            Mesh mesh = CreateUvSphereMesh(32, 32);
             tempAssets.Add(mesh);
             Material mat = new Material(sh) { enableInstancing = true };
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(0.80f, 0.72f, 0.58f));
             tempAssets.Add(mat);
 
             Material outMat = null;
-            if (addOutline && shOutline != null)
+            if (outlineMode > 0 && shOutline != null)
             {
                 outMat = new Material(shOutline) { enableInstancing = true };
                 tempAssets.Add(outMat);
@@ -288,7 +291,8 @@ namespace Raveldis.Experiments.P12Budget
                 mr.sharedMaterial = mat;
                 spawned.Add(go);
 
-                if (outMat != null)
+                // outlineMode 1 = all objects, 2 = selective (only 1 hero object)
+                if (outMat != null && (outlineMode == 1 || (outlineMode == 2 && i == count / 2)))
                 {
                     var oGo = new GameObject("Out_" + i);
                     oGo.transform.SetParent(go.transform, false);
@@ -337,7 +341,7 @@ namespace Raveldis.Experiments.P12Budget
             }
         }
 
-        private void BuildCombinedEnv(int tier)
+        private void BuildCombinedEnv(int tier, bool useInstancing = false)
         {
             // 0=Sparse, 1=Village, 2=Crowded
             int proxies = tier == 0 ? 1 : tier == 1 ? 10 : 30;
@@ -375,11 +379,39 @@ namespace Raveldis.Experiments.P12Budget
                 SpawnMesh("Bldg_" + i, cube, mStone, new Vector3((i % 5 - 2) * 11f, 2.2f, 6f + (i / 5) * 10f), new Vector3(5.5f, 4.4f, 5.5f));
             for (int i = 0; i < props; i++)
                 SpawnMesh("Prop_" + i, cube, mWood, new Vector3(((i * 5) % 46) - 23f, 0.35f, ((i * 9) % 34) - 8f), new Vector3(0.7f, 0.7f, 0.7f));
-            for (int i = 0; i < grass; i++)
+
+            if (useInstancing)
             {
-                float x = ((i * 13) % 500) / 10f - 25f;
-                float z = ((i * 29) % 360) / 10f - 10f;
-                SpawnMesh("G_" + i, quad, mGrass, new Vector3(x, 0.35f, z), new Vector3(0.55f, 0.7f, 0.55f), false);
+                renderInstancedGrass = true;
+                grassInstancedMesh = quad;
+                grassInstancedMat = mGrass;
+                grassBatches.Clear();
+                int remaining = grass;
+                int idx = 0;
+                while (remaining > 0)
+                {
+                    int batchSize = Mathf.Min(1000, remaining);
+                    var arr = new Matrix4x4[batchSize];
+                    for (int k = 0; k < batchSize; k++)
+                    {
+                        float x = ((idx * 13) % 500) / 10f - 25f;
+                        float z = ((idx * 29) % 360) / 10f - 10f;
+                        arr[k] = Matrix4x4.TRS(new Vector3(x, 0.35f, z), Quaternion.identity, new Vector3(0.55f, 0.7f, 0.55f));
+                        idx++;
+                    }
+                    grassBatches.Add(arr);
+                    remaining -= batchSize;
+                }
+            }
+            else
+            {
+                renderInstancedGrass = false;
+                for (int i = 0; i < grass; i++)
+                {
+                    float x = ((i * 13) % 500) / 10f - 25f;
+                    float z = ((i * 29) % 360) / 10f - 10f;
+                    SpawnMesh("G_" + i, quad, mGrass, new Vector3(x, 0.35f, z), new Vector3(0.55f, 0.7f, 0.55f), false);
+                }
             }
         }
 
@@ -441,6 +473,10 @@ namespace Raveldis.Experiments.P12Budget
 
         private void ClearScene()
         {
+            renderInstancedGrass = false;
+            grassBatches.Clear();
+            grassInstancedMesh = null;
+            grassInstancedMat = null;
             for (int i = 0; i < spawned.Count; i++)
                 if (spawned[i]) DestroyImmediate(spawned[i]);
             spawned.Clear();
@@ -501,8 +537,9 @@ namespace Raveldis.Experiments.P12Budget
                     int i1 = i0 + 1;
                     int i2 = i0 + (segX + 1);
                     int i3 = i2 + 1;
-                    tris.Add(i0); tris.Add(i2); tris.Add(i1);
-                    tris.Add(i1); tris.Add(i2); tris.Add(i3);
+                    // Outward-facing clockwise winding (Unity left-handed coordinate system)
+                    tris.Add(i0); tris.Add(i1); tris.Add(i2);
+                    tris.Add(i1); tris.Add(i3); tris.Add(i2);
                 }
             }
             var mesh = new Mesh { name = $"Sphere_{segX}x{segY}" };
