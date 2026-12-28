@@ -31,30 +31,65 @@ public static class RaveldisAssetValidator
             int matCount = 0;
             int missingShader = 0;
             int missingTex = 0;
+            int smrCount = 0;
+            int boneRefTotal = 0;
+            int missingBones = 0;
+            int bindposeCount = 0;
             bool hasLod = go.GetComponentInChildren<LODGroup>() != null;
+            var anim = go.GetComponentInChildren<Animator>();
+            bool validAvatar = anim != null && anim.avatar != null && anim.avatar.isValid && anim.avatar.isHuman;
             Bounds bounds = new Bounds(go.transform.position, Vector3.zero);
+            bool hasBounds = false;
 
-            foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;
                 tris += mf.sharedMesh.triangles.Length / 3;
-                bounds.Encapsulate(mf.sharedMesh.bounds);
+                if (!hasBounds) { bounds = mf.sharedMesh.bounds; hasBounds = true; }
+                else bounds.Encapsulate(mf.sharedMesh.bounds);
             }
 
-            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>())
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                foreach (var m in mr.sharedMaterials)
+                smrCount++;
+                if (smr.sharedMesh == null) continue;
+                tris += smr.sharedMesh.triangles.Length / 3;
+                bindposeCount += smr.sharedMesh.bindposes != null ? smr.sharedMesh.bindposes.Length : 0;
+                if (smr.bones != null)
+                {
+                    boneRefTotal += smr.bones.Length;
+                    foreach (var b in smr.bones) if (b == null) missingBones++;
+                }
+                if (!hasBounds) { bounds = smr.bounds; hasBounds = true; }
+                else bounds.Encapsulate(smr.bounds);
+            }
+
+            var renderers = new List<Renderer>(go.GetComponentsInChildren<Renderer>(true));
+            foreach (var r in renderers)
+            {
+                foreach (var m in r.sharedMaterials)
                 {
                     matCount++;
-                    if (m == null || m.shader == null || m.shader.name.Contains("Error"))
+                    if (m == null || m.shader == null) { missingShader++; continue; }
+                    if (m.shader.name.Contains("Error") || m.shader.name.Contains("Hidden/InternalError"))
+                    {
                         missingShader++;
+                        continue;
+                    }
+                    // Check texture properties declared by shader that are non-empty when required
+                    if (m.HasProperty("_MainTex") && m.GetTexture("_MainTex") == null && m.shader.name.Contains("Standard"))
+                        missingTex++;
                 }
             }
 
-            string status = (missingShader == 0 && missingTex == 0 && tris > 0) ? "PASS" : "ISSUE";
+            string status = "PASS";
+            if (tris <= 0 || missingBones > 0 || missingShader > 0)
+                status = Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null
+                    ? "UNAVAILABLE_HEADLESS"
+                    : "MISSING_REFERENCE";
             if (status != "PASS") totalIssues++;
 
-            string line = $"{Path.GetFileName(path)},{tris},{matCount},{missingTex},{missingShader},{hasLod},\"{bounds.size:F2}\",{status}";
+            string line = $"{Path.GetFileName(path)},{tris},{matCount},{missingTex},{missingShader},{hasLod},\"{bounds.size:F2}\",{status}|smr={smrCount}|bones={boneRefTotal}|missingBones={missingBones}|bindposes={bindposeCount}|humanAvatar={validAvatar}";
             lines.Add(line);
             Debug.Log("[RAVELDIS_ASSET_AUDIT] " + line);
         }

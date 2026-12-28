@@ -363,14 +363,14 @@ def build_equipment(eq_root, mats):
         (Vector((0, -0.005, 1.465)), 0.098, 0.084, None),
     ]
     add_tube_loft(bm, shirt_rings, segments=22, close_start=False, close_end=False)
-    # Sleeves oriented cleanly along arm axis
+    # Sleeves oriented cleanly along arm axis, tucked into torso socket with rounded shoulder cap
     for s in (1.0, -1.0):
-        p_start = Vector((0.155 * s, 0.0, 1.425))
+        p_start = Vector((0.122 * s, 0.0, 1.418))
         p_end = Vector((0.635 * s, 0.0, 0.968))
         rot = (p_end - p_start).normalized().to_track_quat("Z", "Y").to_euler()
-        sleeve_pts = [(0.00, 0.068, 0.066), (0.20, 0.062, 0.060), (0.42, 0.056, 0.055), (0.62, 0.052, 0.051)]
+        sleeve_pts = [(0.00, 0.056, 0.056), (0.06, 0.070, 0.068), (0.22, 0.062, 0.060), (0.44, 0.056, 0.055), (0.64, 0.052, 0.051)]
         sleeve_rings = [(p_start.lerp(p_end, t), rx, ry, rot) for t, rx, ry in sleeve_pts]
-        add_tube_loft(bm, sleeve_rings, segments=14, close_start=False, close_end=False)
+        add_tube_loft(bm, sleeve_rings, segments=14, close_start=True, close_end=False)
     upper = finalize_mesh("CHR_Equip_UpperClothing", bm, mats["Linen"], eq_root)
 
     # LowerClothing: dark brown trousers (#493B33)
@@ -410,16 +410,16 @@ def build_equipment(eq_root, mats):
         )
     boots = finalize_mesh("CHR_Equip_Footwear", bm, mats["Boots"], eq_root)
 
-    # Belt + brass buckle (#503427 / #A9956D)
+    # Belt + brass buckle (#503427 / #A9956D) with clean radial clearance outside shirt hem
     bm = bmesh.new()
     belt_rings = [
-        (Vector((0, 0.001, 0.992)), 0.158, 0.114, None),
-        (Vector((0, 0.000, 1.038)), 0.153, 0.109, None),
+        (Vector((0, 0.001, 0.990)), 0.168, 0.124, None),
+        (Vector((0, 0.000, 1.040)), 0.163, 0.119, None),
     ]
     add_tube_loft(bm, belt_rings, segments=22, close_start=False, close_end=False)
     bmesh.ops.create_cube(
         bm, size=1.0,
-        matrix=Matrix.Translation((0.0, -0.118, 1.015)) @ Matrix.Diagonal((0.058, 0.016, 0.050, 1.0))
+        matrix=Matrix.Translation((0.0, -0.126, 1.015)) @ Matrix.Diagonal((0.058, 0.018, 0.050, 1.0))
     )
     belt = finalize_mesh("CHR_Equip_Belt", bm, mats["Belt"], eq_root)
 
@@ -688,6 +688,11 @@ def main():
         auto_skin_mesh(m, arm_obj)
 
     report = validate_rig_and_weights(all_meshes, arm_obj)
+    min_z = min(v.co.z for o in all_meshes for v in o.data.vertices)
+    max_z = max(v.co.z for o in all_meshes for v in o.data.vertices)
+    report["vertex_min_z_m"] = round(min_z, 4)
+    report["vertex_max_z_m"] = round(max_z, 4)
+    report["version"] = "v2.1"
     report["objects"] = {m.name: sum(max(0, len(p.vertices) - 2) for p in m.data.polygons) for m in all_meshes}
     with open(os.path.join(DIRS["Validation"], "rig-validation.json"), "w") as f:
         json.dump(report, f, indent=2)
