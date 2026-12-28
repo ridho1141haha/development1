@@ -236,7 +236,12 @@ namespace Raveldis.Experiments.P12Architecture
             AddBox(cart.transform, "Shaft_R", new Vector3( 0.42f, 0.02f, 1.48f), new Vector3(0.08f, 0.08f, 1.25f), oakMat);
             AddCyl(cart.transform, "CartSack", new Vector3(0.0f, 0.40f, -0.25f), new Vector3(0.60f, 0.34f, 0.46f), sackMat);
 
-            Debug.Log("[RAVELDIS_ARCH] BUILT | windmill=ENV_Laren_Windmill_01 | bridge=17planks | props=sacks/crates/barrels/hay/cart");
+            // P1.2-011: Combine all static windmill/bridge/prop meshes by shared material (keep RotorHub dynamic!)
+            var exclude = new HashSet<Transform>();
+            if (rotorHub != null) exclude.Add(rotorHub);
+            StaticBatchOptimizer.CombineByMaterial(root, exclude);
+
+            Debug.Log("[RAVELDIS_ARCH] BUILT_OPTIMIZED | windmill=ENV_Laren_Windmill_01 | bridge=17planks | props=sacks/crates/barrels/hay/cart");
         }
 
         private IEnumerator CaptureArchRoutine()
