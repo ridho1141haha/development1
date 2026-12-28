@@ -52,18 +52,15 @@ namespace Raveldis.Experiments.P12Architecture
 
         private void HidePlaceholderVisuals()
         {
-            // Hide ONLY MeshRenderers of the graybox windmill & flat bridge slab — keep all colliders intact!
+            // Hide ONLY exact legacy GrayboxWorld placeholder names (zero overlap, zero double rotor!)
+            var legacyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Bridge", "Mill", "Windmill", "Blade"
+            };
             foreach (var mr in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
-                string n = mr.gameObject.name;
-                if (n.IndexOf("Windmill", StringComparison.OrdinalIgnoreCase) >= 0
-                    || n.IndexOf("Mill", StringComparison.OrdinalIgnoreCase) >= 0
-                    || n.IndexOf("Sail", StringComparison.OrdinalIgnoreCase) >= 0
-                    || n.IndexOf("Blade", StringComparison.OrdinalIgnoreCase) >= 0
-                    || n.IndexOf("Bridge", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
+                if (legacyNames.Contains(mr.gameObject.name))
                     mr.enabled = false;
-                }
             }
         }
 
