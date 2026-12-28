@@ -19,13 +19,15 @@ namespace Raveldis.Experiments.P12Character
         private HuluLarenP1 p1;
         private Animator anim;
 
-        void Start()
+        IEnumerator Start()
         {
+            // Wait 1 frame so HuluLarenP1.Start() always finishes creating BodyVisual first
+            yield return null;
             p1 = FindAnyObjectByType<HuluLarenP1>();
             if (p1 == null || p1.BodyVisual == null || humanoidPrefab == null)
             {
                 Debug.LogWarning("[RAVELDIS_PREVIEW] Waiting failed: missing HuluLarenP1/BodyVisual/humanoidPrefab.");
-                return;
+                yield break;
             }
 
             // Keep original red block renderers for instant [V] fallback toggle
@@ -46,10 +48,18 @@ namespace Raveldis.Experiments.P12Character
                     spawnedHumanoid.transform.localRotation = Quaternion.FromToRotation(upDir, Vector3.up);
                 }
             }
-            // Ground feet cleanly at bottom of CharacterController capsule
-            float bottomOffset = p1.Player != null ? -p1.Player.height * 0.5f : -0.90f;
-            spawnedHumanoid.transform.localPosition = new Vector3(0f, bottomOffset, 0f);
-            Debug.Log($"[RAVELDIS_PREVIEW] Grounded upright | localRot={spawnedHumanoid.transform.localEulerAngles} | localPos={spawnedHumanoid.transform.localPosition}");
+            // Dynamic grounding: align actual lowest mesh vertex / foot with CharacterController bottom!
+            spawnedHumanoid.transform.localPosition = Vector3.zero;
+            float targetBottomY = p1.Player != null ? p1.Player.bounds.min.y : 0f;
+            float lowestY = float.MaxValue;
+            foreach (var smr in spawnedHumanoid.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (smr.bounds.min.y < lowestY) lowestY = smr.bounds.min.y;
+            if (lowestY < float.MaxValue * 0.5f)
+            {
+                float dy = targetBottomY - lowestY;
+                spawnedHumanoid.transform.position += new Vector3(0f, dy, 0f);
+                Debug.Log($"[RAVELDIS_PREVIEW] Grounded EXACT | targetBottomY={targetBottomY:F3} | lowestY={lowestY:F3} | appliedDy={dy:F3} | localPos={spawnedHumanoid.transform.localPosition}");
+            }
 
             anim = spawnedHumanoid.GetComponent<Animator>();
             if (anim != null)
@@ -67,7 +77,7 @@ namespace Raveldis.Experiments.P12Character
 
         private IEnumerator CaptureEvidenceRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-CharacterPreview01\Evidence";
+            string outDir = @"D:\Raveldis-Releases\P1.2-CharacterPreview02\Evidence\Screenshots";
             Directory.CreateDirectory(outDir);
             var cam = Camera.main;
             Vector3 playerPos = p1.Player != null ? p1.Player.transform.position : Vector3.zero;

@@ -11,9 +11,9 @@ using UnityEditor.Build.Reporting;
 public static class P12CharacterPreviewBuilder
 {
     private const string ProdScenePath = "Assets/Raveldis/P1/HuluLarenP1.unity";
-    private const string PreviewScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/HuluLaren_CharacterPreview.unity";
+    private const string PreviewScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/HuluLaren_CharacterPreview02.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-CharacterPreview01\Windows\Raveldis.exe";
+    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-CharacterPreview02\Windows\Raveldis.exe";
 
     public static void BuildPreviewSceneAndExe()
     {
@@ -30,15 +30,20 @@ public static class P12CharacterPreviewBuilder
             return;
         }
 
-        // Save isolated copy so production scene is NEVER modified
+        // Save isolated Preview02 copy so production & Preview01 scenes are NEVER modified
         var scene = EditorSceneManager.OpenScene(srcScene, OpenSceneMode.Single);
         Directory.CreateDirectory(Path.GetDirectoryName(PreviewScenePath));
         EditorSceneManager.SaveScene(scene, PreviewScenePath);
 
-        // Attach runtime visual swapper helper (runs in Start after GrayboxWorld spawns BodyVisual)
+        // Idempotent bootstrap: guarantee strictly 1 active P12PreviewCharacterSpawner
+        var existing = Object.FindObjectsByType<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = existing.Length - 1; i >= 0; i--)
+            Object.DestroyImmediate(existing[i].gameObject);
+
         var helper = new GameObject("P12CharacterPreviewBootstrap");
         var swap = helper.AddComponent<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>();
         swap.humanoidPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharPrefabPath);
+        Debug.Log($"[RAVELDIS_PREVIEW] Idempotent bootstrap count=1 (removed {existing.Length} prior)");
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, PreviewScenePath);
 

@@ -40,8 +40,8 @@ public static class P12LocomotionBuilder
                 Debug.LogWarning("[RAVELDIS_ANM] Missing FBX: " + path);
                 continue;
             }
-            // Import as Generic so Unity exposes exact Blender NLA bone-rotation curves (0 retarget loss)
-            imp.animationType = ModelImporterAnimationType.Generic;
+            // Standardize ALL 5 animation clips to Humanoid (CreateFromThisModel on matching skeleton+torso FBX)
+            imp.animationType = ModelImporterAnimationType.Human;
             imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             imp.importAnimation = true;
             imp.materialImportMode = ModelImporterMaterialImportMode.None;
