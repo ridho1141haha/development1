@@ -48,19 +48,6 @@ namespace Raveldis.Experiments.P12Character
                     spawnedHumanoid.transform.localRotation = Quaternion.FromToRotation(upDir, Vector3.up);
                 }
             }
-            // Dynamic grounding: align actual lowest mesh vertex / foot with CharacterController bottom!
-            spawnedHumanoid.transform.localPosition = Vector3.zero;
-            float targetBottomY = p1.Player != null ? p1.Player.bounds.min.y : 0f;
-            float lowestY = float.MaxValue;
-            foreach (var smr in spawnedHumanoid.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                if (smr.bounds.min.y < lowestY) lowestY = smr.bounds.min.y;
-            if (lowestY < float.MaxValue * 0.5f)
-            {
-                float dy = targetBottomY - lowestY;
-                spawnedHumanoid.transform.position += new Vector3(0f, dy, 0f);
-                Debug.Log($"[RAVELDIS_PREVIEW] Grounded EXACT | targetBottomY={targetBottomY:F3} | lowestY={lowestY:F3} | appliedDy={dy:F3} | localPos={spawnedHumanoid.transform.localPosition}");
-            }
-
             anim = spawnedHumanoid.GetComponent<Animator>();
             if (anim != null)
             {
@@ -69,15 +56,68 @@ namespace Raveldis.Experiments.P12Character
                 bridge.animator = anim;
                 bridge.controller = p1;
             }
+
+            // Wait for Animator Idle state to tick several frames so BakeMesh measures true rendered pose
+            yield return new WaitForSeconds(0.25f);
+            spawnedHumanoid.transform.localPosition = Vector3.zero;
+            if (anim != null) anim.Update(0f);
+
+            float groundY = p1.Player != null ? p1.Player.bounds.min.y : 0f;
+            if (p1.Player != null && Physics.Raycast(p1.Player.bounds.center, Vector3.down, out RaycastHit hit, 5f))
+                groundY = hit.point.y;
+
+            Transform hips = FindDeep(spawnedHumanoid.transform, "Hips");
+            Transform lFoot = FindDeep(spawnedHumanoid.transform, "LeftFoot");
+            Transform rFoot = FindDeep(spawnedHumanoid.transform, "RightFoot");
+            Transform lToes = FindDeep(spawnedHumanoid.transform, "LeftToes");
+            Transform rToes = FindDeep(spawnedHumanoid.transform, "RightToes");
+            Transform armT = FindDeep(spawnedHumanoid.transform, "Armature");
+
+            float bakedMinYBefore = MeasureFootwearBakedMinY(spawnedHumanoid);
+            Debug.Log($"[RAVELDIS_GND] BEFORE | groundY={groundY:F4} | ccMinY={(p1.Player != null ? p1.Player.bounds.min.y : 0f):F4} | bodyVisY={p1.BodyVisual.position.y:F4} | charY={spawnedHumanoid.transform.position.y:F4} | armY={(armT ? armT.position.y : 0f):F4} | hipsY={(hips ? hips.position.y : 0f):F4} | lFootY={(lFoot ? lFoot.position.y : 0f):F4} | rFootY={(rFoot ? rFoot.position.y : 0f):F4} | lToesY={(lToes ? lToes.position.y : 0f):F4} | rToesY={(rToes ? rToes.position.y : 0f):F4} | bakedFootMinY={bakedMinYBefore:F4}");
+
+            float dy = groundY - bakedMinYBefore;
+            spawnedHumanoid.transform.position += new Vector3(0f, dy, 0f);
+            float bakedMinYAfter = MeasureFootwearBakedMinY(spawnedHumanoid);
+            Debug.Log($"[RAVELDIS_GND] AFTER  | appliedDy={dy:F4} | bakedFootMinY={bakedMinYAfter:F4} | errorCm={(bakedMinYAfter - groundY) * 100f:F2}cm | localPos={spawnedHumanoid.transform.localPosition:F4}");
             Debug.Log("[RAVELDIS_PREVIEW] Humanoid v2.1 attached to HuluLaren BodyVisual (press [V] to toggle red block fallback).");
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-capturePreview"))
                 StartCoroutine(CaptureEvidenceRoutine());
         }
 
+        private static float MeasureFootwearBakedMinY(GameObject root)
+        {
+            float minY = float.MaxValue;
+            SkinnedMeshRenderer footwear = null;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.name.IndexOf("Footwear", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    footwear = smr;
+                    break;
+                }
+            }
+            var targets = footwear != null ? new[] { footwear } : root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var temp = new Mesh();
+            foreach (var smr in targets)
+            {
+                smr.BakeMesh(temp);
+                var verts = temp.vertices;
+                Matrix4x4 l2w = smr.transform.localToWorldMatrix;
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    float wy = l2w.MultiplyPoint3x4(verts[i]).y;
+                    if (wy < minY) minY = wy;
+                }
+            }
+            Destroy(temp);
+            return minY < float.MaxValue * 0.5f ? minY : root.transform.position.y;
+        }
+
         private IEnumerator CaptureEvidenceRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-CharacterPreview02\Evidence\Screenshots";
+            string outDir = @"D:\Raveldis-Releases\P1.2-CharacterPreview03\Evidence\Screenshots";
             Directory.CreateDirectory(outDir);
             var cam = Camera.main;
             Vector3 playerPos = p1.Player != null ? p1.Player.transform.position : Vector3.zero;
