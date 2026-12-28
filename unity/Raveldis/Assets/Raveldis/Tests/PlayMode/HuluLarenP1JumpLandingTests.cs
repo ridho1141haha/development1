@@ -79,7 +79,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
     [UnityTest]
     public IEnumerator E1_JumpTimingRegression_900Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jmp-900.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jmp-900.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "timing,fps,scenario,rep,status,jumps,max_y,elapsed_ms,falls" };
 
@@ -285,7 +285,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
     [UnityTest]
     public IEnumerator E2_LandingRegression_180Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005-land-180.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-005-land-180.csv");
         var rows = new List<string> { "fps,scenario,rep,status,stone_flag,surface,falls" };
 
         int total = 0, passed = 0, falseProofs = 0;
@@ -411,7 +411,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
         var airProfiles = new[] { AirControlProfileType.SoftAir, AirControlProfileType.BalancedAir, AirControlProfileType.BalancedPlus, AirControlProfileType.AgileAir };
 
         // --- E3: 936 Jump Sensitivity (4 air profiles x 234) ---
-        string e3Path = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005-jump-936.csv";
+        string e3Path = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-005-jump-936.csv");
         var e3Rows = new List<string> { "air_profile,direction,fps,speed_pct,offset_m,actual_takeoff_z,landing_z,outcome" };
         int e3Total = 0;
 
@@ -488,7 +488,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
         Assert.AreEqual(936, e3Total);
 
         // --- E4: 360 Mid-Air Correction Sweep (3 offsets x 5 delays x 3 FPS x 2 dirs x 4 air profiles) ---
-        string e4Path = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005-midair-360.csv";
+        string e4Path = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-005-midair-360.csv");
         var e4Rows = new List<string> { "air_profile,direction,fps,offset_m,target_delay_ms,actual_delay_ms,landing_z,outcome" };
         int e4Total = 0;
 
@@ -617,7 +617,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
     [UnityTest]
     public IEnumerator E3B_AnalogContinuousJumpSensitivity_234Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jump-analog-234.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-005a-jump-analog-234.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "method,air_profile,direction,fps,analog_pct,offset_m,actual_takeoff_z,landing_z,outcome" };
 

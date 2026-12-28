@@ -99,7 +99,7 @@ public class HuluLarenP1MobileTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_007_MobileControls_900Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-007-mobile-900.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-007-mobile-900.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "mode,fps,scenario,rep,status,owned_after,jumps,detail" };
 
@@ -447,7 +447,7 @@ public class HuluLarenP1MobileTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_007_REG17_REG18_WithActiveEventSystem()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-007-reg17-18.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-007-reg17-18.csv");
         var rows = new List<string> { "scenario,trial,status,event_system_count,detail" };
         int reg17 = 0, reg18 = 0;
 
@@ -504,7 +504,7 @@ public class HuluLarenP1MobileTests : InputTestFixture
     {
         yield return SpawnMobile(JoystickMode.Floating, 60, false);
 
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-007-layout-24.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-007-layout-24.csv");
         var rows = new List<string> { "resolution,safe_mode,scale,coverage_pct,in_safe,no_overlap,status" };
 
         var resolutions = new[]

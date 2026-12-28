@@ -110,7 +110,7 @@ public class HuluLarenP1CameraTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_006_CameraBenchmark_900Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-006-camera-900.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-006-camera-900.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string>
         {

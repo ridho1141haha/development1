@@ -14,7 +14,7 @@ public static class P12EnvironmentBuilder
     private const string ProdScenePath = "Assets/Raveldis/P1/HuluLarenP1.unity";
     private const string EnvScenePath = "Assets/Raveldis/Experiments/P12Environment/Scenes/HuluLaren_EnvironmentPreview02.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-EnvironmentPreview02\Windows\Raveldis.exe";
+    private static string OutExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-EnvironmentPreview02\Windows\Raveldis.exe");
 
     public static void BuildEnvironmentPreview01()
     {
@@ -57,6 +57,7 @@ public static class P12EnvironmentBuilder
             Directory.CreateDirectory(Path.GetDirectoryName(mPath));
             if (AssetDatabase.LoadAssetAtPath<Material>(mPath) == null)
                 AssetDatabase.CreateAsset(new Material(ws), mPath);
+            dressing.foliageWindMaterial = AssetDatabase.LoadAssetAtPath<Material>(mPath);
         }
 
         EditorSceneManager.MarkSceneDirty(scene);

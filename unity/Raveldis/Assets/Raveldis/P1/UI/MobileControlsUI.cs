@@ -34,6 +34,7 @@ namespace Raveldis.P1.UI
         private float cachedW = -1f;
         private float cachedH = -1f;
         private Rect cachedSafe;
+        private string cachedDebugMagnitude;
 
         private static Sprite circleSprite;
         private static Sprite ringSprite;
@@ -166,7 +167,7 @@ namespace Raveldis.P1.UI
 
         public void Tick(TouchInputReader touchReader, float dt)
         {
-            if (touchReader == null) return;
+            if (touchReader == null || canvasObj == null || !canvasObj.activeSelf) return;
 
             bool anyActive = touchReader.LeftTouchId >= 0 || touchReader.RightTouchId >= 0 ||
                              touchReader.PinchTouchId >= 0 || touchReader.JumpTouchId >= 0;
@@ -178,40 +179,51 @@ namespace Raveldis.P1.UI
             float targetJoyAlpha = joyActive ? settings.JoystickActiveOpacity : settings.JoystickIdleOpacity;
             float joySpeed = settings.JoystickFadeDuration > 0.001f ? (1f / settings.JoystickFadeDuration) : 100f;
             joyAlpha = Mathf.MoveTowards(joyAlpha, targetJoyAlpha, joySpeed * dt);
-            joystickGroup.alpha = joyAlpha;
+            if (!Mathf.Approximately(joystickGroup.alpha, joyAlpha))
+                joystickGroup.alpha = joyAlpha;
 
             Vector2 originScreen = joyActive ? touchReader.JoystickOriginScreen : touchReader.FixedJoystickCenterScreen;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, originScreen, null, out Vector2 localOrigin);
-            joystickRoot.localPosition = localOrigin;
+            if ((Vector2)joystickRoot.localPosition != localOrigin)
+                joystickRoot.localPosition = localOrigin;
 
             Vector2 stick = touchReader.Stick;
-            joystickThumb.anchoredPosition = stick * settings.JoystickMaxDisplacement;
+            Vector2 thumbPosition = stick * settings.JoystickMaxDisplacement;
+            if (joystickThumb.anchoredPosition != thumbPosition)
+                joystickThumb.anchoredPosition = thumbPosition;
 
             // Umpan balik radial intensitas (halus di 80%, penuh di 100%)
             float mag = stick.magnitude;
             if (mag < settings.JoystickDeadzone)
             {
-                joystickRing80.color = new Color(0.85f, 0.96f, 1f, 0.16f);
+                SetRingColor(new Color(0.85f, 0.96f, 1f, 0.16f));
             }
             else if (mag < settings.SweetSpotMarkerNormalized)
             {
                 float t = Mathf.InverseLerp(settings.JoystickDeadzone, settings.SweetSpotMarkerNormalized, mag);
-                joystickRing80.color = new Color(0.75f, 0.95f, 1f, Mathf.Lerp(0.22f, 0.58f, t));
+                SetRingColor(new Color(0.75f, 0.95f, 1f, Mathf.Lerp(0.22f, 0.58f, t)));
             }
             else if (mag < 0.97f)
             {
                 // Sweet-spot highlight around 80%
-                joystickRing80.color = new Color(0.55f, 1f, 0.85f, 0.88f);
+                SetRingColor(new Color(0.55f, 1f, 0.85f, 0.88f));
             }
             else
             {
-                joystickRing80.color = new Color(1f, 0.92f, 0.55f, 1f);
+                SetRingColor(new Color(1f, 0.92f, 0.55f, 1f));
             }
 
             if (debugMagnitudeText.gameObject.activeSelf != settings.ShowDebugMagnitude)
                 debugMagnitudeText.gameObject.SetActive(settings.ShowDebugMagnitude);
             if (settings.ShowDebugMagnitude)
-                debugMagnitudeText.text = $"{Mathf.RoundToInt(mag * 100f)}%";
+            {
+                string magnitudeText = $"{Mathf.RoundToInt(mag * 100f)}%";
+                if (cachedDebugMagnitude != magnitudeText)
+                {
+                    debugMagnitudeText.text = magnitudeText;
+                    cachedDebugMagnitude = magnitudeText;
+                }
+            }
 
             // Jump button feedback (visual animation never delays input)
             bool jPressed = touchReader.IsJumpVisualPressed;
@@ -220,8 +232,17 @@ namespace Raveldis.P1.UI
             float jumpSpeed = settings.JumpFeedbackDuration > 0.001f ? (1f / settings.JumpFeedbackDuration) : 100f;
             jumpAlpha = Mathf.MoveTowards(jumpAlpha, targetJumpAlpha, jumpSpeed * dt);
             jumpScale = Mathf.MoveTowards(jumpScale, targetJumpScale, jumpSpeed * dt);
-            jumpGroup.alpha = jumpAlpha;
-            jumpVisual.localScale = new Vector3(jumpScale, jumpScale, 1f);
+            if (!Mathf.Approximately(jumpGroup.alpha, jumpAlpha))
+                jumpGroup.alpha = jumpAlpha;
+            Vector3 visualScale = new Vector3(jumpScale, jumpScale, 1f);
+            if (jumpVisual.localScale != visualScale)
+                jumpVisual.localScale = visualScale;
+        }
+
+        private void SetRingColor(Color color)
+        {
+            if (joystickRing80.color != color)
+                joystickRing80.color = color;
         }
 
         public void ApplySafeArea(float screenW, float screenH, Rect safeArea, bool force = false)

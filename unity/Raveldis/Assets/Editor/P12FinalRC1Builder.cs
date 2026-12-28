@@ -18,6 +18,7 @@ public static class P12FinalRC1Builder
     private const string RcScenePath = "Assets/Raveldis/Experiments/P12Final/HuluLaren_P12_RC1.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
+    private const string FoliageMatPath = "Assets/Raveldis/Experiments/P12Environment/Materials/Keep_ToonFoliageWind.mat";
     private const string SkyMatPath = "Assets/Raveldis/Experiments/P12Lighting/Materials/Keep_ToonSky.mat";
 
     public static void BuildRC1WindowsAndAndroid()
@@ -27,7 +28,7 @@ public static class P12FinalRC1Builder
 
     public static void BuildRCWindowsAndAndroid()
     {
-        ValidateSourceInputs(out var charPrefab, out var riverMat, out var skyMat);
+        ValidateSourceInputs(out var charPrefab, out var riverMat, out var foliageMat, out var skyMat);
 
         var scene = EditorSceneManager.OpenScene(ProdScenePath, OpenSceneMode.Single);
         string rcSceneDir = Path.GetDirectoryName(RcScenePath);
@@ -46,6 +47,7 @@ public static class P12FinalRC1Builder
         var env = new GameObject("P12EnvironmentBootstrap").AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
         env.grassInstanceTarget = 6000;
         env.wheatInstanceTarget = 1800;
+        env.foliageWindMaterial = foliageMat;
         new GameObject("P12RiverBootstrap").AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>().riverMaterial = riverMat;
         new GameObject("P12ArchitectureBootstrap").AddComponent<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>();
         new GameObject("P12LightingBootstrap").AddComponent<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>().skyMaterial = skyMat;
@@ -89,7 +91,7 @@ public static class P12FinalRC1Builder
         EnsureBuildSucceeded("Android", andRep);
     }
 
-    private static void ValidateSourceInputs(out GameObject charPrefab, out Material riverMat, out Material skyMat)
+    private static void ValidateSourceInputs(out GameObject charPrefab, out Material riverMat, out Material foliageMat, out Material skyMat)
     {
         if (!File.Exists(ProdScenePath))
             FailValidation($"Explicit source scene not found: {ProdScenePath}");
@@ -105,6 +107,10 @@ public static class P12FinalRC1Builder
         riverMat = AssetDatabase.LoadAssetAtPath<Material>(RiverMatPath);
         if (riverMat == null)
             FailValidation($"Missing required river material: {RiverMatPath}");
+
+        foliageMat = AssetDatabase.LoadAssetAtPath<Material>(FoliageMatPath);
+        if (foliageMat == null)
+            FailValidation($"Missing required foliage material: {FoliageMatPath}");
 
         skyMat = AssetDatabase.LoadAssetAtPath<Material>(SkyMatPath);
         if (skyMat == null)

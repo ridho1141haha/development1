@@ -28,6 +28,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private CrossingTracker crossing;
     private RespawnController respawn;
     private DebugHUD hud;
+    private DebugHUDOverlay debugHudOverlay;
     private MobileControlsUI mobileUI;
     private NotificationManager notifications;
     private LocationBanner locationBanner;
@@ -119,12 +120,14 @@ public sealed class HuluLarenP1 : MonoBehaviour
     {
         if (hudSettings == null) hudSettings = new HUDSettings();
         hudSettings.Mode = mode;
+        if (debugHudOverlay != null)
+            debugHudOverlay.enabled = mode == HUDMode.Debug;
     }
 
     public void ToggleDebugHUD()
     {
         if (hudSettings == null) hudSettings = new HUDSettings();
-        hudSettings.Mode = hudSettings.Mode == HUDMode.Debug ? HUDMode.Player : HUDMode.Debug;
+        SetHUDMode(hudSettings.Mode == HUDMode.Debug ? HUDMode.Player : HUDMode.Debug);
     }
 
     public void SetStartingSideForTest(bool north)
@@ -176,7 +179,11 @@ public sealed class HuluLarenP1 : MonoBehaviour
         crossing = new CrossingTracker();
         respawn = new RespawnController(settings);
         hud = new DebugHUD();
+        debugHudOverlay = gameObject.AddComponent<DebugHUDOverlay>();
+        debugHudOverlay.Initialize(this);
+        debugHudOverlay.enabled = hudSettings.Mode == HUDMode.Debug;
         mobileUI = new MobileControlsUI(transform, mobileSettings);
+        mobileUI.Root.SetActive(ShouldShowMobileControls());
 
         notifications = new NotificationManager(hudSettings);
         locationBanner = new LocationBanner(hudSettings);
@@ -202,6 +209,21 @@ public sealed class HuluLarenP1 : MonoBehaviour
         mobileUI?.Dispose();
         feedbackPool?.Dispose();
         world?.Dispose();
+    }
+
+    internal void DrawDebugHUD()
+    {
+        hud?.Draw(hudSettings != null ? hudSettings.Mode : HUDMode.Player, crossing, respawn, motor, settings, cameraSettings, touchReader);
+    }
+
+    private static bool ShouldShowMobileControls()
+    {
+        if (Application.isMobilePlatform || Application.isEditor || Touchscreen.current != null)
+            return true;
+
+        string[] args = System.Environment.GetCommandLineArgs();
+        return System.Array.Exists(args, arg =>
+            arg == "-raveldisShowMobileUI" || arg == "-raveldisCaptureScreenshots");
     }
 
     void ResetInput()
@@ -273,5 +295,4 @@ public sealed class HuluLarenP1 : MonoBehaviour
         playerHUD?.Tick(lastStepDt);
     }
 
-    void OnGUI() => hud?.Draw(hudSettings != null ? hudSettings.Mode : HUDMode.Player, crossing, respawn, motor, settings, cameraSettings, touchReader);
 }

@@ -474,7 +474,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   characterPrefab: {fileID: 2080049597161096979, guid: 8f3d66aa2a9eea64da0cf8431a8fa36f, type: 3}
-  outCsv: D:\Raveldis-Reports\P1.2-005-Final\benchmark\char-perf-crowd.csv
+  outCsv: ''
 --- !u!4 &1454318580
 Transform:
   m_ObjectHideFlags: 0

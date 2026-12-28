@@ -83,7 +83,7 @@ Shader "Raveldis/Exp/ToonHybridBE"
                 half3 H = normalize(mainLight.direction + V);
 
                 // Subtle procedural grain for 20% semi-realistic B+E material feel (zero extra texture fetch cost)
-                half grain = sin(IN.positionWS.x * 11.0 + IN.positionWS.z * 7.0) * cos(IN.positionWS.y * 9.0) * 0.5 + 0.5;
+                half grain = sin(IN.uv.x * 113.0 + IN.uv.y * 71.0) * cos(IN.uv.y * 97.0) * 0.5 + 0.5;
                 half3 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).rgb;
                 half3 albedo = _BaseColor.rgb * tex * lerp(1.0, 0.88 + 0.24 * grain, _DetailStrength);
 
@@ -104,5 +104,6 @@ Shader "Raveldis/Exp/ToonHybridBE"
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
     }
 }

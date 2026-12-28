@@ -117,7 +117,7 @@ namespace Raveldis.Experiments.P12Character
 
         private IEnumerator CaptureEvidenceRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-CharacterPreview03\Evidence\Screenshots";
+            string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-CharacterPreview03\Evidence\Screenshots");
             Directory.CreateDirectory(outDir);
             var cam = Camera.main;
             Vector3 playerPos = p1.Player != null ? p1.Player.transform.position : Vector3.zero;

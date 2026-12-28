@@ -50,7 +50,7 @@ namespace Raveldis.Experiments.P12Budget
         private bool warming = true;
         private float warmupSec = 2.0f;
         private float measureSec = 4.0f;
-        private string outDir = @"D:\Raveldis-Reports\P1.2-002";
+        private string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\P1.2-002");
         private bool captureMode;
         private int ssStep;
 

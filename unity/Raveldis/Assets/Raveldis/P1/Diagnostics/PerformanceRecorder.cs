@@ -13,7 +13,7 @@ namespace Raveldis.P1.Diagnostics
     public sealed class PerformanceRecorder : IDisposable
     {
         private readonly HuluLarenP1 p1;
-        private readonly FrameTimeSampler sampler;
+        private FrameTimeSampler sampler;
         private readonly MemorySampler memory = new MemorySampler();
 
         private bool benchmarkActive;
@@ -43,7 +43,6 @@ namespace Raveldis.P1.Diagnostics
         public PerformanceRecorder(HuluLarenP1 p1)
         {
             this.p1 = p1;
-            sampler = new FrameTimeSampler(180000);
             ParseCommandLine();
         }
 
@@ -80,6 +79,7 @@ namespace Raveldis.P1.Diagnostics
 
             if (benchmarkActive)
             {
+                sampler = new FrameTimeSampler(180000);
                 // Pastikan waktu frame aktual: matikan Time.captureFramerate
                 Time.captureFramerate = 0;
                 QualitySettings.vSyncCount = 0;

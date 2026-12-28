@@ -13,7 +13,7 @@ public static class P12CharacterPreviewBuilder
     private const string ProdScenePath = "Assets/Raveldis/P1/HuluLarenP1.unity";
     private const string PreviewScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/HuluLaren_CharacterPreview03.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-CharacterPreview03\Windows\Raveldis.exe";
+    private static string OutExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-CharacterPreview03\Windows\Raveldis.exe");
 
     public static void BuildPreviewSceneAndExe()
     {

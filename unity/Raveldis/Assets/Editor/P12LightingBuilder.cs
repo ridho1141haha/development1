@@ -15,8 +15,9 @@ public static class P12LightingBuilder
     private const string LgtScenePath = "Assets/Raveldis/Experiments/P12Lighting/Scenes/HuluLaren_LightingPreview01.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
+    private const string FoliageMatPath = "Assets/Raveldis/Experiments/P12Environment/Materials/Keep_ToonFoliageWind.mat";
     private const string SkyMatPath = "Assets/Raveldis/Experiments/P12Lighting/Materials/Keep_ToonSky.mat";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-LightingPreview01\Windows\Raveldis.exe";
+    private static string OutExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-LightingPreview01\Windows\Raveldis.exe");
 
     public static void BuildLightingPreview01()
     {
@@ -61,6 +62,7 @@ public static class P12LightingBuilder
         var env = new GameObject("P12EnvironmentBootstrap").AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
         env.grassInstanceTarget = 6000;
         env.wheatInstanceTarget = 1800;
+        env.foliageWindMaterial = AssetDatabase.LoadAssetAtPath<Material>(FoliageMatPath);
         new GameObject("P12RiverBootstrap").AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>().riverMaterial = AssetDatabase.LoadAssetAtPath<Material>(RiverMatPath);
         new GameObject("P12ArchitectureBootstrap").AddComponent<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>();
         new GameObject("P12LightingBootstrap").AddComponent<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>().skyMaterial = skyMat;

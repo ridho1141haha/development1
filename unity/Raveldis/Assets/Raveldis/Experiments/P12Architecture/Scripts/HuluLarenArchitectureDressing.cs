@@ -20,15 +20,25 @@ namespace Raveldis.Experiments.P12Architecture
         public float sailSpinSpeedDeg = 18.0f;
         private Transform rotorHub;
         private Shader litShader;
+        private GameObject architectureRoot;
+        private readonly List<Material> runtimeMaterials = new List<Material>();
+        private readonly List<Mesh> combinedMeshes = new List<Mesh>();
 
         void Start()
         {
             litShader = Shader.Find("Universal Render Pipeline/Lit");
             HidePlaceholderVisuals();
             BuildArchitecture();
+            StartCoroutine(HidePlaceholderVisualsAfterBootstrap());
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureArch"))
                 StartCoroutine(CaptureArchRoutine());
+        }
+
+        private IEnumerator HidePlaceholderVisualsAfterBootstrap()
+        {
+            yield return null;
+            HidePlaceholderVisuals();
         }
 
         void Update()
@@ -47,6 +57,7 @@ namespace Raveldis.Experiments.P12Architecture
             }
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            runtimeMaterials.Add(m);
             return m;
         }
 
@@ -60,7 +71,14 @@ namespace Raveldis.Experiments.P12Architecture
             foreach (var mr in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (legacyNames.Contains(mr.gameObject.name))
+                {
                     mr.enabled = false;
+                    if (string.Equals(mr.gameObject.name, "Mill", StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var collider in mr.gameObject.GetComponents<Collider>())
+                            collider.enabled = false;
+                    }
+                }
             }
         }
 
@@ -92,8 +110,9 @@ namespace Raveldis.Experiments.P12Architecture
 
         private void BuildArchitecture()
         {
-            var root = new GameObject("P12_HuluLaren_Architecture");
-            root.transform.SetParent(transform, false);
+            architectureRoot = new GameObject("P12_HuluLaren_Architecture");
+            architectureRoot.transform.SetParent(transform, false);
+            var root = architectureRoot;
 
             var stoneMat   = MakeMat("#B8AD91", 0.05f);
             var plasterMat = MakeMat("#D8C7A5", 0.04f);
@@ -111,6 +130,9 @@ namespace Raveldis.Experiments.P12Architecture
             var mill = new GameObject("ENV_Laren_Windmill_01");
             mill.transform.SetParent(root.transform, false);
             mill.transform.position = new Vector3(3.2f, 0f, 8.8f);
+            var millCollider = mill.AddComponent<BoxCollider>();
+            millCollider.center = new Vector3(0f, 3.8f, 0f);
+            millCollider.size = new Vector3(3.35f, 7.4f, 3.35f);
 
             // Limestone foundation (#B8AD91) + 3-step entrance stair
             AddCyl(mill.transform, "Foundation", new Vector3(0f, 0.9f, 0f), new Vector3(4.1f, 0.9f, 4.1f), stoneMat);
@@ -226,6 +248,9 @@ namespace Raveldis.Experiments.P12Architecture
             cart.transform.SetParent(props.transform, false);
             cart.transform.position = new Vector3(-3.6f, 0.48f, -10.8f);
             cart.transform.localEulerAngles = new Vector3(0f, -26f, 0f);
+            var cartCollider = cart.AddComponent<BoxCollider>();
+            cartCollider.center = new Vector3(0f, 0.38f, 0f);
+            cartCollider.size = new Vector3(1.45f, 0.76f, 2.2f);
             AddBox(cart.transform, "CartBed", new Vector3(0f, 0.12f, 0f), new Vector3(1.35f, 0.14f, 2.15f), oakMat);
             AddBox(cart.transform, "CartSide_L", new Vector3(-0.62f, 0.40f, 0f), new Vector3(0.10f, 0.46f, 2.15f), plankB);
             AddBox(cart.transform, "CartSide_R", new Vector3( 0.62f, 0.40f, 0f), new Vector3(0.10f, 0.46f, 2.15f), plankB);
@@ -240,13 +265,29 @@ namespace Raveldis.Experiments.P12Architecture
             var exclude = new HashSet<Transform>();
             if (rotorHub != null) exclude.Add(rotorHub);
             StaticBatchOptimizer.CombineByMaterial(root, exclude);
+            var combinedRoot = root.transform.Find("CombinedStaticMeshes");
+            if (combinedRoot != null)
+            {
+                foreach (var filter in combinedRoot.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh != null) combinedMeshes.Add(filter.sharedMesh);
+            }
 
             Debug.Log("[RAVELDIS_ARCH] BUILT_OPTIMIZED | windmill=ENV_Laren_Windmill_01 | bridge=17planks | props=sacks/crates/barrels/hay/cart");
         }
 
+        private void OnDestroy()
+        {
+            if (architectureRoot != null)
+                Destroy(architectureRoot);
+            for (int i = 0; i < combinedMeshes.Count; i++)
+                if (combinedMeshes[i] != null) Destroy(combinedMeshes[i]);
+            for (int i = 0; i < runtimeMaterials.Count; i++)
+                if (runtimeMaterials[i] != null) Destroy(runtimeMaterials[i]);
+        }
+
         private IEnumerator CaptureArchRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-ArchitecturePreview01\Evidence\Screenshots";
+            string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-ArchitecturePreview01\Evidence\Screenshots");
             Directory.CreateDirectory(outDir);
             var drawRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             yield return new WaitForSeconds(0.9f);

@@ -66,6 +66,7 @@ namespace Raveldis.P1.Feedback
             if (sh == null) sh = Shader.Find("Sprites/Default");
             if (sh == null) sh = Shader.Find("Universal Render Pipeline/Lit");
             sharedMat = sh != null ? new Material(sh) : null;
+            ConfigureTransparentMaterial(sharedMat);
 
             int cap = Mathf.Max(4, capacity);
             items = new PoolItem[cap];
@@ -198,6 +199,22 @@ namespace Raveldis.P1.Feedback
             propBlock.SetColor(BaseColorId, c);
             propBlock.SetColor(ColorId, c);
             rend.SetPropertyBlock(propBlock);
+        }
+
+        private static void ConfigureTransparentMaterial(Material material)
+        {
+            if (material == null || material.shader.name == "Sprites/Default") return;
+            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);
+            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 0f);
+            if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (material.HasProperty("_SrcBlendAlpha")) material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            if (material.HasProperty("_DstBlendAlpha")) material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         }
     }
 }

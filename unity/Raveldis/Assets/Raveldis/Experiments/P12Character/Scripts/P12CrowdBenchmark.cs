@@ -15,7 +15,7 @@ namespace Raveldis.Experiments.P12Character
     public sealed class P12CrowdBenchmark : MonoBehaviour
     {
         public GameObject characterPrefab;
-        public string outCsv = @"D:\Raveldis-Reports\P1.2-005-Final\benchmark\char-perf-crowd.csv";
+        public string outCsv;
 
         private readonly int[] counts = { 1, 5, 10, 20, 30, 50 };
         private readonly List<GameObject> spawned = new List<GameObject>();
@@ -40,7 +40,10 @@ namespace Raveldis.Experiments.P12Character
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             Application.runInBackground = true;
-            Directory.CreateDirectory(Path.GetDirectoryName(outCsv));
+            if (string.IsNullOrWhiteSpace(outCsv))
+                outCsv = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\P1.2-005-Final\benchmark\char-perf-crowd.csv");
+            else
+                Directory.CreateDirectory(Path.GetDirectoryName(outCsv));
 
             drawRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             batchRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");

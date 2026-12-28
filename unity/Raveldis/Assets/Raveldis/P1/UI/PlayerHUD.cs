@@ -23,6 +23,11 @@ namespace Raveldis.P1.UI
         private readonly CanvasGroup[] notifGroups = new CanvasGroup[2];
         private readonly Image[] notifAccents = new Image[2];
         private readonly Text[] notifTexts = new Text[2];
+        private readonly string[] cachedNotifMessages = new string[2];
+        private readonly FeedbackAccent[] cachedNotifAccents = new FeedbackAccent[2];
+        private readonly bool[] hasCachedNotifAppearance = new bool[2];
+        private string cachedBannerRegion;
+        private string cachedBannerArea;
 
         private float cachedW = -1f;
         private float cachedH = -1f;
@@ -143,8 +148,16 @@ namespace Raveldis.P1.UI
                 bannerGroup.alpha = showBanner ? banner.Alpha : 0f;
                 if (showBanner)
                 {
-                    bannerRegionText.text = banner.RegionTitle;
-                    bannerAreaText.text = banner.AreaSubtitle;
+                    if (cachedBannerRegion != banner.RegionTitle)
+                    {
+                        cachedBannerRegion = banner.RegionTitle;
+                        bannerRegionText.text = cachedBannerRegion;
+                    }
+                    if (cachedBannerArea != banner.AreaSubtitle)
+                    {
+                        cachedBannerArea = banner.AreaSubtitle;
+                        bannerAreaText.text = cachedBannerArea;
+                    }
                 }
             }
 
@@ -161,10 +174,21 @@ namespace Raveldis.P1.UI
                 Color accent = HUDSettings.GetAccentColor(item.Accent);
                 string glyph = HUDSettings.GetAccentGlyph(item.Accent);
                 float fadeOut = item.Remaining < 0.35f ? Mathf.Clamp01(item.Remaining / 0.35f) : 1f;
+                bool appearanceChanged = !hasCachedNotifAppearance[i] || cachedNotifAccents[i] != item.Accent;
 
                 notifGroups[i].alpha = fadeOut;
-                notifAccents[i].color = accent;
-                notifTexts[i].text = $"{glyph}  {item.Message}";
+                if (appearanceChanged)
+                {
+                    notifAccents[i].color = accent;
+                }
+
+                if (appearanceChanged || cachedNotifMessages[i] != item.Message)
+                {
+                    notifTexts[i].text = $"{glyph}  {item.Message}";
+                    cachedNotifMessages[i] = item.Message;
+                    cachedNotifAccents[i] = item.Accent;
+                    hasCachedNotifAppearance[i] = true;
+                }
             }
         }
 

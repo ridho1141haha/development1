@@ -53,7 +53,7 @@ public class HuluLarenP1MultitouchTests : InputTestFixture
     [OneTimeTearDown]
     public void WriteCsv()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-001-multitouch.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-001-multitouch.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         File.WriteAllLines(outPath, CsvRows);
         Debug.Log("[RAVELDIS_P11_001] Saved multitouch CSV: " + outPath + " (" + (CsvRows.Count - 1) + " trials)");

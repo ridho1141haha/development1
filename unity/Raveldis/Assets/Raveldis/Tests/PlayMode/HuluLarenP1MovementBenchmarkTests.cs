@@ -65,7 +65,7 @@ public class HuluLarenP1MovementBenchmarkTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_003_MovementBenchmark_450Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-003-movement-benchmark.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-003-movement-benchmark.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "profile,fps,scenario,rep,status,metric_a,metric_b,max_speed" };
 
@@ -316,7 +316,7 @@ public class HuluLarenP1MovementBenchmarkTests : InputTestFixture
     {
         foreach (var prof in new[] { MovementProfileType.Responsive, MovementProfileType.Weighted })
         {
-            string outPath = $@"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-003-jump-{prof.ToString().ToLowerInvariant()}.csv";
+            string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath($@"Reports\AG-20261226-1435\P1-Closure\p1.1-003-jump-{prof.ToString().ToLowerInvariant()}.csv");
             var rows = new List<string> { "profile,direction,fps,speed_pct,offset_m,actual_takeoff_z,takeoff_speed,landing_z,outcome" };
 
             int total = 0, hits = 0, shorts = 0, overs = 0;

@@ -40,6 +40,7 @@ namespace Raveldis.Experiments.P12Interaction
         private float footDistAccum;
         private HuluLarenP1 p1;
         private AudioSource windAudio, riverAudio;
+        private AudioClip windClip, riverClip;
 
         void Start()
         {
@@ -115,9 +116,9 @@ namespace Raveldis.Experiments.P12Interaction
                 lpR = lpR * 0.92f + white2 * 0.08f;
                 riverSamples[i] = lpR * 0.55f;
             }
-            var windClip = AudioClip.Create("Raveldis_ProceduralWind", len, 1, sampleRate, false);
+            windClip = AudioClip.Create("Raveldis_ProceduralWind", len, 1, sampleRate, false);
             windClip.SetData(windSamples, 0);
-            var riverClip = AudioClip.Create("Raveldis_ProceduralRiver", len, 1, sampleRate, false);
+            riverClip = AudioClip.Create("Raveldis_ProceduralRiver", len, 1, sampleRate, false);
             riverClip.SetData(riverSamples, 0);
 
             windAudio = gameObject.AddComponent<AudioSource>();
@@ -239,6 +240,14 @@ namespace Raveldis.Experiments.P12Interaction
                     return true;
             }
             return false;
+        }
+
+        void OnDestroy()
+        {
+            for (int i = 0; i < fpMat.Length; i++)
+                if (fpMat[i] != null) Destroy(fpMat[i]);
+            if (windClip != null) Destroy(windClip);
+            if (riverClip != null) Destroy(riverClip);
         }
     }
 }

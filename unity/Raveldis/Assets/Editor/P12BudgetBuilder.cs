@@ -16,7 +16,7 @@ public static class P12BudgetBuilder
         host.AddComponent<P12BudgetBenchmark>();
         EditorSceneManager.SaveScene(scene, ArenaScenePath);
 
-        string outDir = @"D:\Raveldis-Builds\P1.2-002-Bench\Windows";
+        string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Builds\P1.2-002-Bench\Windows");
         Directory.CreateDirectory(outDir);
         string exePath = Path.Combine(outDir, "P12BudgetBench.exe");
 

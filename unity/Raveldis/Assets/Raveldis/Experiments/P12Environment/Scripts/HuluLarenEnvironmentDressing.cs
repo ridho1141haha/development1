@@ -20,19 +20,21 @@ namespace Raveldis.Experiments.P12Environment
     {
         public GameObject modularFencePrefab;
         public GameObject limestoneRockPrefab;
+        public Material foliageWindMaterial;
         public int grassInstanceTarget = 6000;
         public int wheatInstanceTarget = 1800;
         public bool windEnabled = true;
 
-        private Transform grassGroup, wheatGroup, flowerGroup;
+        private Material grassWindMaterial, wheatWindMaterial;
         private Shader litShader;
-        private bool built;
+        private GameObject environmentRoot;
+        private readonly List<Material> runtimeMaterials = new List<Material>();
+        private readonly List<Mesh> runtimeMeshes = new List<Mesh>();
 
         void Start()
         {
             litShader = Shader.Find("Universal Render Pipeline/Lit");
             BuildEnvironment();
-            built = true;
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureEnv"))
                 StartCoroutine(CaptureEnvRoutine());
@@ -41,16 +43,10 @@ namespace Raveldis.Experiments.P12Environment
         void Update()
         {
             if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
+            {
                 windEnabled = !windEnabled;
-
-            if (!built || !windEnabled) return;
-            // Subtle global breeze shear on wheat/grass groups (zero GC alloc!)
-            float t = Time.time;
-            float sway = Mathf.Sin(t * 1.65f) * 0.018f + Mathf.Sin(t * 0.72f) * 0.012f;
-            if (wheatGroup != null)
-                wheatGroup.localRotation = Quaternion.Euler(sway * 52f, 0f, sway * 34f);
-            if (grassGroup != null)
-                grassGroup.localRotation = Quaternion.Euler(sway * 22f, 0f, sway * 16f);
+                ApplyWindState();
+            }
         }
 
         private Material MakeMat(string hex, float smoothness = 0.05f)
@@ -63,6 +59,7 @@ namespace Raveldis.Experiments.P12Environment
             }
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            runtimeMaterials.Add(m);
             return m;
         }
 
@@ -112,6 +109,7 @@ namespace Raveldis.Experiments.P12Environment
         private GameObject FinishCombinedMesh(Transform parent, string name, List<Vector3> verts, List<Vector3> norms, List<int> tris, Material mat)
         {
             var mesh = new Mesh { name = name };
+            runtimeMeshes.Add(mesh);
             if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
@@ -129,8 +127,9 @@ namespace Raveldis.Experiments.P12Environment
 
         private void BuildEnvironment()
         {
-            var root = new GameObject("P12_HuluLaren_Dressing");
-            root.transform.SetParent(transform, false);
+            environmentRoot = new GameObject("P12_HuluLaren_Dressing");
+            environmentRoot.transform.SetParent(transform, false);
+            var root = environmentRoot;
             var rng = new System.Random(42);
 
             // 1. Dirt road (#A17A50) with two worn cart-wheel ruts leading to bridge
@@ -191,8 +190,8 @@ namespace Raveldis.Experiments.P12Environment
                 AddCrossTuft(gv, gn, gt, new Vector3(x, 0.0f, z), w, h, (float)rng.NextDouble() * Mathf.PI);
                 placedGrass++;
             }
-            var grassGo = FinishCombinedMesh(root.transform, "Grass_Chunked_6000", gv, gn, gt, MakeMat("#92B84F"));
-            grassGroup = grassGo.transform;
+            grassWindMaterial = MakeFoliageMaterial("#92B84F", "#B6D06D");
+            var grassGo = FinishCombinedMesh(root.transform, "Grass_Chunked_6000", gv, gn, gt, grassWindMaterial);
 
             // 3. Golden Wheat Fields (rich #E5B946 rows in SE + NW plots!)
             var wv = new List<Vector3>(1500 * 8);
@@ -202,8 +201,8 @@ namespace Raveldis.Experiments.P12Environment
             placedWheat += AddWheatPlot(wv, wn, wt, rng, 3.0f, 12.2f, -12.0f, -4.5f, 0.52f, 0.44f);
             placedWheat += AddWheatPlot(wv, wn, wt, rng, -12.5f, -6.5f, 5.2f, 11.2f, 0.56f, 0.48f);
             placedWheat += AddWheatPlot(wv, wn, wt, rng, 5.5f, 12.2f, 5.2f, 11.2f, 0.56f, 0.48f);
-            var wheatGo = FinishCombinedMesh(root.transform, "Wheat_Golden_Chunked", wv, wn, wt, MakeMat("#E5B946"));
-            wheatGroup = wheatGo.transform;
+            wheatWindMaterial = MakeFoliageMaterial("#D6A835", "#F2D36B");
+            var wheatGo = FinishCombinedMesh(root.transform, "Wheat_Golden_Chunked", wv, wn, wt, wheatWindMaterial);
 
             // 4. Wildflowers (warm cream tufts scattered along borders)
             var fv = new List<Vector3>(240 * 8);
@@ -219,7 +218,6 @@ namespace Raveldis.Experiments.P12Environment
                 placedFlowers++;
             }
             var flowerGo = FinishCombinedMesh(root.transform, "Wildflowers_Chunked", fv, fn, ft, MakeMat("#F8EAB8"));
-            flowerGroup = flowerGo.transform;
 
             // 5. Stylized Matte Trees (TREE-01/02/03) + Shrubs + Limestone Rocks + Wooden Fences
             var trunkMat = MakeMat("#60442F");
@@ -274,7 +272,6 @@ namespace Raveldis.Experiments.P12Environment
             {
                 var f = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 f.name = $"WoodenFence_Rail_{i + 1}";
-                Destroy(f.GetComponent<Collider>());
                 f.transform.SetParent(root.transform, false);
                 f.transform.position = new Vector3(3.4f + i * 2.0f, 0.62f, -4.15f);
                 f.transform.localScale = new Vector3(1.95f, 0.12f, 0.10f);
@@ -282,7 +279,6 @@ namespace Raveldis.Experiments.P12Environment
 
                 var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 post.name = $"WoodenFence_Post_{i + 1}";
-                Destroy(post.GetComponent<Collider>());
                 post.transform.SetParent(root.transform, false);
                 post.transform.position = new Vector3(2.45f + i * 2.0f, 0.45f, -4.15f);
                 post.transform.localScale = new Vector3(0.14f, 0.90f, 0.14f);
@@ -290,6 +286,41 @@ namespace Raveldis.Experiments.P12Environment
             }
 
             Debug.Log($"[RAVELDIS_ENV] BUILT_CHUNKED | grass={placedGrass} | wheat={placedWheat} | flowers={placedFlowers} | trees={treeSpecs.Length} | wind={windEnabled}");
+            ApplyWindState();
+        }
+
+        private Material MakeFoliageMaterial(string baseColor, string tipColor)
+        {
+            Material material = foliageWindMaterial != null
+                ? new Material(foliageWindMaterial)
+                : new Material(litShader);
+            if (ColorUtility.TryParseHtmlString(baseColor, out Color baseTint) && material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", baseTint);
+            if (ColorUtility.TryParseHtmlString(tipColor, out Color tipTint) && material.HasProperty("_TipColor"))
+                material.SetColor("_TipColor", tipTint);
+            if (material.HasProperty("_HeightScale"))
+                material.SetFloat("_HeightScale", baseColor == "#92B84F" ? 2.2f : 1.0f);
+            runtimeMaterials.Add(material);
+            return material;
+        }
+
+        private void ApplyWindState()
+        {
+            float speed = windEnabled ? 1.65f : 0f;
+            if (grassWindMaterial != null && grassWindMaterial.HasProperty("_WindSpeed"))
+                grassWindMaterial.SetFloat("_WindSpeed", speed);
+            if (wheatWindMaterial != null && wheatWindMaterial.HasProperty("_WindSpeed"))
+                wheatWindMaterial.SetFloat("_WindSpeed", speed);
+        }
+
+        private void OnDestroy()
+        {
+            if (environmentRoot != null)
+                Destroy(environmentRoot);
+            for (int i = 0; i < runtimeMeshes.Count; i++)
+                if (runtimeMeshes[i] != null) Destroy(runtimeMeshes[i]);
+            for (int i = 0; i < runtimeMaterials.Count; i++)
+                if (runtimeMaterials[i] != null) Destroy(runtimeMaterials[i]);
         }
 
         private int AddWheatPlot(List<Vector3> v, List<Vector3> n, List<int> t, System.Random rng, float xMin, float xMax, float zMin, float zMax, float rowStep, float colStep)
@@ -349,7 +380,7 @@ namespace Raveldis.Experiments.P12Environment
 
         private IEnumerator CaptureEnvRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-EnvironmentPreview02\Evidence\Screenshots";
+            string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-EnvironmentPreview02\Evidence\Screenshots");
             Directory.CreateDirectory(outDir);
             var drawRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             yield return new WaitForSeconds(0.9f);

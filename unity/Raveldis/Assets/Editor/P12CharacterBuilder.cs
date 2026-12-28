@@ -169,7 +169,7 @@ public static class P12CharacterBuilder
 
         EditorSceneManager.SaveScene(scene, ScenePath);
 
-        string outCsv = @"D:\Raveldis-Art\Characters\HumanPrototype01\Validation\unity-character-audit.csv";
+        string outCsv = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Art\Characters\HumanPrototype01\Validation\unity-character-audit.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outCsv));
         var rows = new List<string>
         {

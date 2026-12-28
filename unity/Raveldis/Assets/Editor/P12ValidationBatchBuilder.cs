@@ -11,8 +11,8 @@ public static class P12ValidationBatchBuilder
 {
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string CrowdScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/P12CrowdBench.unity";
-    private const string CrowdExePath = @"D:\Raveldis-Builds\P1.2-005-CrowdBench\Windows\P12CrowdBench.exe";
-    private const string AndroidApkPath = @"D:\Raveldis-Builds\P1.2-005-AndroidCheck\Raveldis.apk";
+    private static string CrowdExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Builds\P1.2-005-CrowdBench\Windows\P12CrowdBench.exe");
+    private static string AndroidApkPath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Builds\P1.2-005-AndroidCheck\Raveldis.apk");
     private const string PreviewScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/HuluLaren_CharacterPreview03.unity";
 
     public static void BuildCrowdBenchWindows()

@@ -27,6 +27,7 @@ Shader "Raveldis/Exp/ToonRiver"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -42,6 +43,7 @@ Shader "Raveldis/Exp/ToonRiver"
                 float4 positionCS : SV_POSITION;
                 float3 posWS      : TEXCOORD0;
                 float2 uv         : TEXCOORD1;
+                float fogCoord    : TEXCOORD2;
             };
 
             CBUFFER_START(UnityPerMaterial)
@@ -66,6 +68,7 @@ Shader "Raveldis/Exp/ToonRiver"
                 OUT.posWS = ws;
                 OUT.uv = IN.uv;
                 OUT.positionCS = TransformWorldToHClip(ws);
+                OUT.fogCoord = ComputeFogFactor(OUT.positionCS.z);
                 return OUT;
             }
 
@@ -98,6 +101,7 @@ Shader "Raveldis/Exp/ToonRiver"
                 float3 viewDir = normalize(_WorldSpaceCameraPos - IN.posWS);
                 float fres = pow(1.0 - saturate(viewDir.y), 3.0) * 0.28;
                 waterCol = lerp(waterCol, _HighlightColor.rgb, fres);
+                waterCol = MixFog(waterCol, IN.fogCoord);
 
                 float alpha = lerp(_ShallowColor.a, _DeepColor.a, edgeDist);
                 alpha = max(alpha, foam * 0.95);

@@ -311,7 +311,7 @@ public class HuluLarenP1ModularEquivalenceTests : InputTestFixture
     [UnityTest]
     public IEnumerator PhysicsEquivalence_234JumpSweep()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-002-jump-sensitivity.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-002-jump-sensitivity.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "direction,fps,speed_pct,offset_m,target_takeoff_z,actual_takeoff_z,landing_z,stone_hit,outcome" };
 

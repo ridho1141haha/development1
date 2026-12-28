@@ -19,8 +19,12 @@ namespace Raveldis.Experiments.P12River
     {
         public Material riverMaterial;
         private readonly List<Transform> foamRings = new List<Transform>();
+        private readonly List<Vector3> foamRingBaseScales = new List<Vector3>();
+        private readonly List<Material> runtimeMaterials = new List<Material>();
         private int qualityPreset = 1; // 0=Low, 1=Medium, 2=High
         private Material activeMat;
+        private GameObject riverRoot;
+        private Mesh riverMesh;
 
         void Start()
         {
@@ -34,12 +38,35 @@ namespace Raveldis.Experiments.P12River
                 activeMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 activeMat.SetColor("_BaseColor", new Color(0.21f, 0.62f, 0.64f, 0.90f));
             }
+            if (activeMat != null) runtimeMaterials.Add(activeMat);
 
             BuildRiver();
             ApplyPreset(qualityPreset);
+            StartCoroutine(HideLegacyRiverAfterBootstrap());
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureRiver"))
                 StartCoroutine(CaptureRiverRoutine());
+        }
+
+        private IEnumerator HideLegacyRiverAfterBootstrap()
+        {
+            yield return null;
+            HideLegacyRiverVisuals();
+        }
+
+        private void HideLegacyRiverVisuals()
+        {
+            if (riverRoot == null) return;
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (r.gameObject.name.IndexOf("River", StringComparison.OrdinalIgnoreCase) >= 0
+                    || r.gameObject.name.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0
+                    || string.Equals(r.gameObject.name, "Current", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!r.transform.IsChildOf(riverRoot.transform))
+                        r.enabled = false;
+                }
+            }
         }
 
         void Update()
@@ -52,16 +79,14 @@ namespace Raveldis.Experiments.P12River
             }
 
             // Gentle pulsing foam collar breathing around stones/island (zero GC alloc)
-            float pulse = 1.0f + Mathf.Sin(Time.time * 2.2f) * 0.045f;
             for (int i = 0; i < foamRings.Count; i++)
             {
                 var t = foamRings[i];
                 if (t == null) continue;
-                Vector3 baseS = t.localScale;
-                t.localScale = new Vector3(baseS.x, baseS.y, baseS.z) * (i % 2 == 0 ? 1f : 1f);
+                Vector3 baseS = foamRingBaseScales[i];
+                float ringPulse = 1f + Mathf.Sin(Time.time * 2.2f + i * 0.55f) * 0.045f;
+                t.localScale = new Vector3(baseS.x * ringPulse, baseS.y, baseS.z * ringPulse);
             }
-            if (foamRings.Count > 0 && foamRings[0] != null)
-                foamRings[0].parent.localScale = new Vector3(1f, pulse, 1f);
         }
 
         private void ApplyPreset(int preset)
@@ -127,22 +152,16 @@ namespace Raveldis.Experiments.P12River
 
         private void BuildRiver()
         {
-            var root = new GameObject("P12_StylizedRiver");
-            root.transform.SetParent(transform, false);
+            riverRoot = new GameObject("P12_StylizedRiver");
+            riverRoot.transform.SetParent(transform, false);
+            var root = riverRoot;
 
             // Hide original flat blue river cube visual ONLY (keep any colliders/triggers intact!)
-            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
-            {
-                if (r.gameObject.name.IndexOf("River", StringComparison.OrdinalIgnoreCase) >= 0
-                    || r.gameObject.name.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    if (!r.transform.IsChildOf(root.transform))
-                        r.enabled = false;
-                }
-            }
+            HideLegacyRiverVisuals();
 
             // 1. Visual-only riverbed (#245969 / sandy pebbles, ZERO colliders!)
             var bedMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            runtimeMaterials.Add(bedMat);
             bedMat.SetColor("_BaseColor", new Color(0.14f, 0.35f, 0.41f));
             if (bedMat.HasProperty("_Smoothness")) bedMat.SetFloat("_Smoothness", 0.05f);
             var bed = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -154,6 +173,7 @@ namespace Raveldis.Experiments.P12River
             bed.GetComponent<Renderer>().sharedMaterial = bedMat;
 
             var pebbleMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            runtimeMaterials.Add(pebbleMat);
             pebbleMat.SetColor("_BaseColor", new Color(0.32f, 0.46f, 0.45f));
             var rng = new System.Random(77);
             for (int i = 0; i < 24; i++)
@@ -172,7 +192,8 @@ namespace Raveldis.Experiments.P12River
             surf.transform.SetParent(root.transform, false);
             surf.transform.position = new Vector3(0f, -0.14f, 0.45f);
             var mf = surf.AddComponent<MeshFilter>();
-            mf.sharedMesh = BuildSubdividedPlane(26.0f, 7.2f, 40, 12);
+            riverMesh = BuildSubdividedPlane(26.0f, 7.2f, 40, 12);
+            mf.sharedMesh = riverMesh;
             var mr = surf.AddComponent<MeshRenderer>();
             mr.sharedMaterial = activeMat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
@@ -181,6 +202,7 @@ namespace Raveldis.Experiments.P12River
             var foamRoot = new GameObject("FoamCollars").transform;
             foamRoot.SetParent(root.transform, false);
             var foamMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            runtimeMaterials.Add(foamMat);
             foamMat.SetColor("_BaseColor", new Color(0.90f, 0.96f, 0.91f));
             if (foamMat.HasProperty("_Smoothness")) foamMat.SetFloat("_Smoothness", 0.08f);
 
@@ -202,14 +224,25 @@ namespace Raveldis.Experiments.P12River
                 f.transform.localScale = scale;
                 f.GetComponent<Renderer>().sharedMaterial = foamMat;
                 foamRings.Add(f.transform);
+                foamRingBaseScales.Add(scale);
             }
 
             Debug.Log("[RAVELDIS_RIVER] BUILT | palette=#65C7B1/#359DA2/#256F86 | foamRings=" + foamRings.Count + " | pebbles=24");
         }
 
+        private void OnDestroy()
+        {
+            if (riverRoot != null)
+                Destroy(riverRoot);
+            if (riverMesh != null)
+                Destroy(riverMesh);
+            for (int i = 0; i < runtimeMaterials.Count; i++)
+                if (runtimeMaterials[i] != null) Destroy(runtimeMaterials[i]);
+        }
+
         private IEnumerator CaptureRiverRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-RiverPreview01\Evidence\Screenshots";
+            string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-RiverPreview01\Evidence\Screenshots");
             Directory.CreateDirectory(outDir);
             var drawRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             yield return new WaitForSeconds(0.9f);

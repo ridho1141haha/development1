@@ -14,7 +14,8 @@ public static class P12ArchitectureBuilder
     private const string ArchScenePath = "Assets/Raveldis/Experiments/P12Architecture/Scenes/HuluLaren_ArchitecturePreview01.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-ArchitecturePreview01\Windows\Raveldis.exe";
+    private const string FoliageMatPath = "Assets/Raveldis/Experiments/P12Environment/Materials/Keep_ToonFoliageWind.mat";
+    private static string OutExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-ArchitecturePreview01\Windows\Raveldis.exe");
 
     public static void BuildArchitecturePreview01()
     {
@@ -50,6 +51,7 @@ public static class P12ArchitectureBuilder
         var env = envGo.AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
         env.grassInstanceTarget = 6000;
         env.wheatInstanceTarget = 1800;
+        env.foliageWindMaterial = AssetDatabase.LoadAssetAtPath<Material>(FoliageMatPath);
 
         var rivGo = new GameObject("P12RiverBootstrap");
         rivGo.AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>().riverMaterial = AssetDatabase.LoadAssetAtPath<Material>(RiverMatPath);

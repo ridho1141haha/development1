@@ -14,7 +14,7 @@ public static class P12FinalValidator
 
     public static void RunPerMeshAndAnimationAudit()
     {
-        string outDir = @"D:\Raveldis-Reports\P1.2-005-Final\evidence";
+        string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\P1.2-005-Final\evidence");
         Directory.CreateDirectory(outDir);
 
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);

@@ -14,7 +14,8 @@ public static class P12RiverBuilder
     private const string RiverScenePath = "Assets/Raveldis/Experiments/P12River/Scenes/HuluLaren_RiverPreview01.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
-    private const string OutExePath = @"D:\Raveldis-Releases\P1.2-RiverPreview01\Windows\Raveldis.exe";
+    private const string FoliageMatPath = "Assets/Raveldis/Experiments/P12Environment/Materials/Keep_ToonFoliageWind.mat";
+    private static string OutExePath => Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-RiverPreview01\Windows\Raveldis.exe");
 
     public static void BuildRiverPreview01()
     {
@@ -65,6 +66,7 @@ public static class P12RiverBuilder
         var dressing = envGo.AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
         dressing.grassInstanceTarget = 6000;
         dressing.wheatInstanceTarget = 1800;
+        dressing.foliageWindMaterial = AssetDatabase.LoadAssetAtPath<Material>(FoliageMatPath);
 
         var rivGo = new GameObject("P12RiverBootstrap");
         var riv = rivGo.AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>();

@@ -133,7 +133,7 @@ public static class P12LocomotionBuilder
         }
 
         AssetDatabase.SaveAssets();
-        string csv = @"D:\Raveldis-Art\Characters\HumanPrototype01\Validation\locomotion-clips-audit.csv";
+        string csv = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Art\Characters\HumanPrototype01\Validation\locomotion-clips-audit.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(csv));
         File.WriteAllLines(csv, auditRows);
         Debug.Log($"[RAVELDIS_ANM] CONTROLLER_READY: {CtrlPath} | clips={clips.Count}/5 | csv={csv}");

@@ -17,12 +17,14 @@ namespace Raveldis.Experiments.P12Lighting
     {
         public Material skyMaterial;
         private Material activeSky;
+        private Material previousSkybox;
         private Light sun;
         private int currentPreset = 1; // 0=ClearDay, 1=GoldenAfternoon, 2=Sunset
 
         void Start()
         {
             sun = FindAnyObjectByType<Light>();
+            previousSkybox = RenderSettings.skybox;
             Shader s = Shader.Find("Raveldis/Exp/ToonSky");
             if (skyMaterial != null) activeSky = new Material(skyMaterial);
             else if (s != null) activeSky = new Material(s);
@@ -36,6 +38,14 @@ namespace Raveldis.Experiments.P12Lighting
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureLight"))
                 StartCoroutine(CaptureLightRoutine());
+        }
+
+        private void OnDestroy()
+        {
+            if (RenderSettings.skybox == activeSky)
+                RenderSettings.skybox = previousSkybox;
+            if (activeSky != null)
+                Destroy(activeSky);
         }
 
         void Update()
@@ -124,7 +134,7 @@ namespace Raveldis.Experiments.P12Lighting
 
         private IEnumerator CaptureLightRoutine()
         {
-            string outDir = @"D:\Raveldis-Releases\P1.2-LightingPreview01\Evidence\Screenshots";
+            string outDir = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Releases\P1.2-LightingPreview01\Evidence\Screenshots");
             Directory.CreateDirectory(outDir);
             var drawRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
 

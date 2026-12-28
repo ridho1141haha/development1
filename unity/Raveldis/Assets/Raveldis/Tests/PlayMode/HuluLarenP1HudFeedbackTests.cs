@@ -71,7 +71,7 @@ public class HuluLarenP1HudFeedbackTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_008_HUD_720Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-008-hud-720.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-008-hud-720.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "input,fps,scenario,rep,status,detail" };
 
@@ -269,7 +269,7 @@ public class HuluLarenP1HudFeedbackTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_008_FX_180Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-008-fx-180.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-008-fx-180.csv");
         var rows = new List<string> { "fps,scenario,rep,status,detail" };
         int total = 0, passed = 0;
 

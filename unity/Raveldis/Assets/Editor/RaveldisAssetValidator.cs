@@ -94,7 +94,7 @@ public static class RaveldisAssetValidator
             Debug.Log("[RAVELDIS_ASSET_AUDIT] " + line);
         }
 
-        string outPath = @"D:\Raveldis-Art\AssetPipeline\Reports\unity-asset-audit.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Art\AssetPipeline\Reports\unity-asset-audit.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         File.WriteAllLines(outPath, lines);
         Debug.Log($"[RAVELDIS_ASSET_AUDIT] COMPLETE: models={guids.Length} | issues={totalIssues} | csv={outPath}");
@@ -159,7 +159,7 @@ public static class RaveldisAssetValidator
 
         var loaded = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
         var loadedGroup = loaded.GetComponent<LODGroup>();
-        var outCsv = @"D:\Raveldis-Reports\P1.2-003A\lod-validation.csv";
+        var outCsv = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\P1.2-003A\lod-validation.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outCsv));
         var rows = new List<string>
         {

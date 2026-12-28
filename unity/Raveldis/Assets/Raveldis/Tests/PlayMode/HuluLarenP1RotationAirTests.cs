@@ -72,7 +72,7 @@ public class HuluLarenP1RotationAirTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_004_RotationBenchmark_150Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-004-rotation-benchmark.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-004-rotation-benchmark.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "fps,scenario,rep,status,yaw_deg,err_deg,time_ms" };
 
@@ -218,7 +218,7 @@ public class HuluLarenP1RotationAirTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_004_AirControlBenchmark_450Trials()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-004-air-benchmark.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-004-air-benchmark.csv");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         var rows = new List<string> { "air_profile,fps,scenario,rep,status,takeoff_spd,landing_spd,horiz_dist,max_y,air_ms,max_spd" };
 
@@ -450,7 +450,7 @@ public class HuluLarenP1RotationAirTests : InputTestFixture
     [UnityTest]
     public IEnumerator P11_004_JumpSensitivity_1170Scenarios()
     {
-        string outPath = @"D:\Raveldis-Reports\AG-20261226-1435\P1-Closure\p1.1-004-jump-1170.csv";
+        string outPath = Raveldis.P1.Diagnostics.RaveldisPathUtility.GetLocalOutputPath(@"Reports\AG-20261226-1435\P1-Closure\p1.1-004-jump-1170.csv");
         var rows = new List<string> { "config,direction,fps,speed_pct,offset_m,actual_takeoff_z,landing_z,outcome" };
 
         var configs = new (string name, MovementProfileType g, AirControlProfileType a)[]
