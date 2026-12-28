@@ -1,11 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Raveldis.Experiments.P12Interaction
 {
     /// <summary>
     /// P1.2-010 Lightweight Environment Interaction:
-    /// - Pooled fading footprints on dirt/wet soil (max 24 active, zero GC alloc)
+    /// - Pooled fading footprints grounded via raycast on soil/grass only (max 24 active, alpha fades over 10s, resets on respawn)
     /// - Subtle procedural ambient breeze + soft river audio (Rp0, zero external audio assets!)
     /// - Toggleable via [F10].
     /// </summary>
@@ -15,12 +15,28 @@ namespace Raveldis.Experiments.P12Interaction
         public bool ambientAudioEnabled = true;
 
         private const int MaxFootprints = 24;
+        private const float FootprintLifetimeSeconds = 10.0f;
+        private const float BaseFootprintAlpha = 0.60f;
+        private const float StepSpacing = 0.72f;
+        private const float RespawnResetDistance = 3.0f;
+        private const float HorizontalJumpResetDistance = 2.5f;
+
+        private static readonly string[] ExcludedSurfaceTokens =
+        {
+            "bridge", "plank", "water", "river", "rock", "stone",
+            "windmill", "mill", "cart", "crate", "barrel", "fence"
+        };
+
+        private static readonly Color FootprintBaseRgb = new Color(0.28f, 0.22f, 0.16f, BaseFootprintAlpha);
+
         private readonly GameObject[] footprints = new GameObject[MaxFootprints];
         private readonly float[] fpAge = new float[MaxFootprints];
         private readonly Material[] fpMat = new Material[MaxFootprints];
+        private readonly RaycastHit[] rayHits = new RaycastHit[8];
         private int fpCursor;
         private bool stepLeft;
         private Vector3 lastFootPos;
+        private bool hasLastFootPos;
         private float footDistAccum;
         private HuluLarenP1 p1;
         private AudioSource windAudio, riverAudio;
@@ -30,7 +46,11 @@ namespace Raveldis.Experiments.P12Interaction
             p1 = FindAnyObjectByType<HuluLarenP1>();
             InitFootprintPool();
             if (ambientAudioEnabled) InitProceduralAmbientAudio();
-            if (p1 != null && p1.Player != null) lastFootPos = p1.Player.transform.position;
+            if (p1 != null && p1.Player != null)
+            {
+                lastFootPos = p1.Player.transform.position;
+                hasLastFootPos = true;
+            }
         }
 
         private void InitFootprintPool()
@@ -45,15 +65,34 @@ namespace Raveldis.Experiments.P12Interaction
                 Destroy(fp.GetComponent<Collider>());
                 fp.transform.SetParent(poolRoot, false);
                 fp.transform.localScale = new Vector3(0.14f, 0.01f, 0.24f);
+
                 var m = new Material(shader);
-                m.SetColor("_BaseColor", new Color(0.28f, 0.22f, 0.16f, 0.65f));
-                fp.GetComponent<Renderer>().sharedMaterial = m;
-                fp.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ConfigureTransparentMaterial(m);
+                m.SetColor("_BaseColor", FootprintBaseRgb);
+
+                var r = fp.GetComponent<Renderer>();
+                r.sharedMaterial = m;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
                 fp.SetActive(false);
+
                 footprints[i] = fp;
                 fpMat[i] = m;
-                fpAge[i] = 99f;
+                fpAge[i] = FootprintLifetimeSeconds;
             }
+        }
+
+        private static void ConfigureTransparentMaterial(Material m)
+        {
+            if (m == null) return;
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)RenderQueue.Transparent;
         }
 
         private void InitProceduralAmbientAudio()
@@ -105,16 +144,42 @@ namespace Raveldis.Experiments.P12Interaction
             {
                 if (!footprints[i].activeSelf) continue;
                 fpAge[i] += dt;
-                if (fpAge[i] > 10.0f) footprints[i].SetActive(false);
+                if (fpAge[i] >= FootprintLifetimeSeconds)
+                {
+                    footprints[i].SetActive(false);
+                    continue;
+                }
+                float alpha = BaseFootprintAlpha * (1f - Mathf.Clamp01(fpAge[i] / FootprintLifetimeSeconds));
+                var c = FootprintBaseRgb;
+                c.a = alpha;
+                fpMat[i].SetColor("_BaseColor", c);
             }
 
-            if (!footprintsEnabled || p1 == null || p1.Player == null || !p1.IsGrounded) return;
+            if (p1 == null || p1.Player == null) return;
             Vector3 pos = p1.Player.transform.position;
-            float moved = Vector3.Distance(new Vector3(pos.x, 0f, pos.z), new Vector3(lastFootPos.x, 0f, lastFootPos.z));
-            footDistAccum += moved;
-            lastFootPos = pos;
+            if (!hasLastFootPos)
+            {
+                lastFootPos = pos;
+                hasLastFootPos = true;
+                return;
+            }
 
-            if (footDistAccum >= 0.72f)
+            float movedHorizontal = Vector3.Distance(new Vector3(pos.x, 0f, pos.z), new Vector3(lastFootPos.x, 0f, lastFootPos.z));
+            float movedTotal = Vector3.Distance(pos, lastFootPos);
+
+            // Reset tracking on respawn or large teleport so no stray footprints are spawned
+            if (movedHorizontal > HorizontalJumpResetDistance || movedTotal > RespawnResetDistance)
+            {
+                footDistAccum = 0f;
+                lastFootPos = pos;
+                return;
+            }
+
+            lastFootPos = pos;
+            if (!footprintsEnabled || !p1.IsGrounded) return;
+
+            footDistAccum += movedHorizontal;
+            if (footDistAccum >= StepSpacing)
             {
                 footDistAccum = 0f;
                 SpawnFootprint(pos, p1.BodyVisual != null ? p1.BodyVisual.rotation : Quaternion.identity);
@@ -126,12 +191,54 @@ namespace Raveldis.Experiments.P12Interaction
             float side = stepLeft ? -0.14f : 0.14f;
             stepLeft = !stepLeft;
             Vector3 offset = facing * new Vector3(side, 0f, 0f);
+            Vector3 rayOrigin = playerPos + offset + Vector3.up * 0.6f;
+
+            int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, rayHits, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hitCount <= 0) return;
+
+            bool foundValid = false;
+            RaycastHit bestHit = default;
+            float bestDist = float.MaxValue;
+            Transform playerRoot = p1.Player.transform;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                var h = rayHits[i];
+                if (h.collider == null) continue;
+                if (h.collider.transform == playerRoot || h.collider.transform.IsChildOf(playerRoot)) continue;
+                if (h.distance < bestDist)
+                {
+                    bestDist = h.distance;
+                    bestHit = h;
+                    foundValid = true;
+                }
+            }
+
+            if (!foundValid || IsExcludedSurface(bestHit.collider.name)) return;
+
+            Vector3 forward = Vector3.ProjectOnPlane(facing * Vector3.forward, bestHit.normal);
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.Cross(bestHit.normal, Vector3.right);
+            forward.Normalize();
+
             var fp = footprints[fpCursor];
-            fp.transform.position = new Vector3(playerPos.x + offset.x, 0.025f, playerPos.z + offset.z);
-            fp.transform.rotation = facing;
+            fp.transform.position = bestHit.point + bestHit.normal * 0.015f;
+            fp.transform.rotation = Quaternion.LookRotation(forward, bestHit.normal);
+            fpMat[fpCursor].SetColor("_BaseColor", FootprintBaseRgb);
             fp.SetActive(true);
             fpAge[fpCursor] = 0f;
             fpCursor = (fpCursor + 1) % MaxFootprints;
+        }
+
+        private static bool IsExcludedSurface(string colliderName)
+        {
+            if (string.IsNullOrEmpty(colliderName)) return false;
+            string lower = colliderName.ToLowerInvariant();
+            for (int i = 0; i < ExcludedSurfaceTokens.Length; i++)
+            {
+                if (lower.Contains(ExcludedSurfaceTokens[i]))
+                    return true;
+            }
+            return false;
         }
     }
 }

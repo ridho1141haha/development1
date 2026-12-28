@@ -1,75 +1,180 @@
+using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// P1.2-012 Final Release Candidate Builder:
-/// Packages the complete optimized Hulu Laren P1.2-RC1 (Windows Non-Dev + Android ARM64 IL2CPP)
-/// keeping production HuluLaren & P1.1-RC1 100% untouched!
+/// P1.2-012 / RC2 Final Release Candidate Builder:
+/// Packages the complete optimized Hulu Laren P1.2-RC (Windows Non-Dev + Android ARM64 IL2CPP)
+/// using portable output resolution, explicit source scene + GUID validation, and strict failure propagation.
 /// </summary>
 public static class P12FinalRC1Builder
 {
-    private const string ProdScenePath = "Assets/Raveldis/P1/HuluLarenP1.unity";
+    private const string ProdScenePath = "Assets/Scenes/HuluLarenP1.unity";
+    private const string ExpectedProdSceneGuid = "c2985f8fce3a473488d9e5de17b14d26";
     private const string RcScenePath = "Assets/Raveldis/Experiments/P12Final/HuluLaren_P12_RC1.unity";
     private const string CharPrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
     private const string SkyMatPath = "Assets/Raveldis/Experiments/P12Lighting/Materials/Keep_ToonSky.mat";
-    private const string WinExePath = @"D:\Raveldis-Releases\P1.2-RC1\Windows\Raveldis.exe";
-    private const string AndroidApkPath = @"D:\Raveldis-Releases\P1.2-RC1\Android\Raveldis.apk";
 
     public static void BuildRC1WindowsAndAndroid()
     {
-        string srcScene = ProdScenePath;
-        if (!File.Exists(srcScene))
-        {
-            string[] found = AssetDatabase.FindAssets("t:Scene HuluLaren");
-            if (found.Length > 0) srcScene = AssetDatabase.GUIDToAssetPath(found[0]);
-        }
+        BuildRCWindowsAndAndroid();
+    }
 
-        var scene = EditorSceneManager.OpenScene(srcScene, OpenSceneMode.Single);
-        Directory.CreateDirectory(Path.GetDirectoryName(RcScenePath));
+    public static void BuildRCWindowsAndAndroid()
+    {
+        ValidateSourceInputs(out var charPrefab, out var riverMat, out var skyMat);
+
+        var scene = EditorSceneManager.OpenScene(ProdScenePath, OpenSceneMode.Single);
+        string rcSceneDir = Path.GetDirectoryName(RcScenePath);
+        if (!string.IsNullOrEmpty(rcSceneDir))
+            Directory.CreateDirectory(rcSceneDir);
         EditorSceneManager.SaveScene(scene, RcScenePath);
 
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12River.HuluLarenRiverDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
-        foreach (var o in Object.FindObjectsByType<Raveldis.Experiments.P12Interaction.HuluLarenEnvironmentInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12River.HuluLarenRiverDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Interaction.HuluLarenEnvironmentInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
 
-        new GameObject("P12CharacterPreviewBootstrap").AddComponent<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>().humanoidPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharPrefabPath);
+        new GameObject("P12CharacterPreviewBootstrap").AddComponent<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>().humanoidPrefab = charPrefab;
         var env = new GameObject("P12EnvironmentBootstrap").AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
         env.grassInstanceTarget = 6000;
         env.wheatInstanceTarget = 1800;
-        new GameObject("P12RiverBootstrap").AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>().riverMaterial = AssetDatabase.LoadAssetAtPath<Material>(RiverMatPath);
+        new GameObject("P12RiverBootstrap").AddComponent<Raveldis.Experiments.P12River.HuluLarenRiverDressing>().riverMaterial = riverMat;
         new GameObject("P12ArchitectureBootstrap").AddComponent<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>();
-        new GameObject("P12LightingBootstrap").AddComponent<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>().skyMaterial = AssetDatabase.LoadAssetAtPath<Material>(SkyMatPath);
+        new GameObject("P12LightingBootstrap").AddComponent<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>().skyMaterial = skyMat;
         new GameObject("P12InteractionBootstrap").AddComponent<Raveldis.Experiments.P12Interaction.HuluLarenEnvironmentInteraction>();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, RcScenePath);
         AssetDatabase.SaveAssets();
 
-        Directory.CreateDirectory(Path.GetDirectoryName(WinExePath));
+        string buildRoot = ResolveBuildRoot();
+        string runId = ResolveRunId();
+
+        string winExePath = ResolveNonOverwriteOutputPath(buildRoot, "Windows", runId, "Raveldis.exe");
         BuildReport winRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { RcScenePath },
-            locationPathName = WinExePath,
+            locationPathName = winExePath,
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None
         });
-        Debug.Log($"[RAVELDIS_RC1_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings}");
+        Debug.Log($"[RAVELDIS_RC_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings} | output={winExePath}");
+        EnsureBuildSucceeded("Windows", winRep);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(AndroidApkPath));
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+        string androidApkPath = ResolveNonOverwriteOutputPath(buildRoot, "Android", runId, "Raveldis.apk");
         BuildReport andRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { RcScenePath },
-            locationPathName = AndroidApkPath,
+            locationPathName = androidApkPath,
             target = BuildTarget.Android,
             options = BuildOptions.None
         });
-        Debug.Log($"[RAVELDIS_RC1_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings}");
+        Debug.Log($"[RAVELDIS_RC_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings} | output={androidApkPath}");
+        EnsureBuildSucceeded("Android", andRep);
+    }
+
+    private static void ValidateSourceInputs(out GameObject charPrefab, out Material riverMat, out Material skyMat)
+    {
+        if (!File.Exists(ProdScenePath))
+            FailValidation($"Explicit source scene not found: {ProdScenePath}");
+
+        string actualGuid = AssetDatabase.AssetPathToGUID(ProdScenePath);
+        if (!string.Equals(actualGuid, ExpectedProdSceneGuid, StringComparison.OrdinalIgnoreCase))
+            FailValidation($"Source scene GUID mismatch for {ProdScenePath}. Expected={ExpectedProdSceneGuid}, Actual={actualGuid}");
+
+        charPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharPrefabPath);
+        if (charPrefab == null)
+            FailValidation($"Missing required character prefab: {CharPrefabPath}");
+
+        riverMat = AssetDatabase.LoadAssetAtPath<Material>(RiverMatPath);
+        if (riverMat == null)
+            FailValidation($"Missing required river material: {RiverMatPath}");
+
+        skyMat = AssetDatabase.LoadAssetAtPath<Material>(SkyMatPath);
+        if (skyMat == null)
+            FailValidation($"Missing required sky material: {SkyMatPath}");
+    }
+
+    private static void FailValidation(string message)
+    {
+        Debug.LogError($"[RAVELDIS_RC_FAIL] {message}");
+        if (Application.isBatchMode)
+            EditorApplication.Exit(1);
+        throw new InvalidOperationException(message);
+    }
+
+    private static void EnsureBuildSucceeded(string platform, BuildReport report)
+    {
+        if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors > 0)
+        {
+            string msg = $"{platform} build failed: result={report.summary.result}, errors={report.summary.totalErrors}, warnings={report.summary.totalWarnings}";
+            Debug.LogError($"[RAVELDIS_RC_FAIL] {msg}");
+            if (Application.isBatchMode)
+                EditorApplication.Exit(1);
+            throw new BuildFailedException(msg);
+        }
+    }
+
+    private static string ResolveBuildRoot()
+    {
+        string cliDir = GetCommandLineArg("-raveldisBuildDir");
+        if (!string.IsNullOrWhiteSpace(cliDir))
+            return cliDir;
+
+        string envDir = Environment.GetEnvironmentVariable("RAVELDIS_BUILD_DIR");
+        if (!string.IsNullOrWhiteSpace(envDir))
+            return envDir;
+
+        return Path.Combine(Directory.GetCurrentDirectory(), "Builds");
+    }
+
+    private static string ResolveRunId()
+    {
+        string cliRunId = GetCommandLineArg("-raveldisRunId");
+        if (!string.IsNullOrWhiteSpace(cliRunId))
+            return cliRunId;
+
+        return $"p12-rc2-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}".Substring(0, 30);
+    }
+
+    private static string ResolveNonOverwriteOutputPath(string buildRoot, string platform, string runId, string fileName)
+    {
+        string dir = Path.Combine(buildRoot, platform, runId);
+        string candidate = Path.Combine(dir, fileName);
+        if (File.Exists(candidate))
+        {
+            string suffix = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            dir = Path.Combine(buildRoot, platform, $"{runId}-{suffix}");
+            candidate = Path.Combine(dir, fileName);
+        }
+        Directory.CreateDirectory(dir);
+        return candidate;
+    }
+
+    private static string GetCommandLineArg(string name)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(args[i + 1]))
+                return args[i + 1];
+        }
+        return null;
     }
 }
