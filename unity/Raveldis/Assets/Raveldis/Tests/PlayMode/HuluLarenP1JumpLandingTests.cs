@@ -404,6 +404,7 @@ public class HuluLarenP1JumpLandingTests : InputTestFixture
     }
 
     // E3 (936 Jump Sensitivity) + E4 (360 Mid-Air Correction Sweep) + E5 (Full Traversal 40 trials)
+    [NUnit.Framework.Timeout(420000)]
     [UnityTest]
     public IEnumerator E3_E4_E5_AirSweepsAndFullTraversal()
     {

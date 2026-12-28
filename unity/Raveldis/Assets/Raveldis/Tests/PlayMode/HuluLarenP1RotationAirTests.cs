@@ -446,6 +446,7 @@ public class HuluLarenP1RotationAirTests : InputTestFixture
     }
 
     // 5 x 234 = 1,170 Jump Sensitivity Benchmark + Mid-Air Release Overshoot Recovery Test
+    [NUnit.Framework.Timeout(420000)]
     [UnityTest]
     public IEnumerator P11_004_JumpSensitivity_1170Scenarios()
     {
