@@ -64,4 +64,88 @@ public static class RaveldisAssetValidator
         File.WriteAllLines(outPath, lines);
         Debug.Log($"[RAVELDIS_ASSET_AUDIT] COMPLETE: models={guids.Length} | issues={totalIssues} | csv={outPath}");
     }
+
+    public static void BuildAndValidateLimestoneLodPrefab()
+    {
+        const string fbxPath = "Assets/Raveldis/Experiments/P12AssetPipeline/ENV_Laren_LimestoneRock.fbx";
+        const string prefabPath = "Assets/Raveldis/Experiments/P12AssetPipeline/ENV_Laren_LimestoneRock_LOD.prefab";
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+        if (src == null)
+        {
+            Debug.LogError("[RAVELDIS_LOD] Missing FBX: " + fbxPath);
+            return;
+        }
+
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(src);
+        instance.name = "ENV_Laren_LimestoneRock_LOD";
+
+        var lod0 = new List<Renderer>();
+        var lod1 = new List<Renderer>();
+        var lod2 = new List<Renderer>();
+        int tris0 = 0, tris1 = 0, tris2 = 0;
+
+        var rockShader = Shader.Find("Raveldis/Exp/ToonHybridBE");
+        if (rockShader == null) rockShader = Shader.Find("Universal Render Pipeline/Lit");
+        const string rockMatPath = "Assets/Raveldis/Experiments/P12AssetPipeline/MAT_ENV_LimestoneRock.mat";
+        var rockMat = AssetDatabase.LoadAssetAtPath<Material>(rockMatPath);
+        if (rockMat == null)
+        {
+            rockMat = new Material(rockShader);
+            rockMat.color = new Color(0.68f, 0.66f, 0.61f);
+            AssetDatabase.CreateAsset(rockMat, rockMatPath);
+        }
+        foreach (var mf in instance.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var r = mf.GetComponent<Renderer>();
+            if (r == null || mf.sharedMesh == null) continue;
+            r.sharedMaterial = rockMat;
+            string n = mf.gameObject.name.ToUpperInvariant();
+            int t = mf.sharedMesh.triangles.Length / 3;
+            if (n.Contains("LOD2")) { lod2.Add(r); tris2 += t; }
+            else if (n.Contains("LOD1")) { lod1.Add(r); tris1 += t; }
+            else { lod0.Add(r); tris0 += t; }
+        }
+
+        var group = instance.GetComponent<LODGroup>();
+        if (group == null) group = instance.AddComponent<LODGroup>();
+
+        var lods = new[]
+        {
+            new LOD(0.45f, lod0.ToArray()),
+            new LOD(0.20f, lod1.ToArray()),
+            new LOD(0.05f, lod2.ToArray())
+        };
+        group.SetLODs(lods);
+        group.RecalculateBounds();
+        group.fadeMode = LODFadeMode.None;
+
+        PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        Object.DestroyImmediate(instance);
+
+        var loaded = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        var loadedGroup = loaded.GetComponent<LODGroup>();
+        var outCsv = @"D:\Raveldis-Reports\P1.2-003A\lod-validation.csv";
+        Directory.CreateDirectory(Path.GetDirectoryName(outCsv));
+        var rows = new List<string>
+        {
+            "lod,screen_rel_height,renderer_count,triangles,missing_refs,status",
+            $"LOD0,0.45,{lod0.Count},{tris0},{CountMissing(lod0)},{(lod0.Count > 0 && tris0 == 80 ? "PASS" : "CHECK")}",
+            $"LOD1,0.20,{lod1.Count},{tris1},{CountMissing(lod1)},{(lod1.Count > 0 && tris1 == 44 ? "PASS" : "CHECK")}",
+            $"LOD2,0.05,{lod2.Count},{tris2},{CountMissing(lod2)},{(lod2.Count > 0 && tris2 == 24 ? "PASS" : "CHECK")}"
+        };
+        File.WriteAllLines(outCsv, rows);
+        Debug.Log($"[RAVELDIS_LOD] SAVED {prefabPath} | lodCount={loadedGroup.lodCount} | tris={tris0}/{tris1}/{tris2} | csv={outCsv}");
+    }
+
+    private static int CountMissing(List<Renderer> list)
+    {
+        int missing = 0;
+        foreach (var r in list)
+        {
+            if (r == null) { missing++; continue; }
+            foreach (var m in r.sharedMaterials)
+                if (m == null || m.shader == null || m.shader.name.Contains("Error")) missing++;
+        }
+        return missing;
+    }
 }
