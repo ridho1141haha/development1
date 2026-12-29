@@ -21,7 +21,8 @@ namespace Raveldis.P1.Input
         Movement,
         CameraOrbit,
         Jump,
-        CameraPinch
+        CameraPinch,
+        Interact
     }
 
     /// <summary>
@@ -60,6 +61,16 @@ namespace Raveldis.P1.Input
         public float JumpPressedScale = 0.92f;
         public float JumpFeedbackDuration = 0.08f;
 
+        // Dimensi & posisi tombol interaksi kontekstual P2A.2 (relatif kiri-atas dari tombol Jump, jarak pusat >= 170 UI px)
+        public float InteractVisualDiameter = 124f;
+        public float InteractTouchDiameter = 148f;
+        public Vector2 InteractOffsetFromJump = new Vector2(-148f, 118f);
+        public float MinInteractJumpCenterDistance = 170f;
+        public float InteractIdleOpacity = 0.88f;
+        public float InteractPressedOpacity = 1.0f;
+        public float InteractPressedScale = 0.92f;
+        public float InteractFeedbackDuration = 0.08f;
+
         // Kamera sentuh & sensitivitas
         public CameraTouchSensitivityPreset SensitivityPreset = CameraTouchSensitivityPreset.Normal;
         public float BaseTouchLookDegrees = 110f;
@@ -76,6 +87,24 @@ namespace Raveldis.P1.Input
                 case CameraTouchSensitivityPreset.High: return 1.35f;
                 default: return 1.00f;
             }
+        }
+
+        public Vector2 GetEnforcedInteractOffsetFromJump()
+        {
+            Vector2 offset = InteractOffsetFromJump;
+            if (offset.x > -1f) offset.x = -Mathf.Abs(offset.x) - 1f;
+            if (offset.y < 1f) offset.y = Mathf.Abs(offset.y) + 1f;
+            float minDist = Mathf.Max(170f, MinInteractJumpCenterDistance);
+            float mag = offset.magnitude;
+            if (mag < minDist)
+                offset = mag > 0.001f ? offset * (minDist / mag) : new Vector2(-148f, 118f);
+            return offset;
+        }
+
+        public Vector2 GetInteractSafeOffsetFromBottomRight()
+        {
+            Vector2 rel = GetEnforcedInteractOffsetFromJump();
+            return new Vector2(JumpButtonSafeOffset.x - rel.x, JumpButtonSafeOffset.y + rel.y);
         }
 
         public static float ComputeCanvasScale(float screenWidth, float screenHeight, float matchWidthOrHeight = 0.5f)

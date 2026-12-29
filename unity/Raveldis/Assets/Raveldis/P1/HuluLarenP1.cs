@@ -42,8 +42,13 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private SupportHazardEvaluator pendingSupportHazardEvaluator;
     private float lastStepDt;
 
+    public delegate void PostGroundEvaluatedHandler(in PlayerInputFrame input, float dt);
+
     public event System.Action<float> OnPreSimulationTick;
+    public event PostGroundEvaluatedHandler OnPostGroundEvaluated;
     public event System.Action OnRespawned;
+    public event System.Action<bool> OnFocusChanged;
+    public event System.Action<bool> OnPauseChanged;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
     public CharacterController Player => motor?.Controller;
@@ -86,6 +91,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public int RightTouchId => touchReader.RightTouchId;
     public int PinchTouchId => touchReader.PinchTouchId;
     public int JumpTouchId => touchReader.JumpTouchId;
+    public int InteractTouchId => touchReader.InteractTouchId;
     public Vector2 Stick => touchReader.Stick;
     public string ResultMessage => crossing != null ? crossing.ResultMessage : string.Empty;
     public int Falls => respawn != null ? respawn.Falls : 0;
@@ -167,11 +173,19 @@ public sealed class HuluLarenP1 : MonoBehaviour
         respawn?.ClearSupportHazardEvaluator(evaluator);
     }
 
+    public void SetContextualPrompt(bool visible, string verb, string label)
+    {
+        touchReader.SetInteractButtonVisible(visible);
+        playerHUD?.SetContextualPrompt(visible, verb, label);
+        mobileUI?.SetContextualPrompt(visible, verb, label);
+    }
+
     void OnEnable() => touchReader.Enable();
 
     void OnDisable()
     {
         touchReader.Disable();
+        SetContextualPrompt(false, string.Empty, string.Empty);
         feedbackPool?.ClearAll();
         discoveryFx?.Clear();
         ResetInput();
@@ -262,12 +276,22 @@ public sealed class HuluLarenP1 : MonoBehaviour
     void OnApplicationFocus(bool focused)
     {
         perfRecorder?.OnApplicationFocus(focused);
-        if (!focused && (perfRecorder == null || !perfRecorder.IsBenchmarkActive)) ResetInput();
+        if (!focused)
+        {
+            SetContextualPrompt(false, string.Empty, string.Empty);
+            if (perfRecorder == null || !perfRecorder.IsBenchmarkActive) ResetInput();
+        }
+        OnFocusChanged?.Invoke(focused);
     }
 
     void OnApplicationPause(bool paused)
     {
-        if (paused) ResetInput();
+        if (paused)
+        {
+            SetContextualPrompt(false, string.Empty, string.Empty);
+            ResetInput();
+        }
+        OnPauseChanged?.Invoke(paused);
     }
 
     void Update()
@@ -310,6 +334,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
             bodyRotation.ResetFacing(crossing.IsNorth);
             orbitCamera.SnapToTarget(motor.Position);
             discoveryFx?.Clear();
+            SetContextualPrompt(false, string.Empty, string.Empty);
             OnRespawned?.Invoke();
         }
         else
@@ -318,6 +343,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
             respawn.TryUpdateSafePosition(motor, crossing);
             traversalFeedback?.EvaluateCrossing(crossing, motor.Position, motor.JustLanded, preStepVelY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
+            OnPostGroundEvaluated?.Invoke(in input, dt);
         }
 
         locationBanner?.Tick(dt);

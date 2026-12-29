@@ -26,11 +26,20 @@ namespace Raveldis.P1.UI
         private readonly RectTransform jumpRoot;
         private readonly CanvasGroup jumpGroup;
         private readonly RectTransform jumpVisual;
+        private readonly RectTransform interactRoot;
+        private readonly CanvasGroup interactGroup;
+        private readonly RectTransform interactVisual;
+        private readonly Text interactLabelText;
         private readonly Text debugMagnitudeText;
 
         private float joyAlpha;
         private float jumpAlpha;
         private float jumpScale = 1f;
+        private float interactAlpha;
+        private float interactScale = 1f;
+        private bool interactVisible;
+        private string cachedInteractVerb;
+        private string cachedInteractLabel;
         private float cachedW = -1f;
         private float cachedH = -1f;
         private Rect cachedSafe;
@@ -43,7 +52,12 @@ namespace Raveldis.P1.UI
         public GameObject Root => canvasObj;
         public RectTransform JoystickRect => joystickRoot;
         public RectTransform JumpRect => jumpRoot;
+        public RectTransform InteractRect => interactRoot;
         public RectTransform SafeAreaRect => safeAreaRoot;
+        public bool IsInteractPromptVisible => interactVisible;
+        public float InteractButtonAlpha => interactGroup != null ? interactGroup.alpha : 0f;
+        public string CurrentInteractVerb => cachedInteractVerb ?? string.Empty;
+        public string CurrentInteractLabel => cachedInteractLabel ?? string.Empty;
 
         public MobileControlsUI(Transform parent, MobileControlSettings settings)
         {
@@ -162,7 +176,89 @@ namespace Raveldis.P1.UI
             arrowImg.color = new Color(0.10f, 0.16f, 0.22f, 0.95f);
             arrowImg.raycastTarget = false;
 
+            // --- Contextual Interact Button (Above-Left of Jump, hidden when idle) ---
+            Vector2 interactSafeOffset = this.settings.GetInteractSafeOffsetFromBottomRight();
+            var interactObj = new GameObject("InteractButton");
+            interactRoot = interactObj.AddComponent<RectTransform>();
+            interactRoot.SetParent(safeAreaRoot, false);
+            interactRoot.anchorMin = new Vector2(1f, 0f);
+            interactRoot.anchorMax = new Vector2(1f, 0f);
+            interactRoot.pivot = new Vector2(0.5f, 0.5f);
+            interactRoot.sizeDelta = new Vector2(this.settings.InteractVisualDiameter, this.settings.InteractVisualDiameter);
+            interactRoot.anchoredPosition = new Vector2(-interactSafeOffset.x, interactSafeOffset.y);
+
+            interactGroup = interactObj.AddComponent<CanvasGroup>();
+            interactGroup.alpha = 0f;
+            interactGroup.blocksRaycasts = false;
+            interactGroup.interactable = false;
+            interactAlpha = 0f;
+            interactVisible = false;
+
+            var interactVisObj = new GameObject("Visual");
+            interactVisual = interactVisObj.AddComponent<RectTransform>();
+            interactVisual.SetParent(interactRoot, false);
+            interactVisual.sizeDelta = new Vector2(this.settings.InteractVisualDiameter, this.settings.InteractVisualDiameter);
+            var interactCircle = interactVisObj.AddComponent<Image>();
+            interactCircle.sprite = circleSprite;
+            interactCircle.color = new Color(0.090f, 0.145f, 0.169f, 0.86f);
+            interactCircle.raycastTarget = false;
+
+            var interactRingObj = new GameObject("AccentRing");
+            var interactRingRect = interactRingObj.AddComponent<RectTransform>();
+            interactRingRect.SetParent(interactVisual, false);
+            interactRingRect.sizeDelta = new Vector2(this.settings.InteractVisualDiameter, this.settings.InteractVisualDiameter);
+            var interactRingImg = interactRingObj.AddComponent<Image>();
+            interactRingImg.sprite = ringSprite;
+            interactRingImg.color = new Color(0.894f, 0.765f, 0.451f, 0.95f);
+            interactRingImg.raycastTarget = false;
+
+            var interactTextObj = new GameObject("VerbLabel");
+            var interactTextRect = interactTextObj.AddComponent<RectTransform>();
+            interactTextRect.SetParent(interactVisual, false);
+            interactTextRect.sizeDelta = new Vector2(this.settings.InteractVisualDiameter * 0.86f, 40f);
+            interactLabelText = interactTextObj.AddComponent<Text>();
+            interactLabelText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            interactLabelText.fontSize = 20;
+            interactLabelText.alignment = TextAnchor.MiddleCenter;
+            interactLabelText.color = new Color(0.945f, 0.918f, 0.843f, 1f);
+            interactLabelText.raycastTarget = false;
+            cachedInteractVerb = "Periksa";
+            cachedInteractLabel = string.Empty;
+            interactLabelText.text = cachedInteractVerb;
+
             ApplySafeArea(Screen.width, Screen.height, Screen.safeArea, force: true);
+        }
+
+        public void SetContextualPrompt(bool visible, string verb, string label)
+        {
+            interactVisible = visible;
+            if (!visible)
+            {
+                interactAlpha = 0f;
+                interactScale = 1f;
+                if (interactGroup != null && !Mathf.Approximately(interactGroup.alpha, 0f))
+                    interactGroup.alpha = 0f;
+                if (interactVisual != null && interactVisual.localScale != Vector3.one)
+                    interactVisual.localScale = Vector3.one;
+                return;
+            }
+
+            string normalizedVerb = string.IsNullOrWhiteSpace(verb) ? "Periksa" : verb;
+            string normalizedLabel = label ?? string.Empty;
+            if (!string.Equals(cachedInteractVerb, normalizedVerb, System.StringComparison.Ordinal))
+            {
+                cachedInteractVerb = normalizedVerb;
+                if (interactLabelText != null)
+                    interactLabelText.text = cachedInteractVerb;
+            }
+            if (!string.Equals(cachedInteractLabel, normalizedLabel, System.StringComparison.Ordinal))
+                cachedInteractLabel = normalizedLabel;
+
+            if (interactGroup != null && interactGroup.alpha <= 0.001f)
+            {
+                interactAlpha = settings.InteractIdleOpacity;
+                interactGroup.alpha = interactAlpha;
+            }
         }
 
         public void Tick(TouchInputReader touchReader, float dt)
@@ -170,7 +266,8 @@ namespace Raveldis.P1.UI
             if (touchReader == null || canvasObj == null || !canvasObj.activeSelf) return;
 
             bool anyActive = touchReader.LeftTouchId >= 0 || touchReader.RightTouchId >= 0 ||
-                             touchReader.PinchTouchId >= 0 || touchReader.JumpTouchId >= 0;
+                             touchReader.PinchTouchId >= 0 || touchReader.JumpTouchId >= 0 ||
+                             touchReader.InteractTouchId >= 0;
             if (!anyActive)
                 ApplySafeArea(Screen.width, Screen.height, Screen.safeArea, force: false);
 
@@ -237,6 +334,32 @@ namespace Raveldis.P1.UI
             Vector3 visualScale = new Vector3(jumpScale, jumpScale, 1f);
             if (jumpVisual.localScale != visualScale)
                 jumpVisual.localScale = visualScale;
+
+            // Contextual interact button feedback & position sync (hidden when no target)
+            if (interactRoot != null && interactGroup != null && interactVisual != null)
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, touchReader.InteractButtonCenterScreen, null, out Vector2 localInteractPos);
+                if ((Vector2)interactRoot.localPosition != localInteractPos)
+                    interactRoot.localPosition = localInteractPos;
+
+                bool showInteract = interactVisible;
+                bool iPressed = showInteract && touchReader.IsInteractVisualPressed;
+                float targetInteractAlpha = showInteract
+                    ? (iPressed ? settings.InteractPressedOpacity : settings.InteractIdleOpacity)
+                    : 0f;
+                float targetInteractScale = iPressed ? settings.InteractPressedScale : 1f;
+                float interactSpeed = settings.InteractFeedbackDuration > 0.001f ? (1f / settings.InteractFeedbackDuration) : 100f;
+                interactAlpha = showInteract
+                    ? Mathf.MoveTowards(interactAlpha, targetInteractAlpha, interactSpeed * dt)
+                    : 0f;
+                interactScale = Mathf.MoveTowards(interactScale, targetInteractScale, interactSpeed * dt);
+
+                if (!Mathf.Approximately(interactGroup.alpha, interactAlpha))
+                    interactGroup.alpha = interactAlpha;
+                Vector3 iVisualScale = new Vector3(interactScale, interactScale, 1f);
+                if (interactVisual.localScale != iVisualScale)
+                    interactVisual.localScale = iVisualScale;
+            }
         }
 
         private void SetRingColor(Color color)

@@ -29,6 +29,8 @@ namespace Raveldis.P1.Input
         private bool suppressOrbitDeltaOnce;
         private bool pinchReleasedThisFrame;
         private bool jumpHeld;
+        private bool interactHeld;
+        private bool interactButtonVisible;
 
         // Cached layout metrics (diperbarui saat resolusi / safeArea berubah, tidak bergeser saat sentuhan aktif)
         private float cachedWidth = -1f;
@@ -38,6 +40,8 @@ namespace Raveldis.P1.Input
         private Vector2 fixedJoystickCenterPx;
         private Vector2 jumpButtonCenterPx;
         private float jumpTouchRadiusPx;
+        private Vector2 interactButtonCenterPx;
+        private float interactTouchRadiusPx;
         private float joystickMaxDispPx;
         private float joystickSplitXPx;
 
@@ -45,12 +49,17 @@ namespace Raveldis.P1.Input
         public int RightTouchId { get; private set; } = -1;
         public int PinchTouchId { get; private set; } = -1;
         public int JumpTouchId { get; private set; } = -1;
+        public int InteractTouchId { get; private set; } = -1;
         public Vector2 Stick { get; private set; }
         public Vector2 JoystickOriginScreen => origin;
         public Vector2 JumpButtonCenterScreen => jumpButtonCenterPx;
+        public Vector2 InteractButtonCenterScreen => interactButtonCenterPx;
+        public float InteractTouchRadiusPx => interactTouchRadiusPx;
         public Vector2 FixedJoystickCenterScreen => fixedJoystickCenterPx;
         public float JoystickMaxDisplacementPx => joystickMaxDispPx;
         public bool IsJumpVisualPressed => jumpHeld;
+        public bool IsInteractVisualPressed => interactHeld && interactButtonVisible;
+        public bool IsInteractButtonVisible => interactButtonVisible;
         public MobileControlSettings Settings => settings;
 
         public int ActiveOwnedCount
@@ -79,6 +88,16 @@ namespace Raveldis.P1.Input
             UpdateLayoutIfNeeded(Screen.width, Screen.height, Screen.safeArea, force: true);
         }
 
+        public void SetInteractButtonVisible(bool visible)
+        {
+            interactButtonVisible = visible;
+            if (!visible)
+            {
+                // Jangan alihkan kepemilikan slot TouchRole.Interact ke CameraOrbit jika jari masih menempel.
+                interactHeld = false;
+            }
+        }
+
         public void Enable() => EnhancedTouchSupport.Enable();
         public void Disable() => EnhancedTouchSupport.Disable();
 
@@ -96,12 +115,14 @@ namespace Raveldis.P1.Input
             RightTouchId = -1;
             PinchTouchId = -1;
             JumpTouchId = -1;
+            InteractTouchId = -1;
             Stick = Vector2.zero;
             origin = fixedJoystickCenterPx;
             lastPinchDistance = -1f;
             suppressOrbitDeltaOnce = false;
             pinchReleasedThisFrame = false;
             jumpHeld = false;
+            interactHeld = false;
         }
 
         public TouchRole GetRole(int touchId)
@@ -135,6 +156,17 @@ namespace Raveldis.P1.Input
                 cachedSafeArea.yMin + settings.JumpButtonSafeOffset.y * cachedScale);
 
             jumpTouchRadiusPx = (settings.JumpTouchDiameter * 0.5f) * cachedScale;
+            interactTouchRadiusPx = (settings.InteractTouchDiameter * 0.5f) * cachedScale;
+            Vector2 interactRel = settings.GetEnforcedInteractOffsetFromJump();
+            Vector2 rawInteractCenter = jumpButtonCenterPx + interactRel * cachedScale;
+            float minX = cachedSafeArea.xMin + interactTouchRadiusPx;
+            float maxX = cachedSafeArea.xMax - interactTouchRadiusPx;
+            float minY = cachedSafeArea.yMin + interactTouchRadiusPx;
+            float maxY = cachedSafeArea.yMax - interactTouchRadiusPx;
+            interactButtonCenterPx = new Vector2(
+                minX <= maxX ? Mathf.Clamp(rawInteractCenter.x, minX, maxX) : rawInteractCenter.x,
+                minY <= maxY ? Mathf.Clamp(rawInteractCenter.y, minY, maxY) : rawInteractCenter.y);
+
             joystickMaxDispPx = Mathf.Max(12f, settings.JoystickMaxDisplacement * cachedScale);
             joystickSplitXPx = cachedSafeArea.xMin + cachedSafeArea.width * 0.5f;
 
@@ -149,7 +181,22 @@ namespace Raveldis.P1.Input
             float touchLookSensitivity = 110f,
             float touchPinchSensitivity = 0.012f)
         {
+            bool unusedInteract = false;
+            Read(ref look, ref jumpPressed, ref zoomDelta, ref unusedInteract, touchLookSensitivity, touchPinchSensitivity);
+        }
+
+        public void Read(
+            ref Vector2 look,
+            ref bool jumpPressed,
+            ref float zoomDelta,
+            ref bool interactPressed,
+            float touchLookSensitivity = 110f,
+            float touchPinchSensitivity = 0.012f)
+        {
             UpdateLayoutIfNeeded(Screen.width, Screen.height, Screen.safeArea, force: false);
+
+            if (!EnhancedTouchSupport.enabled)
+                return;
 
             var activeTouches = FingerTouch.activeTouches;
             bool pinchMoved = false;
@@ -184,6 +231,12 @@ namespace Raveldis.P1.Input
                             JumpTouchId = id;
                             jumpPressed = true;
                             jumpHeld = true;
+                        }
+                        else if (assigned == TouchRole.Interact)
+                        {
+                            InteractTouchId = id;
+                            interactPressed = true;
+                            interactHeld = true;
                         }
                         else if (assigned == TouchRole.Movement)
                         {
@@ -287,6 +340,14 @@ namespace Raveldis.P1.Input
                 return TouchRole.Unassigned;
             }
 
+            // 1b. Cek tombol interaksi kontekstual HANYA ketika tombol sedang tampil
+            if (interactButtonVisible && IsInsideInteractButton(pos))
+            {
+                if (InteractTouchId < 0)
+                    return TouchRole.Interact;
+                return TouchRole.Unassigned;
+            }
+
             // 2. Separuh kiri layar -> Movement (jika belum ada jari Movement)
             if (pos.x < joystickSplitXPx)
             {
@@ -310,6 +371,12 @@ namespace Raveldis.P1.Input
             return delta.sqrMagnitude <= jumpTouchRadiusPx * jumpTouchRadiusPx;
         }
 
+        private bool IsInsideInteractButton(Vector2 pos)
+        {
+            Vector2 delta = pos - interactButtonCenterPx;
+            return delta.sqrMagnitude <= interactTouchRadiusPx * interactTouchRadiusPx;
+        }
+
         private void ReleaseSlot(int idx)
         {
             TouchRole role = slots[idx].Role;
@@ -331,6 +398,11 @@ namespace Raveldis.P1.Input
             {
                 JumpTouchId = -1;
                 jumpHeld = false;
+            }
+            else if (role == TouchRole.Interact && InteractTouchId == id)
+            {
+                InteractTouchId = -1;
+                interactHeld = false;
             }
             else if (role == TouchRole.CameraPinch && PinchTouchId == id)
             {

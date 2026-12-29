@@ -29,6 +29,14 @@ namespace Raveldis.P1.UI
         private string cachedBannerRegion;
         private string cachedBannerArea;
 
+        private readonly RectTransform promptRect;
+        private readonly CanvasGroup promptGroup;
+        private readonly Text promptText;
+        private bool promptVisible;
+        private string cachedPromptVerb;
+        private string cachedPromptLabel;
+        private string cachedPromptDisplay;
+
         private float cachedW = -1f;
         private float cachedH = -1f;
         private Rect cachedSafe;
@@ -36,6 +44,10 @@ namespace Raveldis.P1.UI
         public GameObject Root => canvasObj;
         public LocationBanner Banner => banner;
         public NotificationManager Notifications => notifications;
+        public RectTransform ContextualPromptRect => promptRect;
+        public bool IsContextualPromptVisible => promptVisible;
+        public string CurrentContextualPromptText => cachedPromptDisplay ?? string.Empty;
+        public float ContextualPromptAlpha => promptGroup != null ? promptGroup.alpha : 0f;
 
         public PlayerHUD(Transform parent, HUDSettings settings, LocationBanner banner, NotificationManager notifications)
         {
@@ -133,7 +145,73 @@ namespace Raveldis.P1.UI
                 notifTexts[i] = CreateText("Text", nRect, font, 20, HUDSettings.TextPrimary, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(448f, 36f));
             }
 
+            // --- Contextual Interaction Prompt (Bottom-Center, hidden by default) ---
+            var pObj = new GameObject("ContextualPrompt");
+            promptRect = pObj.AddComponent<RectTransform>();
+            promptRect.SetParent(safeAreaRoot, false);
+            promptRect.anchorMin = new Vector2(0.5f, 0f);
+            promptRect.anchorMax = new Vector2(0.5f, 0f);
+            promptRect.pivot = new Vector2(0.5f, 0f);
+            promptRect.anchoredPosition = new Vector2(0f, 112f);
+            promptRect.sizeDelta = new Vector2(380f, 52f);
+
+            promptGroup = pObj.AddComponent<CanvasGroup>();
+            promptGroup.blocksRaycasts = false;
+            promptGroup.interactable = false;
+            promptGroup.alpha = 0f;
+
+            var pBg = pObj.AddComponent<Image>();
+            pBg.color = HUDSettings.BackgroundTranslucent;
+            pBg.raycastTarget = false;
+
+            var pLineObj = new GameObject("TopAccentLine");
+            var pLineRect = pLineObj.AddComponent<RectTransform>();
+            pLineRect.SetParent(promptRect, false);
+            pLineRect.anchorMin = new Vector2(0.12f, 1f);
+            pLineRect.anchorMax = new Vector2(0.88f, 1f);
+            pLineRect.pivot = new Vector2(0.5f, 1f);
+            pLineRect.sizeDelta = new Vector2(0f, 2f);
+            var pLineImg = pLineObj.AddComponent<Image>();
+            pLineImg.color = HUDSettings.AccentDiscovery;
+            pLineImg.raycastTarget = false;
+
+            promptText = CreateText("PromptText", promptRect, font, 21, HUDSettings.TextPrimary, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(356f, 40f));
+            cachedPromptDisplay = "[E] Periksa";
+            cachedPromptVerb = "Periksa";
+            cachedPromptLabel = string.Empty;
+            promptText.text = cachedPromptDisplay;
+
             ApplySafeArea(Screen.width, Screen.height, Screen.safeArea, force: true);
+        }
+
+        public void SetContextualPrompt(bool visible, string verb, string label)
+        {
+            promptVisible = visible;
+            if (!visible)
+            {
+                if (promptGroup != null && !Mathf.Approximately(promptGroup.alpha, 0f))
+                    promptGroup.alpha = 0f;
+                return;
+            }
+
+            string normalizedVerb = string.IsNullOrWhiteSpace(verb) ? "Periksa" : verb;
+            string normalizedLabel = label ?? string.Empty;
+            if (!string.Equals(cachedPromptVerb, normalizedVerb, System.StringComparison.Ordinal) ||
+                !string.Equals(cachedPromptLabel, normalizedLabel, System.StringComparison.Ordinal))
+            {
+                cachedPromptVerb = normalizedVerb;
+                cachedPromptLabel = normalizedLabel;
+                cachedPromptDisplay = string.IsNullOrWhiteSpace(normalizedLabel)
+                    ? "[E] " + normalizedVerb
+                    : "[E] " + normalizedVerb + " " + normalizedLabel;
+                if (promptText != null)
+                    promptText.text = cachedPromptDisplay;
+            }
+
+            bool showPlayerUI = settings.Mode == HUDMode.Player || settings.Mode == HUDMode.Minimal;
+            float targetAlpha = showPlayerUI ? 1f : 0f;
+            if (promptGroup != null && !Mathf.Approximately(promptGroup.alpha, targetAlpha))
+                promptGroup.alpha = targetAlpha;
         }
 
         public void Tick(float dt)
@@ -189,6 +267,13 @@ namespace Raveldis.P1.UI
                     cachedNotifAccents[i] = item.Accent;
                     hasCachedNotifAppearance[i] = true;
                 }
+            }
+
+            if (promptGroup != null)
+            {
+                float targetPromptAlpha = (showPlayerUI && promptVisible) ? 1f : 0f;
+                if (!Mathf.Approximately(promptGroup.alpha, targetPromptAlpha))
+                    promptGroup.alpha = targetPromptAlpha;
             }
         }
 

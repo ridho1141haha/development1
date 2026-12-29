@@ -15,6 +15,7 @@ namespace Raveldis.P1.Core
         public readonly bool HasAnalogStick;
         public readonly float AnalogMagnitude;
         public readonly float ZoomDelta;
+        public readonly bool InteractPressed;
 
         public PlayerInputFrame(
             Vector2 move,
@@ -24,7 +25,8 @@ namespace Raveldis.P1.Core
             bool sprintHeld = false,
             bool hasAnalogStick = false,
             float analogMagnitude = 0f,
-            float zoomDelta = 0f)
+            float zoomDelta = 0f,
+            bool interactPressed = false)
         {
             Move = move;
             Look = look;
@@ -34,6 +36,7 @@ namespace Raveldis.P1.Core
             HasAnalogStick = hasAnalogStick;
             AnalogMagnitude = analogMagnitude;
             ZoomDelta = zoomDelta;
+            InteractPressed = interactPressed;
         }
     }
 }

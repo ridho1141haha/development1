@@ -28,6 +28,7 @@ namespace Raveldis.P1.Input
             bool jump = false;
             bool walkHeld = false;
             bool sprintHeld = false;
+            bool interact = false;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -38,6 +39,7 @@ namespace Raveldis.P1.Input
                 jump = kb.spaceKey.wasPressedThisFrame;
                 walkHeld = kb.leftCtrlKey.isPressed;
                 sprintHeld = kb.leftShiftKey.isPressed;
+                interact = kb.eKey.wasPressedThisFrame;
             }
 
             var mouse = Mouse.current;
@@ -58,6 +60,7 @@ namespace Raveldis.P1.Input
                 ref look,
                 ref jump,
                 ref zoomDelta,
+                ref interact,
                 cameraSettings.TouchLookSensitivity,
                 cameraSettings.TouchPinchZoomSensitivity);
 
@@ -66,7 +69,7 @@ namespace Raveldis.P1.Input
             float analogMag = hasAnalog ? stick.magnitude : 0f;
 
             Vector2 combined = Vector2.ClampMagnitude(kbMove + stick, 1f);
-            return new PlayerInputFrame(combined, look, jump, walkHeld, sprintHeld, hasAnalog, analogMag, zoomDelta);
+            return new PlayerInputFrame(combined, look, jump, walkHeld, sprintHeld, hasAnalog, analogMag, zoomDelta, interact);
         }
 
         public void Reset() => Touch.Reset();
