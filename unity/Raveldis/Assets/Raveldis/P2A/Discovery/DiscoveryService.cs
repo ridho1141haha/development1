@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace Raveldis.P2A.Discovery
 {
     /// <summary>
-    /// Layanan domain pure-C# untuk bukti pribadi (Personal Proof) dan state machine papan publik
-    /// (Unreported -> NorthReported -> TwoWayVerified).
+    /// Layanan domain pure-C# untuk bukti pribadi (Personal Proof), state machine papan publik
+    /// (Unreported -> NorthReported -> TwoWayVerified -> RopeInstalled), transaksi world-first,
+    /// dan rekonsiliasi idempoten PlayerState terhadap WorldState.
     /// </summary>
     public sealed class DiscoveryService
     {
@@ -13,14 +14,66 @@ namespace Raveldis.P2A.Discovery
         public const int MaxDisplayNameLength = 18;
 
         private readonly IWorldStateStore store;
+        private readonly IPersistentWorldStateStore persistentStore;
         private readonly Func<DateTime> utcClock;
+        private readonly Action<AtomicWriteStage, string> transactionFaultHook;
 
         public IWorldStateStore Store => store;
 
-        public DiscoveryService(IWorldStateStore store = null, Func<DateTime> utcClock = null)
+        public DiscoveryService(
+            IWorldStateStore store = null,
+            Func<DateTime> utcClock = null,
+            Action<AtomicWriteStage, string> transactionFaultHook = null)
         {
             this.store = store ?? InMemoryWorldSessionStore.Shared;
+            this.persistentStore = this.store as IPersistentWorldStateStore;
             this.utcClock = utcClock ?? (() => DateTime.UtcNow);
+            this.transactionFaultHook = transactionFaultHook;
+        }
+
+        /// <summary>
+        /// Rekonsiliasi idempoten antara PlayerState dan WorldState (pemulihan pasca transaksi terputus).
+        /// Jika WorldState sudah mencatat kredit pemain pada revisi lebih baru dari LastSyncedWorldRevision,
+        /// SubmittedRoles, bukti terkait, dan LastSyncedWorldRevision disinkronkan secara idempoten.
+        /// </summary>
+        public PlayerState ReconcilePlayerWithWorld(string worldId, string playerId)
+        {
+            return ReconcilePlayerWithWorld(worldId, playerId, out _);
+        }
+
+        public PlayerState ReconcilePlayerWithWorld(string worldId, string playerId, out StoreOperationStatus saveStatus)
+        {
+            saveStatus = StoreOperationStatus.Ok;
+            string safeWorldId = SanitizeIdentifier(worldId);
+            string safePlayerId = SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(safeWorldId) || string.IsNullOrEmpty(safePlayerId))
+            {
+                saveStatus = StoreOperationStatus.InvalidIdentifier;
+                return PlayerState.CreateDefault(string.Empty, string.Empty);
+            }
+
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldStatus, out bool worldReadOnly);
+            if (worldStatus == StoreOperationStatus.StoreBusy || worldStatus == StoreOperationStatus.IoError)
+            {
+                saveStatus = worldStatus;
+                return PlayerState.CreateDefault(safeWorldId, safePlayerId);
+            }
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerStatus, out bool playerReadOnly);
+            if (playerStatus == StoreOperationStatus.StoreBusy || playerStatus == StoreOperationStatus.IoError)
+            {
+                saveStatus = playerStatus;
+                return player;
+            }
+
+            bool mutated = ApplyIdempotentReconciliation(world, player);
+            if (mutated && !worldReadOnly && !playerReadOnly)
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                saveStatus = SavePlayerInternal(player);
+            }
+
+            return player.Clone();
         }
 
         public PersonalProofResult RecordPersonalProof(
@@ -42,7 +95,29 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: null);
             }
 
-            PlayerState player = store.LoadPlayer(safeWorldId, safePlayerId);
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus loadStatus, out bool playerReadOnly);
+            if (loadStatus == StoreOperationStatus.StoreBusy)
+            {
+                return new PersonalProofResult(
+                    DiscoveryOutcome.RejectedStoreBusy,
+                    direction,
+                    newlyRecorded: false,
+                    hasNorthProof: false,
+                    hasSouthProof: false,
+                    playerSnapshot: null);
+            }
+
+            if (loadStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+            {
+                return new PersonalProofResult(
+                    DiscoveryOutcome.RejectedReadOnlyFutureSchema,
+                    direction,
+                    newlyRecorded: false,
+                    hasNorthProof: player.HasNorthProof,
+                    hasSouthProof: player.HasSouthProof,
+                    playerSnapshot: player.Clone());
+            }
+
             if (!string.IsNullOrWhiteSpace(displayName))
                 player.DisplayName = SanitizeDisplayName(displayName);
 
@@ -64,7 +139,39 @@ namespace Raveldis.P2A.Discovery
                 player.HasSouthProof = true;
 
             player.UpdatedAtUtc = FormatUtcNow();
-            store.SavePlayer(player);
+            StoreOperationStatus saveStatus = SavePlayerInternal(player);
+            if (saveStatus == StoreOperationStatus.StoreBusy)
+            {
+                return new PersonalProofResult(
+                    DiscoveryOutcome.RejectedStoreBusy,
+                    direction,
+                    newlyRecorded: false,
+                    hasNorthProof: false,
+                    hasSouthProof: false,
+                    playerSnapshot: null);
+            }
+
+            if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+            {
+                return new PersonalProofResult(
+                    DiscoveryOutcome.RejectedReadOnlyFutureSchema,
+                    direction,
+                    newlyRecorded: false,
+                    hasNorthProof: false,
+                    hasSouthProof: false,
+                    playerSnapshot: null);
+            }
+
+            if (saveStatus != StoreOperationStatus.Ok)
+            {
+                return new PersonalProofResult(
+                    DiscoveryOutcome.RejectedStoreFailure,
+                    direction,
+                    newlyRecorded: false,
+                    hasNorthProof: false,
+                    hasSouthProof: false,
+                    playerSnapshot: null);
+            }
 
             return new PersonalProofResult(
                 DiscoveryOutcome.Success,
@@ -97,8 +204,32 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: null);
             }
 
-            WorldState world = store.LoadWorld(safeWorldId);
-            PlayerState player = store.LoadPlayer(safeWorldId, safePlayerId);
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
+            if (worldLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.ReportNorth, world, null, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+            if (worldLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, world, null, "Gagal membaca penyimpanan dunia.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerLoadStatus, out bool playerReadOnly);
+            if (playerLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.ReportNorth, world, null, "Penyimpanan pemain sedang sibuk. Coba lagi sesaat.");
+            if (playerLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, world, player, "Gagal membaca penyimpanan profil.");
+
+            if (ApplyIdempotentReconciliation(world, player))
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                StoreOperationStatus preReconcileStatus = SavePlayerInternal(player);
+                if (preReconcileStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.ReportNorth, world, player, "Penyimpanan pemain sedang sibuk saat menyelaraskan profil.");
+                if (preReconcileStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            }
+
             string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
 
             int baseRevision = expectedRevision ?? world.Revision;
@@ -187,9 +318,16 @@ namespace Raveldis.P2A.Discovery
                 Detail = string.Empty
             });
 
-            // Transaction safety: mutasi dunia via CAS wajib diterima sebelum mengubah PlayerState / kredit / feedback sukses.
-            if (!store.TrySaveWorld(candidateWorld, baseRevision, out WorldState committedWorld))
+            // Transaction safety (world-first): mutasi dunia via CAS wajib diterima sebelum mengubah PlayerState / kredit / feedback sukses.
+            if (!TrySaveWorldInternal(candidateWorld, baseRevision, out WorldState committedWorld, out StoreOperationStatus saveStatus))
             {
+                if (saveStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.ReportNorth, world, player, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+                if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, committedWorld ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (saveStatus != StoreOperationStatus.StaleRevision)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, committedWorld ?? world, player, "Gagal menyimpan perubahan papan dunia.");
+
                 WorldState latest = committedWorld ?? store.LoadWorld(safeWorldId);
                 return new BoardSubmissionResult(
                     DiscoveryOutcome.RejectedStaleRevision,
@@ -203,11 +341,20 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: player.Clone());
             }
 
+            // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+            transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
             player.DisplayName = resolvedName;
             if (!player.HasSubmittedRole(DiscoveryActionIds.ReportNorth))
                 player.SubmittedRoles.Add(DiscoveryActionIds.ReportNorth);
+            player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
             player.UpdatedAtUtc = nowUtc;
-            store.SavePlayer(player);
+            StoreOperationStatus playerSaveStatus = SavePlayerInternal(player);
+            bool playerSyncPending = playerSaveStatus != StoreOperationStatus.Ok;
+
+            string successMsg = "Jalur utara dicatat " + resolvedName + ". Buktikan perjalanan pulang lewat batu dan pulau.";
+            if (playerSyncPending)
+                successMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
 
             return new BoardSubmissionResult(
                 DiscoveryOutcome.Success,
@@ -216,9 +363,10 @@ namespace Raveldis.P2A.Discovery
                 actionId: DiscoveryActionIds.ReportNorth,
                 routeStage: committedWorld.RouteStage,
                 revision: committedWorld.Revision,
-                message: "Jalur utara dicatat " + resolvedName + ". Buktikan perjalanan pulang lewat batu dan pulau.",
+                message: successMsg,
                 worldSnapshot: committedWorld.Clone(),
-                playerSnapshot: player.Clone());
+                playerSnapshot: player.Clone(),
+                playerSyncPending: playerSyncPending);
         }
 
         public BoardSubmissionResult SubmitSouthVerification(
@@ -243,8 +391,32 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: null);
             }
 
-            WorldState world = store.LoadWorld(safeWorldId);
-            PlayerState player = store.LoadPlayer(safeWorldId, safePlayerId);
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
+            if (worldLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.VerifySouth, world, null, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+            if (worldLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, world, null, "Gagal membaca penyimpanan dunia.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerLoadStatus, out bool playerReadOnly);
+            if (playerLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.VerifySouth, world, null, "Penyimpanan pemain sedang sibuk. Coba lagi sesaat.");
+            if (playerLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, world, player, "Gagal membaca penyimpanan profil.");
+
+            if (ApplyIdempotentReconciliation(world, player))
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                StoreOperationStatus preReconcileStatus = SavePlayerInternal(player);
+                if (preReconcileStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.VerifySouth, world, player, "Penyimpanan pemain sedang sibuk saat menyelaraskan profil.");
+                if (preReconcileStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            }
+
             string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
 
             int baseRevision = expectedRevision ?? world.Revision;
@@ -276,7 +448,7 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: player.Clone());
             }
 
-            if (world.RouteStage == RouteStage.TwoWayVerified || world.VerifiedReturn != null)
+            if (world.RouteStage >= RouteStage.TwoWayVerified || world.VerifiedReturn != null)
             {
                 string finderName = world.FirstFinder != null && !string.IsNullOrEmpty(world.FirstFinder.PrimaryDisplayName)
                     ? world.FirstFinder.PrimaryDisplayName
@@ -350,9 +522,16 @@ namespace Raveldis.P2A.Discovery
                 Detail = string.Empty
             });
 
-            // Transaction safety: mutasi dunia via CAS wajib diterima sebelum mengubah PlayerState / kredit / feedback sukses.
-            if (!store.TrySaveWorld(candidateWorld, baseRevision, out WorldState committedWorld))
+            // Transaction safety (world-first): mutasi dunia via CAS wajib diterima sebelum mengubah PlayerState / kredit / feedback sukses.
+            if (!TrySaveWorldInternal(candidateWorld, baseRevision, out WorldState committedWorld, out StoreOperationStatus saveStatus))
             {
+                if (saveStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.VerifySouth, world, player, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+                if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, committedWorld ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (saveStatus != StoreOperationStatus.StaleRevision)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, committedWorld ?? world, player, "Gagal menyimpan perubahan papan dunia.");
+
                 WorldState latest = committedWorld ?? store.LoadWorld(safeWorldId);
                 return new BoardSubmissionResult(
                     DiscoveryOutcome.RejectedStaleRevision,
@@ -366,15 +545,24 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: player.Clone());
             }
 
+            // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+            transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
             player.DisplayName = resolvedName;
             if (!player.HasSubmittedRole(DiscoveryActionIds.VerifySouth))
                 player.SubmittedRoles.Add(DiscoveryActionIds.VerifySouth);
+            player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
             player.UpdatedAtUtc = nowUtc;
-            store.SavePlayer(player);
+            StoreOperationStatus playerSaveStatus = SavePlayerInternal(player);
+            bool playerSyncPending = playerSaveStatus != StoreOperationStatus.Ok;
 
             string firstFinderName = committedWorld.FirstFinder != null && !string.IsNullOrEmpty(committedWorld.FirstFinder.PrimaryDisplayName)
                 ? committedWorld.FirstFinder.PrimaryDisplayName
                 : PlayerState.DefaultDisplayName;
+
+            string verifyMsg = "Jalur dua arah sah. Penemu " + firstFinderName + ", pemeriksa " + resolvedName + ".";
+            if (playerSyncPending)
+                verifyMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
 
             return new BoardSubmissionResult(
                 DiscoveryOutcome.Success,
@@ -383,9 +571,10 @@ namespace Raveldis.P2A.Discovery
                 actionId: DiscoveryActionIds.VerifySouth,
                 routeStage: committedWorld.RouteStage,
                 revision: committedWorld.Revision,
-                message: "Jalur dua arah sah. Penemu " + firstFinderName + ", pemeriksa " + resolvedName + ".",
+                message: verifyMsg,
                 worldSnapshot: committedWorld.Clone(),
-                playerSnapshot: player.Clone());
+                playerSnapshot: player.Clone(),
+                playerSyncPending: playerSyncPending);
         }
 
         public static string FormatBoardInspectionMessage(bool isNorthBoard, WorldState world)
@@ -398,7 +587,7 @@ namespace Raveldis.P2A.Discovery
                 ? world.VerifiedReturn.PrimaryDisplayName
                 : PlayerState.DefaultDisplayName;
 
-            if (stage == RouteStage.TwoWayVerified)
+            if (stage >= RouteStage.TwoWayVerified)
                 return "Jalur dua arah sah. Penemu " + finderName + ", pemeriksa " + verifierName + ".";
 
             if (stage == RouteStage.NorthReported)
@@ -436,7 +625,7 @@ namespace Raveldis.P2A.Discovery
                 && !player.HasSubmittedRole(DiscoveryActionIds.VerifySouth);
 
             string summary;
-            if (world.RouteStage == RouteStage.TwoWayVerified)
+            if (world.RouteStage >= RouteStage.TwoWayVerified)
                 summary = "Lintasan dua arah sudah disahkan secara publik.";
             else if (world.RouteStage == RouteStage.NorthReported)
                 summary = "Laporan utara tercatat. Menunggu verifikasi arah selatan.";
@@ -522,6 +711,141 @@ namespace Raveldis.P2A.Discovery
         private string FormatUtcNow()
         {
             return utcClock().ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+        }
+
+        private WorldState LoadWorldInternal(string worldId, out StoreOperationStatus status, out bool isReadOnly)
+        {
+            if (persistentStore != null)
+            {
+                StoreLoadResult<WorldState> res = persistentStore.LoadWorldWithStatus(worldId);
+                status = res.Status;
+                isReadOnly = res.IsReadOnly;
+                return res.Value ?? WorldState.CreateDefault(worldId);
+            }
+
+            status = StoreOperationStatus.Ok;
+            isReadOnly = false;
+            return store.LoadWorld(worldId);
+        }
+
+        private PlayerState LoadPlayerInternal(string worldId, string playerId, out StoreOperationStatus status, out bool isReadOnly)
+        {
+            if (persistentStore != null)
+            {
+                StoreLoadResult<PlayerState> res = persistentStore.LoadPlayerWithStatus(worldId, playerId);
+                status = res.Status;
+                isReadOnly = res.IsReadOnly;
+                return res.Value ?? PlayerState.CreateDefault(worldId, playerId);
+            }
+
+            status = StoreOperationStatus.Ok;
+            isReadOnly = false;
+            return store.LoadPlayer(worldId, playerId);
+        }
+
+        private bool TrySaveWorldInternal(WorldState candidateWorld, int expectedRevision, out WorldState committedWorld, out StoreOperationStatus status)
+        {
+            if (persistentStore != null)
+            {
+                StoreSaveResult<WorldState> res = persistentStore.TrySaveWorldWithStatus(candidateWorld, expectedRevision);
+                committedWorld = res.LatestSnapshot;
+                status = res.Status;
+                return res.Succeeded;
+            }
+
+            bool ok = store.TrySaveWorld(candidateWorld, expectedRevision, out committedWorld);
+            status = ok ? StoreOperationStatus.Ok : StoreOperationStatus.StaleRevision;
+            return ok;
+        }
+
+        private StoreOperationStatus SavePlayerInternal(PlayerState player)
+        {
+            if (persistentStore != null)
+            {
+                StoreSaveResult<PlayerState> res = persistentStore.TrySavePlayerWithStatus(player);
+                return res.Status;
+            }
+
+            store.SavePlayer(player);
+            return StoreOperationStatus.Ok;
+        }
+
+        private static bool ApplyIdempotentReconciliation(WorldState world, PlayerState player)
+        {
+            if (world == null || player == null)
+                return false;
+
+            bool mutated = false;
+            string playerId = player.PlayerId;
+
+            if (world.FirstFinder != null && world.FirstFinder.ContainsPlayer(playerId))
+            {
+                if (!player.HasNorthProof)
+                {
+                    player.HasNorthProof = true;
+                    mutated = true;
+                }
+                if (!player.HasSubmittedRole(DiscoveryActionIds.ReportNorth))
+                {
+                    player.SubmittedRoles.Add(DiscoveryActionIds.ReportNorth);
+                    mutated = true;
+                }
+            }
+
+            if (world.VerifiedReturn != null && world.VerifiedReturn.ContainsPlayer(playerId))
+            {
+                if (!player.HasSouthProof)
+                {
+                    player.HasSouthProof = true;
+                    mutated = true;
+                }
+                if (!player.HasSubmittedRole(DiscoveryActionIds.VerifySouth))
+                {
+                    player.SubmittedRoles.Add(DiscoveryActionIds.VerifySouth);
+                    mutated = true;
+                }
+            }
+
+            if (world.RopeInstalled != null && world.RopeInstalled.ContainsPlayer(playerId))
+            {
+                if (player.CarryingRope)
+                {
+                    player.CarryingRope = false;
+                    mutated = true;
+                }
+                if (!player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+                {
+                    player.SubmittedRoles.Add(DiscoveryActionIds.InstallRope);
+                    mutated = true;
+                }
+            }
+
+            if (world.Revision > player.LastSyncedWorldRevision)
+            {
+                player.LastSyncedWorldRevision = world.Revision;
+                mutated = true;
+            }
+
+            return mutated;
+        }
+
+        private static BoardSubmissionResult BuildStoreRejection(
+            DiscoveryOutcome outcome,
+            string actionId,
+            WorldState world,
+            PlayerState player,
+            string message)
+        {
+            return new BoardSubmissionResult(
+                outcome,
+                succeeded: false,
+                mutatedWorld: false,
+                actionId: actionId,
+                routeStage: world != null ? world.RouteStage : RouteStage.Unreported,
+                revision: world != null ? world.Revision : 0,
+                message: message,
+                worldSnapshot: world != null ? world.Clone() : null,
+                playerSnapshot: player != null ? player.Clone() : null);
         }
     }
 }

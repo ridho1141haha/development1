@@ -71,6 +71,12 @@ namespace Raveldis.P2A
         private bool captureP2A3ModeActive;
         private string captureOutputDir;
         private bool quitAfterCapture;
+        private string customSaveRootDir;
+        private WorldStoreEnvironment configuredSaveEnv = WorldStoreEnvironment.Production;
+        private bool hasExplicitSaveEnv;
+        private string verifyPersistenceStep;
+        private string verifySignalFile;
+        private string verifyReleaseFile;
 
         // P2A.2 Contextual Interaction subsystems (pra-alokasi, zero-GC steady-state)
         private InteractableRegistry interactionRegistry;
@@ -192,8 +198,8 @@ namespace Raveldis.P2A
         {
             if (model == null)
                 model = new RiverCycleModel(initialCycleTimeSeconds);
-            EnsureInteractionSubsystems();
             ParseCaptureCommandLine();
+            EnsureInteractionSubsystems();
         }
 
         void OnEnable()
@@ -213,7 +219,9 @@ namespace Raveldis.P2A
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             BroadcastSnapshot();
 
-            if (captureP2A3ModeActive)
+            if (!string.IsNullOrEmpty(verifyPersistenceStep))
+                StartCoroutine(VerifyPersistenceCliRoutine());
+            else if (captureP2A3ModeActive)
                 StartCoroutine(CaptureP2A3EvidenceRoutine());
             else if (captureP2A2ModeActive)
                 StartCoroutine(CaptureP2A2EvidenceRoutine());
@@ -345,6 +353,11 @@ namespace Raveldis.P2A
         public void SyncDiscoveryCacheAndBoards(bool restoreSilentProofToTracker = false)
         {
             EnsureInteractionSubsystems();
+
+            // Rekonsiliasi otomatis idempoten saat memuat store persisten (hanya saat sync/load, bukan per frame!)
+            if (discoveryService.Store is IPersistentWorldStateStore)
+                discoveryService.ReconcilePlayerWithWorld(activeWorldId, activePlayerId, out _);
+
             WorldState world = discoveryService.GetWorldSnapshot(activeWorldId);
             PlayerState player = discoveryService.GetPlayerSnapshot(activeWorldId, activePlayerId);
 
@@ -566,7 +579,32 @@ namespace Raveldis.P2A
                 cachedBoardCallback = HandleBoardInteracted;
 
             if (discoveryService == null)
-                discoveryService = new DiscoveryService(InMemoryWorldSessionStore.Shared);
+                discoveryService = new DiscoveryService(CreateDefaultRuntimeStore());
+        }
+
+        private IWorldStateStore CreateDefaultRuntimeStore()
+        {
+            // 1. Jika jalur penyimpanan CLI diberikan (-raveldisSaveDir), selalu gunakan LocalJsonWorldStore terisolasi
+            if (!string.IsNullOrWhiteSpace(customSaveRootDir))
+            {
+                WorldStoreEnvironment env = hasExplicitSaveEnv ? configuredSaveEnv : WorldStoreEnvironment.QA;
+                return new LocalJsonWorldStore(customSaveRootDir, env);
+            }
+
+            // 2. Di dalam Unity automated test runner (-runTests) tanpa override eksplisit:
+            //    pertahankan session fallback in-memory agar test lama tidak menulis ke direktori produksi.
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (string.Equals(args[i], "-runTests", StringComparison.OrdinalIgnoreCase))
+                    return InMemoryWorldSessionStore.Shared;
+            }
+
+            // 3. Unity Editor interaktif -> direktori QA terisolasi; Standalone Player -> Production (kecuali di-override CLI).
+            WorldStoreEnvironment runtimeEnv = hasExplicitSaveEnv
+                ? configuredSaveEnv
+                : (Application.isEditor ? WorldStoreEnvironment.QA : WorldStoreEnvironment.Production);
+            return new LocalJsonWorldStore(null, runtimeEnv);
         }
 
         private void EnsureReportBoards()
@@ -620,7 +658,9 @@ namespace Raveldis.P2A
                     EmitBoardFeedback(
                         res.Message,
                         isSuccess: res.Succeeded,
-                        accent: res.Succeeded ? FeedbackAccent.Discovery : FeedbackAccent.Neutral,
+                        accent: res.Succeeded
+                            ? (res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Discovery)
+                            : FeedbackAccent.Neutral,
                         fxPoint: board.InteractionPoint);
                     return;
                 }
@@ -644,7 +684,9 @@ namespace Raveldis.P2A
                 EmitBoardFeedback(
                     res.Message,
                     isSuccess: res.Succeeded,
-                    accent: res.Succeeded ? FeedbackAccent.Success : FeedbackAccent.Neutral,
+                    accent: res.Succeeded
+                        ? (res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Success)
+                        : FeedbackAccent.Neutral,
                     fxPoint: board.InteractionPoint);
                 return;
             }
@@ -998,12 +1040,157 @@ namespace Raveldis.P2A
                     captureOutputDir = args[++i];
                 else if (string.Equals(args[i], "-raveldisQuitOnDone", StringComparison.OrdinalIgnoreCase))
                     quitAfterCapture = true;
+                else if (string.Equals(args[i], "-raveldisSaveDir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    customSaveRootDir = args[++i];
+                else if (string.Equals(args[i], "-raveldisSaveEnv", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    string rawEnv = args[++i];
+                    hasExplicitSaveEnv = true;
+                    if (string.Equals(rawEnv, "qa", StringComparison.OrdinalIgnoreCase))
+                        configuredSaveEnv = WorldStoreEnvironment.QA;
+                    else if (string.Equals(rawEnv, "test", StringComparison.OrdinalIgnoreCase))
+                        configuredSaveEnv = WorldStoreEnvironment.AutomatedTest;
+                    else
+                        configuredSaveEnv = WorldStoreEnvironment.Production;
+                }
+                else if (string.Equals(args[i], "-raveldisWorldId", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    string sanitized = DiscoveryService.SanitizeIdentifier(args[++i]);
+                    if (!string.IsNullOrEmpty(sanitized)) activeWorldId = sanitized;
+                }
+                else if (string.Equals(args[i], "-raveldisPlayerId", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    string sanitized = DiscoveryService.SanitizeIdentifier(args[++i]);
+                    if (!string.IsNullOrEmpty(sanitized)) activePlayerId = sanitized;
+                }
+                else if (string.Equals(args[i], "-raveldisDisplayName", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    activeDisplayName = DiscoveryService.SanitizeDisplayName(args[++i]);
+                }
+                else if (string.Equals(args[i], "-raveldisVerifyPersistenceStep", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    verifyPersistenceStep = args[++i];
+                else if (string.Equals(args[i], "-raveldisSignalFile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    verifySignalFile = args[++i];
+                else if (string.Equals(args[i], "-raveldisReleaseFile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    verifyReleaseFile = args[++i];
             }
             if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
             {
                 string folder = captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence");
                 captureOutputDir = Path.Combine(Application.persistentDataPath, folder);
             }
+        }
+
+        private IEnumerator VerifyPersistenceCliRoutine()
+        {
+            Application.runInBackground = true;
+            autoAdvance = false;
+            SetCycleTime(2.0);
+            yield return new WaitForSeconds(0.25f);
+            TryBindController();
+            EnsureReportBoards();
+
+            var localStore = discoveryService?.Store as LocalJsonWorldStore;
+            if (localStore == null)
+            {
+                Debug.LogError("[RAVELDIS_P2A4_EXE] ERROR: LocalJsonWorldStore not active.");
+                Application.Quit(2);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "lock_hold", StringComparison.OrdinalIgnoreCase))
+            {
+                using (localStore.AcquireWorldLockForTest(activeWorldId))
+                {
+                    if (!string.IsNullOrEmpty(verifySignalFile))
+                        File.WriteAllText(verifySignalFile, "LOCKED:" + activeWorldId);
+                    Debug.Log($"[RAVELDIS_P2A4_EXE] LOCK_HOLD_ACQUIRED world={activeWorldId} lockFile={localStore.GetWorldLockFilePath(activeWorldId)}");
+
+                    float waited = 0f;
+                    while (waited < 8.0f)
+                    {
+                        if (!string.IsNullOrEmpty(verifyReleaseFile) && File.Exists(verifyReleaseFile))
+                            break;
+                        yield return new WaitForSeconds(0.05f);
+                        waited += 0.05f;
+                    }
+                }
+                Debug.Log($"[RAVELDIS_P2A4_EXE] LOCK_HOLD_RELEASED world={activeWorldId} lockStillExists={File.Exists(localStore.GetWorldLockFilePath(activeWorldId))}");
+                Application.Quit(0);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "lock_probe", StringComparison.OrdinalIgnoreCase))
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                StoreLoadResult<WorldState> loadRes = localStore.LoadWorldWithStatus(activeWorldId);
+                WorldState cand = WorldState.CreateDefault(activeWorldId);
+                cand.Revision = 1;
+                StoreSaveResult<WorldState> saveWorldRes = localStore.TrySaveWorldWithStatus(cand, 0);
+                PlayerState p = PlayerState.CreateDefault(activeWorldId, activePlayerId, activeDisplayName);
+                p.HasNorthProof = true;
+                StoreSaveResult<PlayerState> savePlayerRes = localStore.TrySavePlayerWithStatus(p);
+                StoreOperationStatus resetRes = localStore.ResetWorldWithStatus(activeWorldId);
+                sw.Stop();
+
+                bool allBusy = loadRes.Status == StoreOperationStatus.StoreBusy
+                    && saveWorldRes.Status == StoreOperationStatus.StoreBusy
+                    && savePlayerRes.Status == StoreOperationStatus.StoreBusy
+                    && resetRes == StoreOperationStatus.StoreBusy;
+
+                Debug.Log($"[RAVELDIS_P2A4_EXE] LOCK_PROBE allBusy={allBusy} load={loadRes.Status} saveWorld={saveWorldRes.Status} savePlayer={savePlayerRes.Status} reset={resetRes} elapsedMs={sw.Elapsed.TotalMilliseconds:F2}");
+                Application.Quit(allBusy ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "step1_north", StringComparison.OrdinalIgnoreCase))
+            {
+                localStore.ResetWorldWithStatus(activeWorldId);
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                PersonalProofResult pr = discoveryService.RecordPersonalProof(activeWorldId, "player_a", ProofDirection.North, "Kendi");
+                BoardSubmissionResult sub = discoveryService.SubmitNorthReport(activeWorldId, "player_a", "Kendi", expectedRevision: 0);
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                bool ok = pr.HasNorthProof && sub.Succeeded && sub.RouteStage == RouteStage.NorthReported && sub.Revision == 1 && !sub.PlayerSyncPending;
+                Debug.Log($"[RAVELDIS_P2A4_EXE] STEP1_NORTH ok={ok} stage={sub.RouteStage} rev={sub.Revision} firstFinder={sub.WorldSnapshot?.FirstFinder?.PrimaryDisplayName} saveDir={localStore.EnvironmentRootDirectory}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "step2_verify", StringComparison.OrdinalIgnoreCase))
+            {
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                WorldState before = discoveryService.GetWorldSnapshot(activeWorldId);
+                bool loadedOk = before.RouteStage == RouteStage.NorthReported && before.Revision == 1 && before.FirstFinder?.PrimaryDisplayName == "Kendi";
+                PersonalProofResult pr = discoveryService.RecordPersonalProof(activeWorldId, "player_b", ProofDirection.South, "Ranting");
+                BoardSubmissionResult sub = discoveryService.SubmitSouthVerification(activeWorldId, "player_b", "Ranting", expectedRevision: 1);
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                bool ok = loadedOk && pr.HasSouthProof && sub.Succeeded && sub.RouteStage == RouteStage.TwoWayVerified && sub.Revision == 2 && !sub.PlayerSyncPending;
+                Debug.Log($"[RAVELDIS_P2A4_EXE] STEP2_VERIFY ok={ok} loadedBefore={before.RouteStage}/r{before.Revision} after={sub.RouteStage}/r{sub.Revision} firstFinder={sub.WorldSnapshot?.FirstFinder?.PrimaryDisplayName} verifier={sub.WorldSnapshot?.VerifiedReturn?.PrimaryDisplayName}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "step3_reload", StringComparison.OrdinalIgnoreCase))
+            {
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pA = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                PlayerState pB = discoveryService.GetPlayerSnapshot(activeWorldId, "player_b");
+                bool ok = w.RouteStage == RouteStage.TwoWayVerified
+                    && w.Revision == 2
+                    && w.FirstFinder?.PrimaryDisplayName == "Kendi"
+                    && w.VerifiedReturn?.PrimaryDisplayName == "Ranting"
+                    && pA.HasNorthProof && !pA.HasSouthProof
+                    && !pB.HasNorthProof && pB.HasSouthProof
+                    && boardNorthTarget != null && boardNorthTarget.VisibleParchmentCount == 2
+                    && boardSouthTarget != null && boardSouthTarget.VisibleParchmentCount == 2;
+                Debug.Log($"[RAVELDIS_P2A4_EXE] STEP3_RELOAD ok={ok} stage={w.RouteStage} rev={w.Revision} firstFinder={w.FirstFinder?.PrimaryDisplayName} verifier={w.VerifiedReturn?.PrimaryDisplayName} northP={boardNorthTarget?.VisibleParchmentCount} southP={boardSouthTarget?.VisibleParchmentCount}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            Debug.LogError("[RAVELDIS_P2A4_EXE] Unknown verifyPersistenceStep: " + verifyPersistenceStep);
+            Application.Quit(2);
         }
 
         private IEnumerator CaptureP2A3EvidenceRoutine()

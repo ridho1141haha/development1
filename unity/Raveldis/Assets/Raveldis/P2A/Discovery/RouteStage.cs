@@ -1,14 +1,15 @@
 namespace Raveldis.P2A.Discovery
 {
     /// <summary>
-    /// Tahap publik monotonik rute penyeberangan Hulu Laren pada P2A.3.
-    /// Transisi sah: Unreported -> NorthReported -> TwoWayVerified.
+    /// Tahap publik monotonik rute penyeberangan Hulu Laren.
+    /// Transisi sah: Unreported -> NorthReported -> TwoWayVerified -> RopeInstalled.
     /// </summary>
     public enum RouteStage
     {
         Unreported = 0,
         NorthReported = 1,
-        TwoWayVerified = 2
+        TwoWayVerified = 2,
+        RopeInstalled = 3
     }
 
     /// <summary>

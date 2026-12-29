@@ -638,13 +638,48 @@ public class HuluLarenP2ADiscoveryStageBTests : InputTestFixture
 
         PlayerInputFrame idleInput = new PlayerInputFrame(Vector2.zero, Vector2.zero, false);
 
+        // Pilih counter alokasi per-thread paling presisi (GC.GetAllocatedBytesForCurrentThread bila tersedia),
+        // dengan fallback aman ke Profiler.GetMonoUsedSizeLong jika profil runtime tidak menyediakan API tersebut.
+        MethodInfo gcAllocMethod = typeof(GC).GetMethod(
+            "GetAllocatedBytesForCurrentThread",
+            BindingFlags.Public | BindingFlags.Static,
+            null,
+            Type.EmptyTypes,
+            null);
+        Func<long> readAllocatedBytes = null;
+        string counterName = "Profiler.GetMonoUsedSizeLong";
+        if (gcAllocMethod != null)
+        {
+            try
+            {
+                var candidate = (Func<long>)Delegate.CreateDelegate(typeof(Func<long>), gcAllocMethod);
+                long probe0 = candidate();
+                byte[] probeArr = new byte[4096];
+                probeArr[0] = 1;
+                long probeDelta = candidate() - probe0;
+                GC.KeepAlive(probeArr);
+                if (probeDelta >= 4096L)
+                {
+                    readAllocatedBytes = candidate;
+                    counterName = "GC.GetAllocatedBytesForCurrentThread";
+                }
+            }
+            catch (Exception)
+            {
+                readAllocatedBytes = null;
+            }
+        }
+
+        if (readAllocatedBytes == null)
+            readAllocatedBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong;
+
         // Kalibrasi positif counter alokasi
-        long monoCalib0 = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+        long calib0 = readAllocatedBytes();
         byte[] calib = new byte[4096];
         calib[0] = 1;
-        long monoCalibDelta = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - monoCalib0;
+        long calibDelta = readAllocatedBytes() - calib0;
         GC.KeepAlive(calib);
-        Assert.GreaterOrEqual(monoCalibDelta, 4096L, "Mono allocation counter must be calibrated and sensitive.");
+        Assert.GreaterOrEqual(calibDelta, 4096L, "Allocation counter must be calibrated and sensitive.");
 
         // 1. 600 frame IDLE stabil (jauh dari papan)
         p1.TeleportPlayerForSession(new Vector3(-6f, 0.08f, -12f), isNorth: false);
@@ -653,10 +688,10 @@ public class HuluLarenP2ADiscoveryStageBTests : InputTestFixture
         for (int i = 0; i < warmupFrames; i++)
             invokePostGround(in idleInput, 1f / 60f);
 
-        long idleStart = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+        long idleStart = readAllocatedBytes();
         for (int i = 0; i < steadyFrames; i++)
             invokePostGround(in idleInput, 1f / 60f);
-        long idleBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - idleStart;
+        long idleBytes = readAllocatedBytes() - idleStart;
 
         // 2. 600 frame BOARD TARGET AKTIF stabil (fokus ke Board_South)
         StandInFrontOfBoard(p1, coord.BoardSouthTarget);
@@ -666,24 +701,24 @@ public class HuluLarenP2ADiscoveryStageBTests : InputTestFixture
             invokePostGround(in idleInput, 1f / 60f);
         Assert.AreEqual(ReportBoardTarget.BoardSouthTargetId, coord.LastDisplayedTargetId);
 
-        long activeBoardStart = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+        long activeBoardStart = readAllocatedBytes();
         for (int i = 0; i < steadyFrames; i++)
             invokePostGround(in idleInput, 1f / 60f);
-        long activeBoardBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - activeBoardStart;
+        long activeBoardBytes = readAllocatedBytes() - activeBoardStart;
 
         // 3. Pengukuran terpisah: transisi state papan & submission
-        long transitionStart = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+        long transitionStart = readAllocatedBytes();
         for (int i = 0; i < 100; i++)
         {
             coord.BoardSouthTarget.RefreshCachedState(RouteStage.NorthReported, i * 2 + 1, false, true);
             coord.BoardSouthTarget.RefreshCachedState(RouteStage.TwoWayVerified, i * 2 + 2, false, true);
         }
-        long transitionBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - transitionStart;
+        long transitionBytes = readAllocatedBytes() - transitionStart;
 
         coord.DiscoveryService.RecordPersonalProof("w-prof-alloc", "player_a", ProofDirection.North, "Kendi");
-        long subStart = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+        long subStart = readAllocatedBytes();
         BoardSubmissionResult subRes = coord.DiscoveryService.SubmitNorthReport("w-prof-alloc", "player_a", "Kendi", expectedRevision: 0);
-        long submissionBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - subStart;
+        long submissionBytes = readAllocatedBytes() - subStart;
         Assert.IsTrue(subRes.Succeeded);
 
         // 4. Keseluruhan frame Unity (ProfilerRecorder "GC Allocated In Frame", 60 frame nyata)
@@ -707,7 +742,7 @@ public class HuluLarenP2ADiscoveryStageBTests : InputTestFixture
         double wholeAvg = wholeSamples > 0 ? (double)wholeSum / wholeSamples : -1.0;
 
         Debug.Log(
-            $"[RAVELDIS_P2A3_STAGEB_PROFILING] counter=Profiler.GetMonoUsedSizeLong monoCalib={monoCalibDelta}B | " +
+            $"[RAVELDIS_P2A3_STAGEB_PROFILING] counter={counterName} calib={calibDelta}B | " +
             $"warmup={warmupFrames} steady={steadyFrames} | steadyIdle={idleBytes}B | steadyActiveBoard={activeBoardBytes}B | " +
             $"boardTransitions(200x)={transitionBytes}B | submission={submissionBytes}B | " +
             $"unityWholeFrameSamples={wholeSamples} avg={wholeAvg:F1}B max={wholeMax}B");

@@ -15,7 +15,10 @@ namespace Raveldis.P2A.Discovery
         RejectedDuplicateSubmission = 4,
         RejectedInvalidArgument = 5,
         Inspected = 6,
-        RejectedStaleRevision = 7
+        RejectedStaleRevision = 7,
+        RejectedStoreBusy = 8,
+        RejectedReadOnlyFutureSchema = 9,
+        RejectedStoreFailure = 10
     }
 
     /// <summary>
@@ -55,6 +58,7 @@ namespace Raveldis.P2A.Discovery
         public readonly DiscoveryOutcome Outcome;
         public readonly bool Succeeded;
         public readonly bool MutatedWorld;
+        public readonly bool PlayerSyncPending;
         public readonly string ActionId;
         public readonly RouteStage RouteStage;
         public readonly int Revision;
@@ -71,11 +75,13 @@ namespace Raveldis.P2A.Discovery
             int revision,
             string message,
             WorldState worldSnapshot,
-            PlayerState playerSnapshot)
+            PlayerState playerSnapshot,
+            bool playerSyncPending = false)
         {
             Outcome = outcome;
             Succeeded = succeeded;
             MutatedWorld = mutatedWorld;
+            PlayerSyncPending = playerSyncPending;
             ActionId = actionId ?? string.Empty;
             RouteStage = routeStage;
             Revision = revision;

@@ -199,7 +199,7 @@ namespace Raveldis.P2A.Discovery
                     showPending = true;
                 }
             }
-            else if (stage == RouteStage.TwoWayVerified)
+            else if (stage >= RouteStage.TwoWayVerified)
             {
                 // Kedua papan: dua perkamen, dua segel, tali penghubung, dan penanda verifikasi atas
                 showLeftParchment = true;

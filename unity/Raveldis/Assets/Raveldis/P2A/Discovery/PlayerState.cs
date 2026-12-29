@@ -18,6 +18,8 @@ namespace Raveldis.P2A.Discovery
         public int SchemaVersion = CurrentSchemaVersion;
         public bool HasNorthProof;
         public bool HasSouthProof;
+        public bool CarryingRope;
+        public int LastSyncedWorldRevision;
         public List<string> SubmittedRoles = new List<string>();
         public string UpdatedAtUtc = string.Empty;
 
@@ -49,6 +51,8 @@ namespace Raveldis.P2A.Discovery
                 SchemaVersion = CurrentSchemaVersion,
                 HasNorthProof = false,
                 HasSouthProof = false,
+                CarryingRope = false,
+                LastSyncedWorldRevision = 0,
                 SubmittedRoles = new List<string>(),
                 UpdatedAtUtc = utcIsoTimestamp ?? string.Empty
             };
@@ -64,6 +68,8 @@ namespace Raveldis.P2A.Discovery
                 SchemaVersion = SchemaVersion,
                 HasNorthProof = HasNorthProof,
                 HasSouthProof = HasSouthProof,
+                CarryingRope = CarryingRope,
+                LastSyncedWorldRevision = LastSyncedWorldRevision,
                 SubmittedRoles = SubmittedRoles != null ? new List<string>(SubmittedRoles) : new List<string>(),
                 UpdatedAtUtc = UpdatedAtUtc ?? string.Empty
             };

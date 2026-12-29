@@ -40,6 +40,41 @@ namespace Raveldis.P2A.Discovery
         public string PrimaryPlayerId => Members != null && Members.Count > 0 ? Members[0].PlayerId : string.Empty;
         public string PrimaryDisplayName => Members != null && Members.Count > 0 ? Members[0].DisplayName : string.Empty;
 
+        public bool IsEmpty()
+        {
+            bool hasMember = false;
+            if (Members != null)
+            {
+                for (int i = 0; i < Members.Count; i++)
+                {
+                    if (Members[i] != null && (!string.IsNullOrWhiteSpace(Members[i].PlayerId) || !string.IsNullOrWhiteSpace(Members[i].DisplayName)))
+                    {
+                        hasMember = true;
+                        break;
+                    }
+                }
+            }
+
+            return !hasMember
+                && string.IsNullOrWhiteSpace(Role)
+                && string.IsNullOrWhiteSpace(RecordedAtUtc)
+                && string.IsNullOrWhiteSpace(SubmissionKey);
+        }
+
+        public bool ContainsPlayer(string playerId)
+        {
+            if (string.IsNullOrEmpty(playerId) || Members == null)
+                return false;
+
+            for (int i = 0; i < Members.Count; i++)
+            {
+                if (Members[i] != null && string.Equals(Members[i].PlayerId, playerId, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+
         public ContributionCredit Clone()
         {
             var copy = new ContributionCredit
@@ -104,9 +139,22 @@ namespace Raveldis.P2A.Discovery
         public RouteStage RouteStage = RouteStage.Unreported;
         public ContributionCredit FirstFinder;
         public ContributionCredit VerifiedReturn;
+        public ContributionCredit RopeInstalled;
         public List<ContributionHistoryEntry> History = new List<ContributionHistoryEntry>();
         public string CreatedAtUtc = string.Empty;
         public string UpdatedAtUtc = string.Empty;
+
+        public void NormalizeNullableContributions()
+        {
+            if (FirstFinder != null && FirstFinder.IsEmpty())
+                FirstFinder = null;
+            if (VerifiedReturn != null && VerifiedReturn.IsEmpty())
+                VerifiedReturn = null;
+            if (RopeInstalled != null && RopeInstalled.IsEmpty())
+                RopeInstalled = null;
+            if (History == null)
+                History = new List<ContributionHistoryEntry>();
+        }
 
         public static WorldState CreateDefault(string worldId, string utcIsoTimestamp = null)
         {
@@ -119,6 +167,7 @@ namespace Raveldis.P2A.Discovery
                 RouteStage = RouteStage.Unreported,
                 FirstFinder = null,
                 VerifiedReturn = null,
+                RopeInstalled = null,
                 History = new List<ContributionHistoryEntry>(),
                 CreatedAtUtc = stamp,
                 UpdatedAtUtc = stamp
@@ -133,8 +182,9 @@ namespace Raveldis.P2A.Discovery
                 SchemaVersion = SchemaVersion,
                 Revision = Revision,
                 RouteStage = RouteStage,
-                FirstFinder = FirstFinder != null ? FirstFinder.Clone() : null,
-                VerifiedReturn = VerifiedReturn != null ? VerifiedReturn.Clone() : null,
+                FirstFinder = FirstFinder != null && !FirstFinder.IsEmpty() ? FirstFinder.Clone() : null,
+                VerifiedReturn = VerifiedReturn != null && !VerifiedReturn.IsEmpty() ? VerifiedReturn.Clone() : null,
+                RopeInstalled = RopeInstalled != null && !RopeInstalled.IsEmpty() ? RopeInstalled.Clone() : null,
                 History = new List<ContributionHistoryEntry>(History != null ? History.Count : 0),
                 CreatedAtUtc = CreatedAtUtc ?? string.Empty,
                 UpdatedAtUtc = UpdatedAtUtc ?? string.Empty
