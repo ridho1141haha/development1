@@ -12,8 +12,116 @@ public static class P12CharacterBuilder
 {
     private const string ModelPath = "Assets/Raveldis/Experiments/P12Character/Models/CHR_Human_Prototype.fbx";
     private const string MatDir = "Assets/Raveldis/Experiments/P12Character/Materials";
+    private const string TexBaseMapPath = "Assets/Raveldis/Experiments/P12Character/Textures/TEX_CHR_Traveler_BaseMap.png";
+    private const string TravelerMatPath = "Assets/Raveldis/Experiments/P12Character/Materials/MAT_CHR_Traveler.mat";
     private const string PrefabPath = "Assets/Raveldis/Experiments/P12Character/Prefabs/CHR_Human_Prototype.prefab";
     private const string ScenePath = "Assets/Raveldis/Experiments/P12Character/Scenes/P12CharacterSandbox.unity";
+
+    /// <summary>
+    /// Imports the newly rigged textured Traveler FBX (converted from GLB), wires ToonHybridBE + 2K BaseMap,
+    /// rebuilds CHR_Human_Prototype.prefab preserving GUID, and rebuilds CHR_Locomotion.controller with matched Avatar.
+    /// </summary>
+    public static void ImportTexturedTravelerAndBuildPrefab()
+    {
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+        // 1. Configure 2K albedo texture import (PC + Android ASTC_6x6 compression, mipmaps enabled)
+        if (File.Exists(TexBaseMapPath))
+        {
+            var texImp = AssetImporter.GetAtPath(TexBaseMapPath) as TextureImporter;
+            if (texImp != null)
+            {
+                texImp.textureType = TextureImporterType.Default;
+                texImp.sRGBTexture = true;
+                texImp.mipmapEnabled = true;
+                texImp.maxTextureSize = 2048;
+                texImp.textureCompression = TextureImporterCompression.Compressed;
+                var androidSettings = texImp.GetPlatformTextureSettings("Android");
+                androidSettings.overridden = true;
+                androidSettings.maxTextureSize = 2048;
+                androidSettings.format = TextureImporterFormat.ASTC_6x6;
+                androidSettings.compressionQuality = 50;
+                texImp.SetPlatformTextureSettings(androidSettings);
+                texImp.SaveAndReimport();
+            }
+        }
+
+        // 2. Import Traveler FBX as fresh Humanoid Avatar
+        AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceSynchronousImport);
+        var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+        if (importer == null)
+        {
+            Debug.LogError("[RAVELDIS_CHR] FBX not found at " + ModelPath);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+        importer.globalScale = 1.0f;
+        importer.useFileScale = true;
+        importer.animationType = ModelImporterAnimationType.Human;
+        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        importer.importAnimation = false;
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.SaveAndReimport();
+
+        // 3. Build ToonHybridBE textured material (zero shader stripping on Windows & Android)
+        var shader = Shader.Find("Raveldis/Exp/ToonHybridBE");
+        if (shader == null) shader = Shader.Find("Raveldis/P1/Lit");
+        var baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>(TexBaseMapPath);
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(TravelerMatPath);
+        if (mat == null)
+        {
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, TravelerMatPath);
+        }
+        else
+        {
+            mat.shader = shader;
+        }
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (mat.HasProperty("_BaseMap") && baseMap != null) mat.SetTexture("_BaseMap", baseMap);
+        if (mat.HasProperty("_ShadowColor")) mat.SetColor("_ShadowColor", new Color(0.56f, 0.54f, 0.62f, 1f));
+        if (mat.HasProperty("_MidColor")) mat.SetColor("_MidColor", new Color(0.88f, 0.86f, 0.84f, 1f));
+        if (mat.HasProperty("_SpecIntensity")) mat.SetFloat("_SpecIntensity", 0.12f);
+        if (mat.HasProperty("_RimIntensity")) mat.SetFloat("_RimIntensity", 0.14f);
+        if (mat.HasProperty("_DetailStrength")) mat.SetFloat("_DetailStrength", 0.06f);
+        EditorUtility.SetDirty(mat);
+        AssetDatabase.SaveAssets();
+
+        // 4. Rebuild CHR_Human_Prototype.prefab from fresh FBX (preserving prefab GUID)
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(src);
+        instance.name = "CHR_Human_Prototype";
+
+        int totalTris = 0;
+        int rendererCount = 0;
+        foreach (var smr in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            rendererCount++;
+            if (smr.sharedMesh != null) totalTris += smr.sharedMesh.triangles.Length / 3;
+            smr.sharedMaterial = mat;
+        }
+        var anim = instance.GetComponent<Animator>();
+        if (anim != null)
+        {
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+        bool validAvatar = anim != null && anim.avatar != null && anim.avatar.isValid && anim.avatar.isHuman;
+        PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
+        Object.DestroyImmediate(instance);
+        AssetDatabase.SaveAssets();
+
+        Debug.Log($"[RAVELDIS_CHR] TRAVELER_PREFAB_READY | validAvatar={validAvatar} | tris={totalTris} | renderers={rendererCount} | baseMap={(baseMap != null ? baseMap.name : "NULL")}");
+        if (!validAvatar)
+        {
+            Debug.LogError("[RAVELDIS_CHR] Humanoid Avatar validation FAILED for new Traveler FBX!");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+
+        // 5. Reimport all 5 animation clips with CopyFromOther pointing to the new Traveler Avatar & wire controller
+        P12LocomotionBuilder.BuildLocomotionController();
+    }
 
     private static readonly Dictionary<string, string> PaletteHex = new Dictionary<string, string>
     {
@@ -31,6 +139,13 @@ public static class P12CharacterBuilder
 
     public static void ImportBuildAndValidate()
     {
+        // Guard: never overwrite the approved textured Traveler GLB character when re-running builder
+        if (File.Exists(TexBaseMapPath))
+        {
+            ImportTexturedTravelerAndBuildPrefab();
+            return;
+        }
+
         EnsureFolder("Assets/Raveldis/Experiments/P12Character/Models");
         EnsureFolder(MatDir);
         EnsureFolder("Assets/Raveldis/Experiments/P12Character/Prefabs");

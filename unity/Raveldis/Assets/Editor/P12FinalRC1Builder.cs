@@ -28,7 +28,22 @@ public static class P12FinalRC1Builder
         BuildRCWindowsAndAndroid();
     }
 
+    public static void BuildRCWindowsOnly()
+    {
+        BuildRCInternal(includeWindows: true, includeAndroid: false);
+    }
+
+    public static void BuildRCAndroidOnly()
+    {
+        BuildRCInternal(includeWindows: false, includeAndroid: true);
+    }
+
     public static void BuildRCWindowsAndAndroid()
+    {
+        BuildRCInternal(includeWindows: true, includeAndroid: true);
+    }
+
+    private static void BuildRCInternal(bool includeWindows, bool includeAndroid)
     {
         ValidateSourceInputs(out var charPrefab, out var riverMat, out var foliageMat, out var skyMat);
 
@@ -68,41 +83,47 @@ public static class P12FinalRC1Builder
 
         try
         {
-            if (pcRp != null)
-                UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = pcRp;
-
-            string winExePath = ResolveNonOverwriteOutputPath(buildRoot, "Windows", runId, "Raveldis.exe");
-            BuildReport winRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            if (includeWindows)
             {
-                scenes = new[] { RcScenePath },
-                locationPathName = winExePath,
-                target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None
-            });
-            Debug.Log($"[RAVELDIS_RC_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings} | output={winExePath}");
-            EnsureBuildSucceeded("Windows", winRep);
+                if (pcRp != null)
+                    UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = pcRp;
 
-            if (mobileRp != null)
-                UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = mobileRp;
+                string winExePath = ResolveNonOverwriteOutputPath(buildRoot, "Windows", runId, "Raveldis.exe");
+                BuildReport winRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { RcScenePath },
+                    locationPathName = winExePath,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None
+                });
+                Debug.Log($"[RAVELDIS_RC_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings} | output={winExePath}");
+                EnsureBuildSucceeded("Windows", winRep);
+            }
 
-            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-            PlayerSettings.allowedAutorotateToPortrait = false;
-            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-            PlayerSettings.allowedAutorotateToLandscapeRight = true;
-
-            string androidApkPath = ResolveNonOverwriteOutputPath(buildRoot, "Android", runId, "Raveldis.apk");
-            BuildReport andRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            if (includeAndroid)
             {
-                scenes = new[] { RcScenePath },
-                locationPathName = androidApkPath,
-                target = BuildTarget.Android,
-                options = BuildOptions.None
-            });
-            Debug.Log($"[RAVELDIS_RC_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings} | output={androidApkPath}");
-            EnsureBuildSucceeded("Android", andRep);
+                if (mobileRp != null)
+                    UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = mobileRp;
+
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                PlayerSettings.allowedAutorotateToPortrait = false;
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+                PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+                string androidApkPath = ResolveNonOverwriteOutputPath(buildRoot, "Android", runId, "Raveldis.apk");
+                BuildReport andRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { RcScenePath },
+                    locationPathName = androidApkPath,
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                });
+                Debug.Log($"[RAVELDIS_RC_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings} | output={androidApkPath}");
+                EnsureBuildSucceeded("Android", andRep);
+            }
         }
         finally
         {

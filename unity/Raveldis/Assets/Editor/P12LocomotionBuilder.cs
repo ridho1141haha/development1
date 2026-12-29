@@ -40,9 +40,18 @@ public static class P12LocomotionBuilder
                 Debug.LogWarning("[RAVELDIS_ANM] Missing FBX: " + path);
                 continue;
             }
-            // Standardize ALL 5 animation clips to Humanoid (CreateFromThisModel on matching skeleton+torso FBX)
+            // Standardize ALL 5 animation clips to Humanoid sharing CHR_Human_Prototype's Avatar
+            // so bone rest/bind delta retargets accurately instead of zeroing out posed bone angles.
             imp.animationType = ModelImporterAnimationType.Human;
-            imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            if (avatar != null)
+            {
+                imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                imp.sourceAvatar = avatar;
+            }
+            else
+            {
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            }
             imp.importAnimation = true;
             imp.materialImportMode = ModelImporterMaterialImportMode.None;
             imp.SaveAndReimport();
@@ -69,6 +78,15 @@ public static class P12LocomotionBuilder
             if (found != null)
             {
                 clips[file] = found;
+                foreach (var binding in AnimationUtility.GetCurveBindings(found))
+                {
+                    if (binding.propertyName.Contains("Arm Down-Up") || binding.propertyName.Contains("Forearm Stretch"))
+                    {
+                        var curve = AnimationUtility.GetEditorCurve(found, binding);
+                        if (curve != null && curve.length > 0)
+                            Debug.Log($"[RAVELDIS_ANM_CURVE] {file} | {binding.propertyName} | t0={curve.Evaluate(0f):F3} | tMid={curve.Evaluate(found.length * 0.5f):F3}");
+                    }
+                }
                 auditRows.Add($"{file},{found.length:F3},{loop},{found.frameRate:F0},PASS");
             }
             else
@@ -81,7 +99,12 @@ public static class P12LocomotionBuilder
         var ctrl = AnimatorController.CreateAnimatorControllerAtPath(CtrlPath);
         ctrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
         ctrl.AddParameter("VerticalSpeed", AnimatorControllerParameterType.Float);
-        ctrl.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+        ctrl.AddParameter(new AnimatorControllerParameter
+        {
+            name = "Grounded",
+            type = AnimatorControllerParameterType.Bool,
+            defaultBool = true
+        });
         ctrl.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
         ctrl.AddParameter("Landed", AnimatorControllerParameterType.Trigger);
 
@@ -117,6 +140,11 @@ public static class P12LocomotionBuilder
         backToLoco.exitTime = 0.85f;
         backToLoco.duration = 0.08f;
 
+        var landToAir = landState.AddTransition(airState);
+        landToAir.hasExitTime = false;
+        landToAir.duration = 0.05f;
+        landToAir.AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
+
         // Wire controller onto prefab (applyRootMotion = false)
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharPrefabPath);
         if (prefab != null)
@@ -127,6 +155,7 @@ public static class P12LocomotionBuilder
             {
                 anim.runtimeAnimatorController = ctrl;
                 anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             }
             PrefabUtility.SaveAsPrefabAsset(inst, CharPrefabPath);
             Object.DestroyImmediate(inst);

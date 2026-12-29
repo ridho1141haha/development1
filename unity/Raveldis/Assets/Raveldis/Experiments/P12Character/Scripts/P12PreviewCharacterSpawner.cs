@@ -18,6 +18,11 @@ namespace Raveldis.Experiments.P12Character
         private bool showHumanoid = true;
         private HuluLarenP1 p1;
         private Animator anim;
+        private HumanoidLocomotionBridge locomotionBridge;
+
+        public GameObject SpawnedHumanoid => spawnedHumanoid;
+        public Animator ActiveAnimator => anim;
+        public HumanoidLocomotionBridge LocomotionBridge => locomotionBridge;
 
         IEnumerator Start()
         {
@@ -52,38 +57,37 @@ namespace Raveldis.Experiments.P12Character
             if (anim != null)
             {
                 anim.applyRootMotion = false;
-                var bridge = spawnedHumanoid.AddComponent<HumanoidLocomotionBridge>();
-                bridge.animator = anim;
-                bridge.controller = p1;
+                anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                locomotionBridge = spawnedHumanoid.AddComponent<HumanoidLocomotionBridge>();
+                locomotionBridge.Initialize(anim, p1);
             }
 
-            // Wait for Animator Idle state to tick several frames so BakeMesh measures true rendered pose
-            yield return new WaitForSeconds(0.25f);
+            // Immediately evaluate Idle pose so frame 0 renders Idle (zero A-pose flash), then fine-ground footwear
             spawnedHumanoid.transform.localPosition = Vector3.zero;
             if (anim != null) anim.Update(0f);
+            AlignFootwearToGround();
 
-            float groundY = p1.Player != null ? p1.Player.bounds.min.y : 0f;
-            if (p1.Player != null && Physics.Raycast(p1.Player.bounds.center, Vector3.down, out RaycastHit hit, 5f))
-                groundY = hit.point.y;
-
-            Transform hips = FindDeep(spawnedHumanoid.transform, "Hips");
-            Transform lFoot = FindDeep(spawnedHumanoid.transform, "LeftFoot");
-            Transform rFoot = FindDeep(spawnedHumanoid.transform, "RightFoot");
-            Transform lToes = FindDeep(spawnedHumanoid.transform, "LeftToes");
-            Transform rToes = FindDeep(spawnedHumanoid.transform, "RightToes");
-            Transform armT = FindDeep(spawnedHumanoid.transform, "Armature");
-
-            float bakedMinYBefore = MeasureFootwearBakedMinY(spawnedHumanoid);
-            Debug.Log($"[RAVELDIS_GND] BEFORE | groundY={groundY:F4} | ccMinY={(p1.Player != null ? p1.Player.bounds.min.y : 0f):F4} | bodyVisY={p1.BodyVisual.position.y:F4} | charY={spawnedHumanoid.transform.position.y:F4} | armY={(armT ? armT.position.y : 0f):F4} | hipsY={(hips ? hips.position.y : 0f):F4} | lFootY={(lFoot ? lFoot.position.y : 0f):F4} | rFootY={(rFoot ? rFoot.position.y : 0f):F4} | lToesY={(lToes ? lToes.position.y : 0f):F4} | rToesY={(rToes ? rToes.position.y : 0f):F4} | bakedFootMinY={bakedMinYBefore:F4}");
-
-            float dy = groundY - bakedMinYBefore;
-            spawnedHumanoid.transform.position += new Vector3(0f, dy, 0f);
-            float bakedMinYAfter = MeasureFootwearBakedMinY(spawnedHumanoid);
-            Debug.Log($"[RAVELDIS_GND] AFTER  | appliedDy={dy:F4} | bakedFootMinY={bakedMinYAfter:F4} | errorCm={(bakedMinYAfter - groundY) * 100f:F2}cm | localPos={spawnedHumanoid.transform.localPosition:F4}");
+            // Re-verify grounding after 0.15s once Idle breathing settles
+            yield return new WaitForSeconds(0.15f);
+            AlignFootwearToGround();
             Debug.Log("[RAVELDIS_PREVIEW] Humanoid v2.1 attached to HuluLaren BodyVisual (press [V] to toggle red block fallback).");
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-capturePreview"))
                 StartCoroutine(CaptureEvidenceRoutine());
+        }
+
+        private void AlignFootwearToGround()
+        {
+            if (spawnedHumanoid == null || p1 == null) return;
+            float groundY = p1.Player != null ? p1.Player.bounds.min.y : 0f;
+            if (p1.Player != null && Physics.Raycast(p1.Player.bounds.center, Vector3.down, out RaycastHit hit, 5f))
+                groundY = hit.point.y;
+
+            float bakedMinYBefore = MeasureFootwearBakedMinY(spawnedHumanoid);
+            float dy = groundY - bakedMinYBefore;
+            spawnedHumanoid.transform.position += new Vector3(0f, dy, 0f);
+            float bakedMinYAfter = MeasureFootwearBakedMinY(spawnedHumanoid);
+            Debug.Log($"[RAVELDIS_GND] ALIGNED | groundY={groundY:F4} | appliedDy={dy:F4} | bakedFootMinY={bakedMinYAfter:F4} | errorCm={(bakedMinYAfter - groundY) * 100f:F2}cm | localPos={spawnedHumanoid.transform.localPosition:F4}");
         }
 
         private static float MeasureFootwearBakedMinY(GameObject root)
