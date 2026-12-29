@@ -21,6 +21,7 @@ namespace Raveldis.P1.World
         public BoxCollider RiverZoneTrigger { get; private set; }
         public Bounds RiverZoneBounds { get; private set; }
         public Bounds PlayableBounds { get; private set; }
+        public Bounds BridgeBounds { get; private set; }
 
         public bool Build(Transform root, MovementSettings settings)
         {
@@ -40,7 +41,8 @@ namespace Raveldis.P1.World
             Part(root, "South", new Vector3(0f, -0.5f, -10f), new Vector3(28f, 1f, 10f), grass);
             Part(root, "North", new Vector3(0f, -0.5f, 10f), new Vector3(28f, 1f, 10f), grass);
             Part(root, "Current", new Vector3(0f, -0.6f, 0f), new Vector3(28f, 0.1f, 10f), new Color(0.1f, 0.55f, 0.78f), false);
-            Part(root, "Bridge", new Vector3(-7f, 0f, 0f), new Vector3(2.6f, 0.12f, 10.4f), timber);
+            var bridgeTransform = Part(root, "Bridge", new Vector3(-7f, 0f, 0f), new Vector3(2.6f, 0.12f, 10.4f), timber);
+            var bridgeCol = bridgeTransform.GetComponent<Collider>();
             Part(root, "Island", Vector3.zero, new Vector3(3f, 0.16f, 2.4f), grass);
 
             foreach (int sign in new[] { -1, 1 })
@@ -88,6 +90,9 @@ namespace Raveldis.P1.World
             OrientationIndicator.SetActive(settings.ShowOrientationIndicator);
 
             Physics.SyncTransforms();
+            BridgeBounds = bridgeCol != null
+                ? bridgeCol.bounds
+                : new Bounds(bridgeTransform.position, bridgeTransform.localScale);
             return true;
         }
 

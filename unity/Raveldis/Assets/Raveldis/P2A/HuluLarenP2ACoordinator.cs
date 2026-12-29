@@ -6,17 +6,20 @@ using Raveldis.P1.Core;
 using Raveldis.P1.Input;
 using Raveldis.P1.Traversal;
 using Raveldis.P1.UI;
+using Raveldis.P2A.Discovery;
 using Raveldis.P2A.Interaction;
 using Raveldis.P2A.River;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Raveldis.P2A
 {
     /// <summary>
-    /// Koordinator P2A (P2A.1 Siklus Sungai + P2A.2 Interaksi Kontekstual) yang menempel ke HuluLarenP1
-    /// melalui hook generik satu arah (P2A -> P1).
-    /// Menjamin satu timer tunggal siklus sungai dan jalur resolusi/eksekusi interaksi deterministik (zero-GC steady-state).
+    /// Koordinator P2A (P2A.1 Siklus Sungai + P2A.2 Interaksi Kontekstual + P2A.3 Bukti &amp; Papan Laporan Bersama)
+    /// yang menempel ke HuluLarenP1 melalui hook generik satu arah (P2A -> P1).
+    /// Menjamin satu timer tunggal siklus sungai, resolusi interaksi zero-GC steady-state,
+    /// serta sinkronisasi papan laporan bersama dengan optimistic concurrency.
     /// Jika komponen ini nonaktif atau tidak ada di scene, HuluLarenP1 berjalan 100% identik dengan perilaku RC3.
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,13 +30,36 @@ namespace Raveldis.P2A
         public const string SouthRiverbankTargetId = "inspect_south_riverbank_marker";
         public const string WoodenCartNarrative = "Gerobak kayu penuh jejak tanah basah.";
         public const string SouthRiverbankNarrative = "Takik patok menandai naik-turun arus.";
+        public const string DefaultWorldId = "hulu_laren_shared";
+        public const string DefaultPlayerId = "player_a";
+        public const string DefaultDisplayName = "Kendi";
 
         public static readonly Vector3 SouthRiverbankMarkerPosition = new Vector3(-2.85f, 0f, -6.55f);
+        // Board_South berada pada posisi (1.8, -6.4) menghadap selatan-barat daya menuju SouthSpawn (0, -9).
+        public static readonly Vector3 BoardSouthPosition = new Vector3(1.80f, 0f, -6.40f);
+        // Board_North disesuaikan dari (1.8, 6.4) ke (-2.20, 6.50) karena area X=+1.3..+5.8 ditempati fondasi kincir
+        // dan karung tepung (FlourSack_1..3); pada (-2.20, 6.50) papan berdiri bersih di tepi utara & terbaca >= 12 m dari seberang.
+        public static readonly Vector3 BoardNorthPosition = new Vector3(-2.20f, 0f, 6.50f);
+
+        private static bool pendingP2A3PostReloadCapture;
+        private static string pendingP2A3PostReloadWorldId;
+        private static string pendingP2A3PostReloadPlayerId;
+        private static string pendingP2A3PostReloadDisplayName;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticCaptureFlags()
+        {
+            pendingP2A3PostReloadCapture = false;
+            pendingP2A3PostReloadWorldId = null;
+            pendingP2A3PostReloadPlayerId = null;
+            pendingP2A3PostReloadDisplayName = null;
+        }
 
         [SerializeField] private HuluLarenP1 targetController;
         [SerializeField] private double initialCycleTimeSeconds = 0.0;
         [SerializeField] private bool autoAdvance = true;
         [SerializeField] private bool spawnDefaultInspectionTargets = true;
+        [SerializeField] private bool spawnReportBoards = true;
 
         private RiverCycleModel model;
         private HuluLarenP1 boundController;
@@ -42,6 +68,7 @@ namespace Raveldis.P2A
         private bool focusLost;
         private bool captureModeActive;
         private bool captureP2A2ModeActive;
+        private bool captureP2A3ModeActive;
         private string captureOutputDir;
         private bool quitAfterCapture;
 
@@ -53,6 +80,7 @@ namespace Raveldis.P2A
         private double interactionClock;
         private string lastDisplayedTargetId;
         private InspectablePropTarget focusedPropTarget;
+        private ReportBoardTarget focusedBoardTarget;
         private InspectablePropTarget woodenCartTarget;
         private InspectablePropTarget southRiverbankTarget;
         private GameObject spawnedRiverbankMarkerRoot;
@@ -60,6 +88,22 @@ namespace Raveldis.P2A
         private bool cartTargetBound;
         private int cartSearchAttempts;
         private Action<InspectablePropTarget> cachedInspectCallback;
+
+        // P2A.3 Discovery & Shared Report Boards subsystems (cached steady-state -> 0 B per frame)
+        private DiscoveryService discoveryService;
+        private string activeWorldId = DefaultWorldId;
+        private string activePlayerId = DefaultPlayerId;
+        private string activeDisplayName = DefaultDisplayName;
+        private ReportBoardTarget boardNorthTarget;
+        private ReportBoardTarget boardSouthTarget;
+        private GameObject boardNorthRoot;
+        private GameObject boardSouthRoot;
+        private Action<ReportBoardTarget> cachedBoardCallback;
+        private RouteStage cachedWorldStage = RouteStage.Unreported;
+        private int cachedWorldRevision = -1;
+        private bool cachedPlayerHasNorthProof;
+        private bool cachedPlayerHasSouthProof;
+        private int lastObservedCrossingSequence;
 
         public static HuluLarenP2ACoordinator ActiveInstance { get; private set; }
 
@@ -87,6 +131,30 @@ namespace Raveldis.P2A
             get => spawnDefaultInspectionTargets;
             set => spawnDefaultInspectionTargets = value;
         }
+        public bool SpawnReportBoards
+        {
+            get => spawnReportBoards;
+            set => spawnReportBoards = value;
+        }
+
+        public DiscoveryService DiscoveryService
+        {
+            get
+            {
+                EnsureInteractionSubsystems();
+                return discoveryService;
+            }
+        }
+
+        public string ActiveWorldId => activeWorldId;
+        public string ActivePlayerId => activePlayerId;
+        public string ActiveDisplayName => activeDisplayName;
+        public ReportBoardTarget BoardNorthTarget => boardNorthTarget;
+        public ReportBoardTarget BoardSouthTarget => boardSouthTarget;
+        public RouteStage CachedWorldStage => cachedWorldStage;
+        public int CachedWorldRevision => cachedWorldRevision;
+        public bool CachedPlayerHasNorthProof => cachedPlayerHasNorthProof;
+        public bool CachedPlayerHasSouthProof => cachedPlayerHasSouthProof;
 
         public InteractableRegistry InteractionRegistry
         {
@@ -141,9 +209,13 @@ namespace Raveldis.P2A
             EnsureInteractionSubsystems();
             TryBindController();
             EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             BroadcastSnapshot();
 
-            if (captureP2A2ModeActive)
+            if (captureP2A3ModeActive)
+                StartCoroutine(CaptureP2A3EvidenceRoutine());
+            else if (captureP2A2ModeActive)
                 StartCoroutine(CaptureP2A2EvidenceRoutine());
             else if (captureModeActive)
                 StartCoroutine(CaptureP2A1EvidenceRoutine());
@@ -158,6 +230,8 @@ namespace Raveldis.P2A
                 if (boundController != null)
                 {
                     EnsureDefaultInspectionTargets();
+                    EnsureReportBoards();
+                    SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
                     BroadcastSnapshot();
                 }
             }
@@ -173,6 +247,7 @@ namespace Raveldis.P2A
         void OnDisable()
         {
             ClearInteractionState();
+            interactionLos?.ClearRootValidationCache();
             UnbindController();
             if (ActiveInstance == this)
                 ActiveInstance = null;
@@ -181,6 +256,7 @@ namespace Raveldis.P2A
         void OnDestroy()
         {
             ClearInteractionState();
+            interactionLos?.ClearRootValidationCache();
             UnbindController();
             CleanupSpawnedProps();
             if (ActiveInstance == this)
@@ -194,7 +270,97 @@ namespace Raveldis.P2A
             targetController = controller;
             TryBindController();
             EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             BroadcastSnapshot();
+        }
+
+        /// <summary>
+        /// Mengonfigurasi sesi Discovery (mendukung injeksi IWorldStateStore dan utcClock terisolasi untuk pengujian).
+        /// </summary>
+        public void ConfigureDiscoverySession(
+            IWorldStateStore store,
+            string worldId,
+            string playerId,
+            string displayName,
+            Func<DateTime> utcClock = null)
+        {
+            EnsureInteractionSubsystems();
+            discoveryService = new DiscoveryService(store ?? InMemoryWorldSessionStore.Shared, utcClock);
+            activeWorldId = string.IsNullOrWhiteSpace(worldId) ? DefaultWorldId : DiscoveryService.SanitizeIdentifier(worldId);
+            if (string.IsNullOrEmpty(activeWorldId)) activeWorldId = DefaultWorldId;
+            activePlayerId = string.IsNullOrWhiteSpace(playerId) ? DefaultPlayerId : DiscoveryService.SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(activePlayerId)) activePlayerId = DefaultPlayerId;
+            activeDisplayName = DiscoveryService.SanitizeDisplayName(displayName);
+
+            EnsureReportBoards();
+            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+        }
+
+        /// <summary>
+        /// Fasilitas QA lokal untuk mensimulasikan pergantian profil dua pemain dalam world bersama yang sama.
+        /// Tidak menambah menu produksi, tidak menggandakan event, dan memulihkan bukti profil baru secara senyap.
+        /// </summary>
+        public void SwitchProfile(string playerId, string displayName)
+        {
+            EnsureInteractionSubsystems();
+
+            // 1. Pastikan progres bukti profil lama sudah tersimpan idempoten pada session store.
+            if (boundController != null && boundController.Crossing != null)
+            {
+                if (boundController.Crossing.VerifiedNorth)
+                    discoveryService.RecordPersonalProof(activeWorldId, activePlayerId, ProofDirection.North, activeDisplayName);
+                if (boundController.Crossing.VerifiedSouth)
+                    discoveryService.RecordPersonalProof(activeWorldId, activePlayerId, ProofDirection.South, activeDisplayName);
+            }
+
+            // 2. Bersihkan interaction resolver, input tertunda, HUD, notifikasi, dan event sementara.
+            ClearInteractionState();
+            interactionResolver?.ResetCooldown();
+            if (boundController != null)
+            {
+                boundController.Notifications?.ClearAll();
+                boundController.DiscoveryFx?.Clear();
+                boundController.ResetInputForSession();
+
+                // 3 & 4. Pindahkan karakter ke SouthSpawn, reset velocity, animasi idle, crossing trace, dan safe position.
+                Vector3 southSpawn = boundController.Settings != null
+                    ? boundController.Settings.SouthSpawn
+                    : new Vector3(0f, 0.08f, -9f);
+                boundController.TeleportPlayerForSession(southSpawn, isNorth: false);
+            }
+
+            // 5. Terapkan identitas profil baru dan muat bukti pribadi dari session store.
+            string safePlayerId = DiscoveryService.SanitizeIdentifier(playerId);
+            if (!string.IsNullOrEmpty(safePlayerId))
+                activePlayerId = safePlayerId;
+            activeDisplayName = DiscoveryService.SanitizeDisplayName(displayName);
+
+            // 6 & 7 & 8. RestorePersonalProof secara senyap & sinkronkan visual kedua papan tanpa event/kredit baru.
+            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+            if (boundController != null && boundController.Crossing != null)
+                lastObservedCrossingSequence = boundController.Crossing.CrossingSequence;
+        }
+
+        public void SyncDiscoveryCacheAndBoards(bool restoreSilentProofToTracker = false)
+        {
+            EnsureInteractionSubsystems();
+            WorldState world = discoveryService.GetWorldSnapshot(activeWorldId);
+            PlayerState player = discoveryService.GetPlayerSnapshot(activeWorldId, activePlayerId);
+
+            cachedWorldStage = world.RouteStage;
+            cachedWorldRevision = world.Revision;
+            cachedPlayerHasNorthProof = player.HasNorthProof;
+            cachedPlayerHasSouthProof = player.HasSouthProof;
+
+            if (restoreSilentProofToTracker && boundController != null && boundController.Crossing != null)
+            {
+                boundController.Crossing.RestorePersonalProof(cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
+                lastObservedCrossingSequence = boundController.Crossing.CrossingSequence;
+            }
+
+            boardNorthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
+            boardSouthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
         }
 
         public void SetInteractionTimeForTest(double timeSeconds)
@@ -207,6 +373,7 @@ namespace Raveldis.P2A
             lastDisplayedTargetId = null;
             interactionResolver?.ClearActiveTarget();
             SetFocusedProp(null);
+            SetFocusedBoard(null);
             if (boundController != null)
                 boundController.SetContextualPrompt(false, string.Empty, string.Empty);
         }
@@ -394,6 +561,130 @@ namespace Raveldis.P2A
 
             if (cachedInspectCallback == null)
                 cachedInspectCallback = HandlePropInspected;
+
+            if (cachedBoardCallback == null)
+                cachedBoardCallback = HandleBoardInteracted;
+
+            if (discoveryService == null)
+                discoveryService = new DiscoveryService(InMemoryWorldSessionStore.Shared);
+        }
+
+        private void EnsureReportBoards()
+        {
+            if (!spawnReportBoards)
+                return;
+
+            EnsureInteractionSubsystems();
+
+            if (boardSouthTarget == null)
+            {
+                boardSouthRoot = new GameObject("Board_South");
+                boardSouthRoot.transform.SetParent(transform, false);
+                boardSouthRoot.transform.position = BoardSouthPosition;
+                boardSouthRoot.transform.rotation = Quaternion.Euler(0f, 205f, 0f);
+                boardSouthTarget = boardSouthRoot.AddComponent<ReportBoardTarget>();
+                boardSouthTarget.Initialize(northBoard: false, interactedCallback: cachedBoardCallback);
+                interactionRegistry.Register(boardSouthTarget);
+            }
+
+            if (boardNorthTarget == null)
+            {
+                boardNorthRoot = new GameObject("Board_North");
+                boardNorthRoot.transform.SetParent(transform, false);
+                boardNorthRoot.transform.position = BoardNorthPosition;
+                boardNorthRoot.transform.rotation = Quaternion.Euler(0f, 165f, 0f);
+                boardNorthTarget = boardNorthRoot.AddComponent<ReportBoardTarget>();
+                boardNorthTarget.Initialize(northBoard: true, interactedCallback: cachedBoardCallback);
+                interactionRegistry.Register(boardNorthTarget);
+            }
+        }
+
+        private void HandleBoardInteracted(ReportBoardTarget board)
+        {
+            if (board == null)
+                return;
+
+            EnsureInteractionSubsystems();
+
+            if (board.IsNorthBoard)
+            {
+                if (cachedWorldStage == RouteStage.Unreported && cachedPlayerHasNorthProof)
+                {
+                    BoardSubmissionResult res = discoveryService.SubmitNorthReport(
+                        activeWorldId,
+                        activePlayerId,
+                        activeDisplayName,
+                        expectedRevision: cachedWorldRevision);
+
+                    SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+                    EmitBoardFeedback(
+                        res.Message,
+                        isSuccess: res.Succeeded,
+                        accent: res.Succeeded ? FeedbackAccent.Discovery : FeedbackAccent.Neutral,
+                        fxPoint: board.InteractionPoint);
+                    return;
+                }
+
+                WorldState northSnap = discoveryService.GetWorldSnapshot(activeWorldId);
+                string northMsg = DiscoveryService.FormatBoardInspectionMessage(isNorthBoard: true, northSnap);
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+                EmitBoardFeedback(northMsg, isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                return;
+            }
+
+            if (cachedWorldStage == RouteStage.NorthReported && cachedPlayerHasSouthProof)
+            {
+                BoardSubmissionResult res = discoveryService.SubmitSouthVerification(
+                    activeWorldId,
+                    activePlayerId,
+                    activeDisplayName,
+                    expectedRevision: cachedWorldRevision);
+
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+                EmitBoardFeedback(
+                    res.Message,
+                    isSuccess: res.Succeeded,
+                    accent: res.Succeeded ? FeedbackAccent.Success : FeedbackAccent.Neutral,
+                    fxPoint: board.InteractionPoint);
+                return;
+            }
+
+            WorldState southSnap = discoveryService.GetWorldSnapshot(activeWorldId);
+            string southMsg = DiscoveryService.FormatBoardInspectionMessage(isNorthBoard: false, southSnap);
+            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+            EmitBoardFeedback(southMsg, isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+        }
+
+        private void EmitBoardFeedback(string message, bool isSuccess, FeedbackAccent accent, Vector3 fxPoint)
+        {
+            if (boundController == null)
+                return;
+
+            if (boundController.Notifications != null && !string.IsNullOrEmpty(message))
+            {
+                boundController.Notifications.Enqueue(
+                    message,
+                    isSuccess ? NotificationCategory.Discovery : NotificationCategory.Environment,
+                    accent,
+                    isSuccess ? 3.8f : 3.4f);
+            }
+
+            if (isSuccess)
+                boundController.DiscoveryFx?.OnDiscovery(fxPoint);
+        }
+
+        private void SetFocusedBoard(ReportBoardTarget nextBoard)
+        {
+            if (ReferenceEquals(focusedBoardTarget, nextBoard))
+                return;
+
+            if (focusedBoardTarget != null)
+                focusedBoardTarget.SetFocused(false);
+
+            focusedBoardTarget = nextBoard;
+
+            if (focusedBoardTarget != null)
+                focusedBoardTarget.SetFocused(true);
         }
 
         private void EnsureDefaultInspectionTargets()
@@ -485,6 +776,26 @@ namespace Raveldis.P2A
                 interactionRegistry?.Unregister(southRiverbankTarget);
                 southRiverbankTarget = null;
             }
+            if (boardNorthTarget != null)
+            {
+                interactionRegistry?.Unregister(boardNorthTarget);
+                boardNorthTarget = null;
+            }
+            if (boardSouthTarget != null)
+            {
+                interactionRegistry?.Unregister(boardSouthTarget);
+                boardSouthTarget = null;
+            }
+            if (boardNorthRoot != null)
+            {
+                Destroy(boardNorthRoot);
+                boardNorthRoot = null;
+            }
+            if (boardSouthRoot != null)
+            {
+                Destroy(boardSouthRoot);
+                boardSouthRoot = null;
+            }
             if (spawnedRiverbankMarkerRoot != null)
             {
                 Destroy(spawnedRiverbankMarkerRoot);
@@ -564,6 +875,31 @@ namespace Raveldis.P2A
 
             EnsureInteractionSubsystems();
 
+            // P2A.3: catat personal proof hanya pada transisi CrossingSequence baru yang sah (0 B pada frame steady-state)
+            CrossingTracker tracker = boundController.Crossing;
+            if (tracker != null &&
+                tracker.JustCrossed &&
+                tracker.CrossedWithProof &&
+                tracker.CrossingSequence != lastObservedCrossingSequence)
+            {
+                lastObservedCrossingSequence = tracker.CrossingSequence;
+                ProofDirection dir = tracker.CrossedToNorth ? ProofDirection.North : ProofDirection.South;
+                PersonalProofResult proofRes = discoveryService.RecordPersonalProof(
+                    activeWorldId,
+                    activePlayerId,
+                    dir,
+                    activeDisplayName);
+                if (proofRes.NewlyRecorded ||
+                    cachedPlayerHasNorthProof != proofRes.HasNorthProof ||
+                    cachedPlayerHasSouthProof != proofRes.HasSouthProof)
+                {
+                    cachedPlayerHasNorthProof = proofRes.HasNorthProof;
+                    cachedPlayerHasSouthProof = proofRes.HasSouthProof;
+                    boardNorthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
+                    boardSouthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
+                }
+            }
+
             // Simpan target yang ditampilkan pada frame sebelumnya sebelum Resolve frame terbaru
             string displayedBeforeResolve = lastDisplayedTargetId;
 
@@ -605,14 +941,20 @@ namespace Raveldis.P2A
             {
                 lastDisplayedTargetId = resolution.Target.TargetId;
                 var propTarget = resolution.Target as InspectablePropTarget;
+                var boardTarget = resolution.Target as ReportBoardTarget;
                 SetFocusedProp(propTarget);
+                SetFocusedBoard(boardTarget);
                 propTarget?.TickHighlightVisual(interactionClock);
-                boundController.SetContextualPrompt(true, resolution.VerbLabel, resolution.TargetLabel);
+                boardTarget?.TickHighlightVisual(interactionClock);
+                string verb = boardTarget != null ? boardTarget.CachedVerbLabel : resolution.VerbLabel;
+                string label = boardTarget != null ? boardTarget.CachedTargetLabel : resolution.TargetLabel;
+                boundController.SetContextualPrompt(true, verb, label);
             }
             else
             {
                 lastDisplayedTargetId = null;
                 SetFocusedProp(null);
+                SetFocusedBoard(null);
                 boundController.SetContextualPrompt(false, string.Empty, string.Empty);
             }
         }
@@ -650,13 +992,210 @@ namespace Raveldis.P2A
                     captureModeActive = true;
                 else if (string.Equals(args[i], "-raveldisCaptureP2A2Screenshots", StringComparison.OrdinalIgnoreCase))
                     captureP2A2ModeActive = true;
+                else if (string.Equals(args[i], "-raveldisCaptureP2A3Screenshots", StringComparison.OrdinalIgnoreCase))
+                    captureP2A3ModeActive = true;
                 else if (string.Equals(args[i], "-raveldisReportDir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     captureOutputDir = args[++i];
                 else if (string.Equals(args[i], "-raveldisQuitOnDone", StringComparison.OrdinalIgnoreCase))
                     quitAfterCapture = true;
             }
-            if ((captureModeActive || captureP2A2ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
-                captureOutputDir = Path.Combine(Application.persistentDataPath, captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence");
+            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
+            {
+                string folder = captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence");
+                captureOutputDir = Path.Combine(Application.persistentDataPath, folder);
+            }
+        }
+
+        private IEnumerator CaptureP2A3EvidenceRoutine()
+        {
+            Directory.CreateDirectory(captureOutputDir);
+            Application.runInBackground = true;
+            autoAdvance = false;
+            SetCycleTime(2.0); // Sungai surut selama evidensi papan laporan P2A.3
+
+            yield return new WaitForSeconds(0.65f);
+            TryBindController();
+            EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+
+            if (boundController == null || boundController.Player == null || boardSouthTarget == null || boardNorthTarget == null)
+            {
+                Debug.LogError("[RAVELDIS_P2A3_SS] HuluLarenP1 or ReportBoards not ready for P2A.3 screenshot capture.");
+                if (quitAfterCapture) Application.Quit(1);
+                yield break;
+            }
+
+            boundController.LocationBanner?.HideImmediate();
+            boundController.SetHUDMode(HUDMode.Player);
+            if (boundController.MobileUI != null && boundController.MobileUI.Root != null)
+                boundController.MobileUI.Root.SetActive(false);
+
+            // Jika ini fase pasca SceneManager.LoadScene (SS-12 & SS-13)
+            if (pendingP2A3PostReloadCapture)
+            {
+                pendingP2A3PostReloadCapture = false;
+                ConfigureDiscoverySession(
+                    InMemoryWorldSessionStore.Shared,
+                    pendingP2A3PostReloadWorldId ?? DefaultWorldId,
+                    pendingP2A3PostReloadPlayerId ?? "player_b",
+                    pendingP2A3PostReloadDisplayName ?? "Ranting");
+
+                // SS-12: Scene Reload Persistence — Papan Utara tetap TwoWayVerified pasca reload
+                Vector3 northFrontPos = BoardNorthPosition + boardNorthTarget.transform.forward * 1.45f + boardNorthTarget.transform.right * 0.55f;
+                northFrontPos.y = 0.08f;
+                float northYaw = ComputeYawToward(northFrontPos, boardNorthTarget.InteractionPoint);
+                TeleportPlayer(northFrontPos, northYaw, 13f, 3.2f);
+                yield return WaitFixedFrames(8);
+                Debug.Log($"[RAVELDIS_P2A3_SS] SS-12 postReload stage={cachedWorldStage} rev={cachedWorldRevision} northParchments={boardNorthTarget.VisibleParchmentCount} northSeals={boardNorthTarget.VisibleSealCount} northCrest={boardNorthTarget.IsVerifiedCrestVisible} southParchments={boardSouthTarget.VisibleParchmentCount}");
+                yield return CaptureSingle("SS-12-scene-reload-persistence.png");
+
+                // SS-13: Contributor Attribution (read-only re-inspection tanpa menggandakan kontribusi/revisi)
+                int revBeforeInspect = discoveryService.GetWorldSnapshot(activeWorldId).Revision;
+                int histBeforeInspect = discoveryService.GetWorldSnapshot(activeWorldId).History.Count;
+                interactionClock += 1.0;
+                var ctxReload = BuildCurrentContextForCapture();
+                bool inspected = interactionResolver.TryExecuteActive(in ctxReload, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+                yield return WaitFixedFrames(5);
+                WorldState afterInspect = discoveryService.GetWorldSnapshot(activeWorldId);
+                Debug.Log($"[RAVELDIS_P2A3_SS] SS-13 attribution inspected={inspected} revBefore={revBeforeInspect} revAfter={afterInspect.Revision} histBefore={histBeforeInspect} histAfter={afterInspect.History.Count} firstFinder={afterInspect.FirstFinder?.PrimaryDisplayName} verifier={afterInspect.VerifiedReturn?.PrimaryDisplayName}");
+                yield return CaptureSingle("SS-13-contributor-attribution.png");
+
+                Debug.Log("[RAVELDIS_P2A3_SS] CAPTURE_COMPLETE -> " + captureOutputDir);
+                if (quitAfterCapture) Application.Quit(0);
+                yield break;
+            }
+
+            // Mulai sesi segar untuk perjalanan dua pemain (Kendi -> Ranting)
+            InMemoryWorldSessionStore.ResetAllForTest();
+            ConfigureDiscoverySession(InMemoryWorldSessionStore.Shared, "hulu_p2a3_evidence", "player_a", "Kendi");
+            boundController.Notifications?.ClearAll();
+
+            // SS-01: South Board Unreported (Pemain A memeriksa papan selatan yang masih kosong — posisi 3/4 agar muka papan 100% bebas pandang)
+            Vector3 southFrontPos = BoardSouthPosition + boardSouthTarget.transform.forward * 1.48f + boardSouthTarget.transform.right * 0.58f;
+            southFrontPos.y = 0.08f;
+            float southYaw = ComputeYawToward(southFrontPos, boardSouthTarget.InteractionPoint);
+            TeleportPlayer(southFrontPos, southYaw, 13f, 3.2f);
+            yield return WaitFixedFrames(8);
+            interactionClock += 1.0;
+            var ctx01 = BuildCurrentContextForCapture();
+            interactionResolver.TryExecuteActive(in ctx01, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            yield return WaitFixedFrames(5);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-01 southUnreported stage={cachedWorldStage} parchments={boardSouthTarget.VisibleParchmentCount} prompt='{boundController.PlayerHUD.CurrentContextualPromptText}'");
+            yield return CaptureSingle("SS-01-south-board-unreported.png");
+
+            // SS-02: North Board Unreported (papan utara kosong, siluet terbaca jelas di tepi utara tanpa clipping)
+            boundController.Notifications?.ClearAll();
+            Vector3 northFrontPosPre = BoardNorthPosition + boardNorthTarget.transform.forward * 1.45f + boardNorthTarget.transform.right * 0.55f;
+            northFrontPosPre.y = 0.08f;
+            float northYawPre = ComputeYawToward(northFrontPosPre, boardNorthTarget.InteractionPoint);
+            TeleportPlayer(northFrontPosPre, northYawPre, 13f, 3.2f);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-02 northUnreported stage={cachedWorldStage} parchments={boardNorthTarget.VisibleParchmentCount} prompt='{boundController.PlayerHUD.CurrentContextualPromptText}'");
+            yield return CaptureSingle("SS-02-north-board-unreported.png");
+
+            // SS-03: Valid Stone Crossing (Pemain A menyeberangi South -> Stone -> Island -> Stone -> North)
+            boundController.Notifications?.ClearAll();
+            boundController.TeleportPlayerForSession(new Vector3(0f, 0.08f, -6.5f), isNorth: false);
+            yield return WaitFixedFrames(4);
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, -3.0f), "Stone", 1f, new Vector3(0f, 0.08f, -3.0f));
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, 0.0f), "Island", 1f, new Vector3(0f, 0.08f, 0.0f));
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, 3.0f), "Stone", 1f, new Vector3(0f, 0.08f, 3.0f));
+            TeleportPlayerWithoutReset(new Vector3(0f, 0.08f, 6.2f), 12f, 20f, 4.4f);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-03 validStoneCrossing verifiedNorth={boundController.Crossing.VerifiedNorth} cachedNorth={cachedPlayerHasNorthProof}");
+            yield return CaptureSingle("SS-03-valid-stone-crossing.png");
+
+            // SS-04: North Report Prompt ([E] Laporkan Papan Utara + highlight ring)
+            boundController.Notifications?.ClearAll();
+            TeleportPlayer(northFrontPosPre, northYawPre, 13f, 3.2f);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-04 northReportPrompt prompt='{boundController.PlayerHUD.CurrentContextualPromptText}' verb='{boardNorthTarget.CachedVerbLabel}'");
+            yield return CaptureSingle("SS-04-north-report-prompt.png");
+
+            // SS-05: NorthReported (Pemain A melaporkan -> 1 perkamen + 1 segel di Papan Utara + toast naratif)
+            interactionClock += 1.0;
+            var ctx05 = BuildCurrentContextForCapture();
+            bool reported = interactionResolver.TryExecuteActive(in ctx05, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-05 northReported executed={reported} stage={cachedWorldStage} rev={cachedWorldRevision} northParchments={boardNorthTarget.VisibleParchmentCount} northSeals={boardNorthTarget.VisibleSealCount}");
+            yield return CaptureSingle("SS-05-north-reported.png");
+
+            // SS-06: SwitchProfile ke Pemain B (Ranting) -> SouthSpawn bersih, tidak mewarisi bukti A
+            SwitchProfile("player_b", "Ranting");
+            boundController.OrbitCamera?.SetOrientationForTest(8f, 18f, 4.4f);
+            boundController.SnapCameraToPlayer();
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-06 playerBSouthSpawn player={activePlayerId} northProof={cachedPlayerHasNorthProof} southProof={cachedPlayerHasSouthProof} pos={boundController.Player.transform.position:F2}");
+            yield return CaptureSingle("SS-06-player-b-south-spawn.png");
+
+            // SS-07: South Board Pending Verification (Pemain B melihat penanda visual laporan masuk & penjelasan Penemu A)
+            TeleportPlayer(southFrontPos, southYaw, 13f, 3.2f);
+            yield return WaitFixedFrames(8);
+            interactionClock += 1.0;
+            var ctx07 = BuildCurrentContextForCapture();
+            interactionResolver.TryExecuteActive(in ctx07, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            yield return WaitFixedFrames(5);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-07 southPending pendingVisible={boardSouthTarget.IsPendingMarkerVisible} prompt='{boundController.PlayerHUD.CurrentContextualPromptText}'");
+            yield return CaptureSingle("SS-07-south-board-pending.png");
+
+            // SS-08: Bridge Crossing Without Proof (Pemain B lewat jembatan ke utara -> tanpa bukti utara)
+            boundController.Notifications?.ClearAll();
+            boundController.TeleportPlayerForSession(new Vector3(-7.0f, 0.08f, -5.8f), isNorth: false);
+            yield return WaitFixedFrames(4);
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(-7.0f, 0.08f, 0.0f), "Bridge", 1f, new Vector3(-7.0f, 0.08f, 0.0f));
+            TeleportPlayerWithoutReset(new Vector3(-7.0f, 0.08f, 6.0f), 10f, 20f, 4.4f);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-08 bridgeNoProof verifiedNorth={boundController.Crossing.VerifiedNorth} cachedNorth={cachedPlayerHasNorthProof} result='{boundController.ResultMessage}'");
+            yield return CaptureSingle("SS-08-bridge-crossing-no-proof.png");
+
+            // SS-09: Return Proof (Pemain B kembali dari Utara lewat Batu + Pulau -> memperoleh bukti selatan!)
+            boundController.Notifications?.ClearAll();
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, 3.0f), "Stone", 1f, new Vector3(0f, 0.08f, 3.0f));
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, 0.0f), "Island", 1f, new Vector3(0f, 0.08f, 0.0f));
+            boundController.Crossing.EvaluateSurfaceSample(true, 0f, new Vector3(0f, 0.08f, -3.0f), "Stone", 1f, new Vector3(0f, 0.08f, -3.0f));
+            TeleportPlayerWithoutReset(new Vector3(0f, 0.08f, -6.2f), 165f, 20f, 4.4f);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-09 returnProof verifiedSouth={boundController.Crossing.VerifiedSouth} cachedSouth={cachedPlayerHasSouthProof}");
+            yield return CaptureSingle("SS-09-return-proof.png");
+
+            // SS-10: Verification Prompt ([E] Verifikasi Papan Selatan)
+            boundController.Notifications?.ClearAll();
+            TeleportPlayer(southFrontPos, southYaw, 13f, 3.2f);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-10 verificationPrompt prompt='{boundController.PlayerHUD.CurrentContextualPromptText}' verb='{boardSouthTarget.CachedVerbLabel}'");
+            yield return CaptureSingle("SS-10-verification-prompt.png");
+
+            // SS-11: TwoWayVerified (Pemain B mengesahkan -> 2 perkamen, 2 segel, tali, crest + toast Penemu Kendi, pemeriksa Ranting)
+            interactionClock += 1.0;
+            var ctx11 = BuildCurrentContextForCapture();
+            bool verified = interactionResolver.TryExecuteActive(in ctx11, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A3_SS] SS-11 twoWayVerified executed={verified} stage={cachedWorldStage} rev={cachedWorldRevision} southParchments={boardSouthTarget.VisibleParchmentCount} southSeals={boardSouthTarget.VisibleSealCount} crest={boardSouthTarget.IsVerifiedCrestVisible}");
+            yield return CaptureSingle("SS-11-two-way-verified.png");
+
+            // Picu scene reload nyata untuk SS-12 & SS-13!
+            pendingP2A3PostReloadCapture = true;
+            pendingP2A3PostReloadWorldId = activeWorldId;
+            pendingP2A3PostReloadPlayerId = activePlayerId;
+            pendingP2A3PostReloadDisplayName = activeDisplayName;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        private static float ComputeYawToward(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
+
+        private void TeleportPlayerWithoutReset(Vector3 pos, float yaw, float pitch, float dist)
+        {
+            var cc = boundController.Player;
+            cc.enabled = false;
+            cc.transform.position = pos;
+            cc.enabled = true;
+            Physics.SyncTransforms();
+            boundController.OrbitCamera?.SetOrientationForTest(yaw, pitch, dist);
+            boundController.SnapCameraToPlayer();
         }
 
         private IEnumerator CaptureP2A2EvidenceRoutine()
@@ -751,7 +1290,15 @@ namespace Raveldis.P2A
             var swCol = switchPropObj.AddComponent<BoxCollider>();
             swCol.center = new Vector3(0f, 0.45f, 0f);
             swCol.size = new Vector3(0.55f, 0.90f, 0.55f);
-            Material swMat = CreatePropMaterial(Shader.Find("Raveldis/P1/Lit"), new Color(0.62f, 0.42f, 0.26f, 1f));
+            var swShader = Shader.Find("Raveldis/P1/Lit");
+            Material swMat = swShader != null ? new Material(swShader) : null;
+            if (swMat != null)
+            {
+                if (swMat.HasProperty("_BaseColor")) swMat.SetColor("_BaseColor", new Color(0.62f, 0.42f, 0.26f, 1f));
+                if (swMat.HasProperty("_Color")) swMat.SetColor("_Color", new Color(0.62f, 0.42f, 0.26f, 1f));
+                if (swMat.HasProperty("_Smoothness")) swMat.SetFloat("_Smoothness", 0.08f);
+                if (swMat.HasProperty("_Metallic")) swMat.SetFloat("_Metallic", 0f);
+            }
             CreateVisualPart(switchPropObj.transform, "CrateVisual", PrimitiveType.Cube,
                 new Vector3(0f, 0.45f, 0f), new Vector3(0.55f, 0.90f, 0.55f), Vector3.zero, swMat);
             Physics.SyncTransforms();
@@ -779,6 +1326,8 @@ namespace Raveldis.P2A
             yield return CaptureSingle("SS-06-target-switching.png");
             interactionRegistry.Unregister(switchTarget);
             Destroy(switchPropObj);
+            if (swMat != null) Destroy(swMat);
+            interactionLos?.ClearRootValidationCache();
             Physics.SyncTransforms();
 
             // SS-07: Mobile Button (Simulasi Desktop -raveldisShowMobileUI, bukan perangkat Android fisik)
@@ -957,6 +1506,7 @@ namespace Raveldis.P2A
             cc.transform.position = pos;
             cc.enabled = true;
             Physics.SyncTransforms();
+            boundController.Crossing?.NotifyTeleportOrRespawn(pos);
             boundController.OrbitCamera?.SetOrientationForTest(yaw, pitch, dist);
             boundController.SnapCameraToPlayer();
         }

@@ -20,7 +20,7 @@ namespace Raveldis.P2A.Interaction
         private readonly float eyeHeight;
 
         // Cache validasi TargetRoot pra-alokasi agar hot-path LOS tidak memanggil Transform.name / GetComponent setiap frame (0 B alloc).
-        private const int RootValidationCacheCapacity = 16;
+        public const int RootValidationCacheCapacity = InteractableRegistry.DefaultCapacity;
         private readonly Transform[] validatedRootKeys = new Transform[RootValidationCacheCapacity];
         private readonly bool[] validatedRootAllowed = new bool[RootValidationCacheCapacity];
         private int validatedRootCacheCount;
@@ -30,6 +30,18 @@ namespace Raveldis.P2A.Interaction
         public bool LastQueryRejectedBySaturation { get; private set; }
         public int PrimaryBufferCapacity => primaryBuffer.Length;
         public int FallbackBufferCapacityActual => fallbackBuffer != null ? fallbackBuffer.Length : 0;
+        public int ValidatedRootCacheCount => validatedRootCacheCount;
+
+        public void ClearRootValidationCache()
+        {
+            for (int i = 0; i < validatedRootKeys.Length; i++)
+            {
+                validatedRootKeys[i] = null;
+                validatedRootAllowed[i] = false;
+            }
+            validatedRootCacheCount = 0;
+            validatedRootNextOverwrite = 0;
+        }
 
         public InteractionLineOfSight(
             int primaryCapacity = InitialBufferCapacity,
@@ -49,7 +61,7 @@ namespace Raveldis.P2A.Interaction
             LastQueryUsedFallback = false;
             LastQueryRejectedBySaturation = false;
 
-            if (!InteractableRegistry.IsTargetAlive(target))
+            if (!InteractableRegistry.IsTargetAlive(target) || !target.IsEnabled)
                 return false;
 
             Vector3 origin = context.PlayerPosition + new Vector3(0f, eyeHeight, 0f);
@@ -102,19 +114,42 @@ namespace Raveldis.P2A.Interaction
 
         private Transform ResolveValidatedTargetRootCached(Transform targetRoot)
         {
+            // Tolak null maupun UnityEngine.Object yang sudah dihancurkan
             if (targetRoot == null)
                 return null;
 
+            int freeDestroyedSlot = -1;
             for (int i = 0; i < validatedRootCacheCount; i++)
             {
-                if (ReferenceEquals(validatedRootKeys[i], targetRoot))
+                Transform cached = validatedRootKeys[i];
+                if (cached == null)
+                {
+                    if (freeDestroyedSlot < 0)
+                        freeDestroyedSlot = i;
+                    validatedRootKeys[i] = null;
+                    validatedRootAllowed[i] = false;
+                    continue;
+                }
+
+                if (ReferenceEquals(cached, targetRoot))
                     return validatedRootAllowed[i] ? targetRoot : null;
             }
 
             bool allowed = !IsEnvironmentContainerRoot(targetRoot);
-            int slot = validatedRootCacheCount < RootValidationCacheCapacity
-                ? validatedRootCacheCount++
-                : (validatedRootNextOverwrite++ % RootValidationCacheCapacity);
+            int slot;
+            if (freeDestroyedSlot >= 0)
+            {
+                slot = freeDestroyedSlot;
+            }
+            else if (validatedRootCacheCount < RootValidationCacheCapacity)
+            {
+                slot = validatedRootCacheCount++;
+            }
+            else
+            {
+                slot = validatedRootNextOverwrite++ % RootValidationCacheCapacity;
+            }
+
             validatedRootKeys[slot] = targetRoot;
             validatedRootAllowed[slot] = allowed;
             return allowed ? targetRoot : null;

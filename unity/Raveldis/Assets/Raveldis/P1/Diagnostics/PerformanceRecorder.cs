@@ -402,6 +402,7 @@ namespace Raveldis.P1.Diagnostics
             p1.Player.transform.position = pos;
             p1.Player.enabled = true;
             Physics.SyncTransforms();
+            p1.Crossing?.NotifyTeleportOrRespawn(pos);
             p1.OrbitCamera?.SetOrientationForTest(yaw, pitch, dist);
             p1.SnapCameraToPlayer();
         }

@@ -149,9 +149,48 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
     public void SetStartingSideForTest(bool north)
     {
+        Vector3 targetPos = motor != null ? motor.Position : (north ? settings.NorthSpawn : settings.SouthSpawn);
+        crossing?.NotifyTeleportOrRespawn(targetPos, clearActiveAttempt: true);
         crossing?.SetSide(north);
         bodyRotation?.ResetFacing(north);
         respawn?.ResetSafePosition(north ? settings.NorthSpawn : settings.SouthSpawn, north);
+    }
+
+    /// <summary>
+    /// Memindahkan pemain secara diskontinu untuk perpindahan profil QA / inisialisasi sesi:
+    /// mereset velocity, animasi idle, crossing trace aktif, input tertunda, dan posisi aman
+    /// tanpa memicu false crossing, bridge taint, ataupun event OnRespawned.
+    /// </summary>
+    public void TeleportPlayerForSession(Vector3 position, bool isNorth)
+    {
+        motor?.TeleportAndResetVelocity(position);
+        Physics.SyncTransforms();
+        crossing?.NotifyTeleportOrRespawn(position, clearActiveAttempt: true);
+        crossing?.ResetActiveAttemptSilent();
+        crossing?.SetSide(isNorth);
+        bodyRotation?.ResetFacing(isNorth);
+        respawn?.ResetSafePosition(position, isNorth);
+        orbitCamera?.SnapToTarget(position);
+        discoveryFx?.Clear();
+        SetContextualPrompt(false, string.Empty, string.Empty);
+        ResetInput();
+
+        if (world?.BodyVisual != null)
+        {
+            var anim = world.BodyVisual.GetComponentInChildren<Animator>();
+            if (anim != null)
+            {
+                anim.SetFloat("Speed", 0f);
+                anim.SetFloat("VerticalSpeed", 0f);
+                anim.SetBool("Grounded", true);
+                anim.Update(0f);
+            }
+        }
+    }
+
+    public void ResetInputForSession()
+    {
+        ResetInput();
     }
 
     public void SnapCameraToPlayer()
@@ -216,6 +255,12 @@ public sealed class HuluLarenP1 : MonoBehaviour
         orbitCamera = new ThirdPersonCamera(view, cameraSettings, world.Player.transform);
         orbitCamera.SnapToTarget(motor.Position);
         crossing = new CrossingTracker();
+        crossing.ConfigureBridgeCorridor(
+            world.BridgeBounds,
+            settings.CharacterRadius,
+            CrossingTracker.DefaultBridgePhysicsTolerance,
+            GrayboxWorld.RiverHalfLengthZ);
+        crossing.NotifyTeleportOrRespawn(motor.Position, clearActiveAttempt: true);
         respawn = new RespawnController(settings, world.RiverZoneBounds, world.PlayableBounds);
         if (pendingSupportHazardEvaluator != null)
             respawn.SetSupportHazardEvaluator(pendingSupportHazardEvaluator);
@@ -339,7 +384,9 @@ public sealed class HuluLarenP1 : MonoBehaviour
         }
         else
         {
-            crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY);
+            float actualDt = Mathf.Max(Time.deltaTime, dt);
+            float maxMoveSpeed = Mathf.Max(settings.SprintSpeed, settings.MoveSpeed);
+            crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY, actualDt, maxMoveSpeed);
             respawn.TryUpdateSafePosition(motor, crossing);
             traversalFeedback?.EvaluateCrossing(crossing, motor.Position, motor.JustLanded, preStepVelY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);

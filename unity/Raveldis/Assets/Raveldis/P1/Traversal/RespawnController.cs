@@ -174,10 +174,11 @@ namespace Raveldis.P1.Traversal
             }
             else
             {
-                bool hadPartial = tracker.Stone || tracker.Island || tracker.Bridge;
+                bool hadPartial = tracker.HasActiveAttempt;
                 if (hadPartial)
                     tracker.ClearTrace("Keluar batas wilayah. Kembali ke posisi aman.");
             }
+            tracker.NotifyTeleportOrRespawn(respawnPos, clearActiveAttempt: true);
             return true;
         }
 

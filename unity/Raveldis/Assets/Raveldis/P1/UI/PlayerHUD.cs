@@ -118,8 +118,8 @@ namespace Raveldis.P1.UI
                 nRect.anchorMin = new Vector2(0.5f, 1f);
                 nRect.anchorMax = new Vector2(0.5f, 1f);
                 nRect.pivot = new Vector2(0.5f, 1f);
-                nRect.anchoredPosition = new Vector2(0f, -138f - i * 52f);
-                nRect.sizeDelta = new Vector2(480f, 42f);
+                nRect.anchoredPosition = new Vector2(0f, -138f - i * 54f);
+                nRect.sizeDelta = new Vector2(680f, 44f);
 
                 var cg = nObj.AddComponent<CanvasGroup>();
                 cg.blocksRaycasts = false;
@@ -142,7 +142,7 @@ namespace Raveldis.P1.UI
                 accImg.raycastTarget = false;
                 notifAccents[i] = accImg;
 
-                notifTexts[i] = CreateText("Text", nRect, font, 20, HUDSettings.TextPrimary, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(448f, 36f));
+                notifTexts[i] = CreateText("Text", nRect, font, 19, HUDSettings.TextPrimary, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(648f, 38f));
             }
 
             // --- Contextual Interaction Prompt (Bottom-Center, hidden by default) ---
