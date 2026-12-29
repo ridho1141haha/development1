@@ -196,8 +196,8 @@ namespace Raveldis.P1.Traversal
             {
                 if (TryProbeLiveSupport(pos, out string liveSurface, out Vector3 livePoint))
                 {
-                    // Island dan Bridge selalu aman dari hazard batu/air
-                    if (liveSurface == "Island" || liveSurface == "Bridge")
+                    // Island, Bridge, dan RopeRoute selalu aman dari hazard batu/air selama karakter benar-benar ditopang dek
+                    if (liveSurface == "Island" || liveSurface == "Bridge" || liveSurface == "RopeRoute")
                         return FallCause.None;
 
                     if (supportHazardEvaluator != null

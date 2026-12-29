@@ -22,8 +22,10 @@ namespace Raveldis.P2A.Discovery
         private const string VerbInspect = "Periksa";
         private const string VerbReport = "Laporkan";
         private const string VerbVerify = "Verifikasi";
+        private const string VerbInstall = "Pasang";
         private const string LabelNorth = "Papan Utara";
         private const string LabelSouth = "Papan Selatan";
+        private const string LabelRopeRoute = "Jalur Tali";
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -40,6 +42,7 @@ namespace Raveldis.P2A.Discovery
         private int cachedRevision = -1;
         private bool cachedHasNorthProof;
         private bool cachedHasSouthProof;
+        private bool cachedCarryingRope;
         private string cachedVerbLabel = VerbInspect;
         private string cachedTargetLabel = LabelSouth;
 
@@ -51,6 +54,7 @@ namespace Raveldis.P2A.Discovery
         private GameObject twineCord;
         private GameObject pendingMarkerGroup;
         private GameObject verifiedCrestGroup;
+        private GameObject ropeInstalledEmblemGroup;
 
         // Subtle focus highlight ring
         private GameObject highlightRingObj;
@@ -76,6 +80,7 @@ namespace Raveldis.P2A.Discovery
         public int CachedRevision => cachedRevision;
         public bool CachedHasNorthProof => cachedHasNorthProof;
         public bool CachedHasSouthProof => cachedHasSouthProof;
+        public bool CachedCarryingRope => cachedCarryingRope;
         public string CachedVerbLabel => cachedVerbLabel;
         public string CachedTargetLabel => cachedTargetLabel;
         public bool IsFocused => isFocused;
@@ -90,6 +95,7 @@ namespace Raveldis.P2A.Discovery
 
         public bool IsPendingMarkerVisible => pendingMarkerGroup != null && pendingMarkerGroup.activeSelf;
         public bool IsVerifiedCrestVisible => verifiedCrestGroup != null && verifiedCrestGroup.activeSelf;
+        public bool IsRopeInstalledEmblemVisible => ropeInstalledEmblemGroup != null && ropeInstalledEmblemGroup.activeSelf;
 
         public void Initialize(bool northBoard, Action<ReportBoardTarget> interactedCallback)
         {
@@ -120,16 +126,17 @@ namespace Raveldis.P2A.Discovery
         }
 
         /// <summary>
-        /// Memperbarui cache verb/label dan tampilan diegetik papan hanya saat ada perubahan status/revisi/bukti.
+        /// Memperbarui cache verb/label dan tampilan diegetik papan hanya saat ada perubahan status/revisi/bukti/tali.
         /// Tidak mengalokasi string baru (seluruh verb dan label menggunakan konstanta pra-definisi).
         /// </summary>
-        public void RefreshCachedState(RouteStage stage, int revision, bool hasNorthProof, bool hasSouthProof)
+        public void RefreshCachedState(RouteStage stage, int revision, bool hasNorthProof, bool hasSouthProof, bool carryingRope = false)
         {
             if (stateInitialized &&
                 cachedStage == stage &&
                 cachedRevision == revision &&
                 cachedHasNorthProof == hasNorthProof &&
-                cachedHasSouthProof == hasSouthProof)
+                cachedHasSouthProof == hasSouthProof &&
+                cachedCarryingRope == carryingRope)
             {
                 return;
             }
@@ -139,14 +146,30 @@ namespace Raveldis.P2A.Discovery
             cachedRevision = revision;
             cachedHasNorthProof = hasNorthProof;
             cachedHasSouthProof = hasSouthProof;
+            cachedCarryingRope = carryingRope;
 
             if (isNorthBoard)
             {
                 cachedVerbLabel = (stage == RouteStage.Unreported && hasNorthProof) ? VerbReport : VerbInspect;
+                cachedTargetLabel = LabelNorth;
             }
             else
             {
-                cachedVerbLabel = (stage == RouteStage.NorthReported && hasSouthProof) ? VerbVerify : VerbInspect;
+                if (stage == RouteStage.NorthReported && hasSouthProof)
+                {
+                    cachedVerbLabel = VerbVerify;
+                    cachedTargetLabel = LabelSouth;
+                }
+                else if (stage == RouteStage.TwoWayVerified && carryingRope)
+                {
+                    cachedVerbLabel = VerbInstall;
+                    cachedTargetLabel = LabelRopeRoute;
+                }
+                else
+                {
+                    cachedVerbLabel = VerbInspect;
+                    cachedTargetLabel = LabelSouth;
+                }
             }
 
             ApplyDiegeticVisuals(stage);
@@ -217,6 +240,7 @@ namespace Raveldis.P2A.Discovery
             SetActiveIfDifferent(twineCord, showTwine);
             SetActiveIfDifferent(pendingMarkerGroup, showPending);
             SetActiveIfDifferent(verifiedCrestGroup, showVerifiedCrest);
+            SetActiveIfDifferent(ropeInstalledEmblemGroup, stage >= RouteStage.RopeInstalled);
         }
 
         private static void SetActiveIfDifferent(GameObject go, bool active)
@@ -319,6 +343,16 @@ namespace Raveldis.P2A.Discovery
             AddPart(verifiedCrestGroup.transform, "CrestBarLeft", PrimitiveType.Cube, new Vector3(-0.34f, -0.02f, 0f), new Vector3(0.28f, 0.07f, 0.05f), Vector3.zero, crestMat);
             AddPart(verifiedCrestGroup.transform, "CrestBarRight", PrimitiveType.Cube, new Vector3(0.34f, -0.02f, 0f), new Vector3(0.28f, 0.07f, 0.05f), Vector3.zero, crestMat);
             AddPart(verifiedCrestGroup.transform, "CrestCenterSeal", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.035f), new Vector3(0.11f, 0.018f, 0.11f), new Vector3(90f, 0f, 0f), sealMat);
+
+            // 6. Penanda tambatan tali pada sisi tiang kiri saat RopeInstalled (siluet simpul tali terpasang, terbaca grayscale)
+            Material ropeBadgeMat = MakeMat(litShader, new Color(0.76f, 0.65f, 0.43f, 1f));
+            ropeInstalledEmblemGroup = new GameObject("RopeInstalledEmblem");
+            ropeInstalledEmblemGroup.transform.SetParent(transform, false);
+            ropeInstalledEmblemGroup.transform.localPosition = new Vector3(-0.54f, 1.46f, 0f);
+            AddPart(ropeInstalledEmblemGroup.transform, "RopeCoilTop", PrimitiveType.Cylinder, new Vector3(0f, 0.07f, 0f), new Vector3(0.22f, 0.035f, 0.22f), Vector3.zero, ropeBadgeMat);
+            AddPart(ropeInstalledEmblemGroup.transform, "RopeCoilMid", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0f), new Vector3(0.23f, 0.035f, 0.23f), Vector3.zero, ropeBadgeMat);
+            AddPart(ropeInstalledEmblemGroup.transform, "RopeCoilBot", PrimitiveType.Cylinder, new Vector3(0f, -0.07f, 0f), new Vector3(0.22f, 0.035f, 0.22f), Vector3.zero, ropeBadgeMat);
+            AddPart(ropeInstalledEmblemGroup.transform, "RopeKnotTag", PrimitiveType.Cube, new Vector3(-0.11f, -0.13f, 0.03f), new Vector3(0.06f, 0.18f, 0.06f), new Vector3(0f, 0f, 14f), ropeBadgeMat);
 
             EnsureHighlightRing(0.95f, 0.03f);
             Physics.SyncTransforms();

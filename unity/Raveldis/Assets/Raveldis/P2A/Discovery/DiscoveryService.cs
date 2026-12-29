@@ -577,6 +577,340 @@ namespace Raveldis.P2A.Discovery
                 playerSyncPending: playerSyncPending);
         }
 
+        public BoardSubmissionResult PickupRope(
+            string worldId,
+            string playerId,
+            string displayName = null)
+        {
+            string safeWorldId = SanitizeIdentifier(worldId);
+            string safePlayerId = SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(safeWorldId) || string.IsNullOrEmpty(safePlayerId))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.PickupRope,
+                    routeStage: RouteStage.Unreported,
+                    revision: 0,
+                    message: "Identitas dunia atau pemain tidak valid.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
+            if (worldLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.PickupRope, world, null, "Penyimpanan dunia sedang sibuk. Gulungan tali belum diambil.");
+            if (worldLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, null, "Gagal membaca penyimpanan dunia. Gulungan tali belum diambil.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerLoadStatus, out bool playerReadOnly);
+            if (playerLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.PickupRope, world, null, "Penyimpanan profil sedang sibuk. Gulungan tali belum diambil.");
+            if (playerLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, player, "Gagal membaca penyimpanan profil. Gulungan tali belum diambil.");
+
+            if (ApplyIdempotentReconciliation(world, player))
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                StoreOperationStatus preReconcileStatus = SavePlayerInternal(player);
+                if (preReconcileStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.PickupRope, world, player, "Penyimpanan profil sedang sibuk saat menyelaraskan data.");
+                if (preReconcileStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (preReconcileStatus != StoreOperationStatus.Ok)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, player, "Gagal menyelaraskan profil sebelum mengambil tali.");
+            }
+
+            if (world.RouteStage >= RouteStage.RopeInstalled || world.RopeInstalled != null)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedDuplicateSubmission,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.PickupRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Jalur tali sudah terpasang di seberang sungai.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (world.RouteStage != RouteStage.TwoWayVerified)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedWrongStage,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.PickupRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Jalur dua arah belum disahkan. Sahkan laporan di Papan Selatan dahulu.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (player.CarryingRope)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.AlreadyRecorded,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.PickupRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Kamu sudah membawa gulungan tali. Pasang jalur penyeberangan di Papan Selatan.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+            PlayerState candidatePlayer = player.Clone();
+            candidatePlayer.DisplayName = resolvedName;
+            candidatePlayer.CarryingRope = true;
+            candidatePlayer.UpdatedAtUtc = FormatUtcNow();
+
+            // Pengambilan tali HANYA menyimpan PlayerState secara atomik dan TIDAK mengubah WorldState.Revision.
+            StoreOperationStatus saveStatus = SavePlayerInternal(candidatePlayer);
+            if (saveStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.PickupRope, world, player, "Penyimpanan profil sedang sibuk. Gulungan tali belum diambil.");
+            if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (saveStatus != StoreOperationStatus.Ok)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, player, "Gagal menyimpan pengambilan tali. Coba lagi.");
+
+            return new BoardSubmissionResult(
+                DiscoveryOutcome.Success,
+                succeeded: true,
+                mutatedWorld: false,
+                actionId: DiscoveryActionIds.PickupRope,
+                routeStage: world.RouteStage,
+                revision: world.Revision,
+                message: "Gulungan tali siap digunakan. Pasang jalur penyeberangan di Papan Selatan.",
+                worldSnapshot: world.Clone(),
+                playerSnapshot: candidatePlayer.Clone());
+        }
+
+        public BoardSubmissionResult InstallRope(
+            string worldId,
+            string playerId,
+            string displayName = null,
+            int? expectedRevision = null)
+        {
+            string safeWorldId = SanitizeIdentifier(worldId);
+            string safePlayerId = SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(safeWorldId) || string.IsNullOrEmpty(safePlayerId))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: RouteStage.Unreported,
+                    revision: 0,
+                    message: "Identitas dunia atau pemain tidak valid.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
+            if (worldLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InstallRope, world, null, "Penyimpanan dunia sedang sibuk. Pemasangan jalur tali dibatalkan.");
+            if (worldLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, world, null, "Gagal membaca penyimpanan dunia. Jalur tali belum dipasang.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerLoadStatus, out bool playerReadOnly);
+            if (playerLoadStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InstallRope, world, null, "Penyimpanan profil sedang sibuk. Jalur tali belum dipasang.");
+            if (playerLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerLoadStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, world, player, "Gagal membaca penyimpanan profil. Jalur tali belum dipasang.");
+
+            // Jika profil lain sudah memasang tali di world terbaru, rekonsiliasi akan membersihkan CarryingRope secara otomatis
+            if (ApplyIdempotentReconciliation(world, player))
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                StoreOperationStatus preReconcileStatus = SavePlayerInternal(player);
+                if (preReconcileStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InstallRope, world, player, "Penyimpanan profil sedang sibuk saat menyelaraskan data.");
+                if (preReconcileStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+            }
+
+            string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+
+            int baseRevision = expectedRevision ?? world.Revision;
+            if (world.Revision != baseRevision)
+            {
+                string staleMsg = world.RouteStage >= RouteStage.RopeInstalled && world.RopeInstalled != null
+                    ? "Jalur tali sudah dipasang " + (string.IsNullOrEmpty(world.RopeInstalled.PrimaryDisplayName) ? PlayerState.DefaultDisplayName : world.RopeInstalled.PrimaryDisplayName) + "."
+                    : "Status papan telah berubah. Periksa kembali catatan terbaru.";
+
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedStaleRevision,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: staleMsg,
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (world.RouteStage >= RouteStage.RopeInstalled || world.RopeInstalled != null)
+            {
+                string installerName = world.RopeInstalled != null && !string.IsNullOrEmpty(world.RopeInstalled.PrimaryDisplayName)
+                    ? world.RopeInstalled.PrimaryDisplayName
+                    : PlayerState.DefaultDisplayName;
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedDuplicateSubmission,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Jalur tali sudah dipasang " + installerName + ".",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (world.RouteStage != RouteStage.TwoWayVerified || world.FirstFinder == null || world.VerifiedReturn == null)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedWrongStage,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Jalur dua arah harus disahkan dahulu sebelum memasang tali.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedDuplicateSubmission,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Pemasangan jalur tali sudah pernah dicatat.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (!player.CarryingRope)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedMissingProof,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Ambil gulungan tali di dekat gerobak kayu terlebih dahulu.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            string nowUtc = FormatUtcNow();
+            WorldState candidateWorld = world.Clone();
+            if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                candidateWorld.CreatedAtUtc = nowUtc;
+
+            candidateWorld.RouteStage = RouteStage.RopeInstalled;
+            candidateWorld.Revision = baseRevision + 1;
+            candidateWorld.UpdatedAtUtc = nowUtc;
+            candidateWorld.RopeInstalled = new ContributionCredit
+            {
+                Role = DiscoveryActionIds.InstallRope,
+                Members = new List<CreditMember> { new CreditMember(safePlayerId, resolvedName) },
+                RecordedAtUtc = nowUtc,
+                SubmissionKey = DiscoveryActionIds.InstallRope + ":" + safeWorldId
+            };
+            candidateWorld.History.Add(new ContributionHistoryEntry
+            {
+                Seq = candidateWorld.Revision,
+                EventType = DiscoveryActionIds.InstallRope,
+                ActorIds = new List<string> { safePlayerId },
+                ActorNames = new List<string> { resolvedName },
+                AtUtc = nowUtc,
+                Detail = string.Empty
+            });
+
+            // Transaction safety (world-first): CAS disk wajib berhasil sebelum mengonsumsi CarryingRope atau membangun jembatan.
+            if (!TrySaveWorldInternal(candidateWorld, baseRevision, out WorldState committedWorld, out StoreOperationStatus saveStatus))
+            {
+                if (saveStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InstallRope, world, player, "Penyimpanan dunia sedang sibuk. Jalur tali belum dipasang.");
+                if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, committedWorld ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (saveStatus != StoreOperationStatus.StaleRevision)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, committedWorld ?? world, player, "Gagal menyimpan pemasangan jalur tali. Gulungan tali tetap disimpan.");
+
+                WorldState latest = committedWorld ?? store.LoadWorld(safeWorldId);
+                if (latest != null && ApplyIdempotentReconciliation(latest, player))
+                {
+                    player.UpdatedAtUtc = FormatUtcNow();
+                    SavePlayerInternal(player);
+                }
+
+                string conflictMsg = latest != null && latest.RouteStage >= RouteStage.RopeInstalled && latest.RopeInstalled != null
+                    ? "Jalur tali sudah dipasang " + (string.IsNullOrEmpty(latest.RopeInstalled.PrimaryDisplayName) ? PlayerState.DefaultDisplayName : latest.RopeInstalled.PrimaryDisplayName) + "."
+                    : "Status papan telah berubah. Periksa kembali catatan terbaru.";
+
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedStaleRevision,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InstallRope,
+                    routeStage: latest != null ? latest.RouteStage : world.RouteStage,
+                    revision: latest != null ? latest.Revision : world.Revision,
+                    message: conflictMsg,
+                    worldSnapshot: latest != null ? latest.Clone() : world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+            transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+            player.DisplayName = resolvedName;
+            player.CarryingRope = false;
+            if (!player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+                player.SubmittedRoles.Add(DiscoveryActionIds.InstallRope);
+            player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+            player.UpdatedAtUtc = nowUtc;
+            StoreOperationStatus playerSaveStatus = SavePlayerInternal(player);
+            bool playerSyncPending = playerSaveStatus != StoreOperationStatus.Ok;
+
+            string installMsg = "Jalur tali terpasang oleh " + resolvedName + ". Lintasan aman siap dilalui meski arus tinggi.";
+            if (playerSyncPending)
+                installMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+            return new BoardSubmissionResult(
+                DiscoveryOutcome.Success,
+                succeeded: true,
+                mutatedWorld: true,
+                actionId: DiscoveryActionIds.InstallRope,
+                routeStage: committedWorld.RouteStage,
+                revision: committedWorld.Revision,
+                message: installMsg,
+                worldSnapshot: committedWorld.Clone(),
+                playerSnapshot: player.Clone(),
+                playerSyncPending: playerSyncPending);
+        }
+
         public static string FormatBoardInspectionMessage(bool isNorthBoard, WorldState world)
         {
             RouteStage stage = world != null ? world.RouteStage : RouteStage.Unreported;
@@ -586,6 +920,14 @@ namespace Raveldis.P2A.Discovery
             string verifierName = world != null && world.VerifiedReturn != null && !string.IsNullOrEmpty(world.VerifiedReturn.PrimaryDisplayName)
                 ? world.VerifiedReturn.PrimaryDisplayName
                 : PlayerState.DefaultDisplayName;
+
+            if (stage >= RouteStage.RopeInstalled && world != null && world.RopeInstalled != null)
+            {
+                string installerName = !string.IsNullOrEmpty(world.RopeInstalled.PrimaryDisplayName)
+                    ? world.RopeInstalled.PrimaryDisplayName
+                    : PlayerState.DefaultDisplayName;
+                return "Jalur tali terpasang. Penemu " + finderName + ", pemeriksa " + verifierName + ", pemasang " + installerName + ".";
+            }
 
             if (stage >= RouteStage.TwoWayVerified)
                 return "Jalur dua arah sah. Penemu " + finderName + ", pemeriksa " + verifierName + ".";
@@ -806,14 +1148,17 @@ namespace Raveldis.P2A.Discovery
                 }
             }
 
-            if (world.RopeInstalled != null && world.RopeInstalled.ContainsPlayer(playerId))
+            if (world.RouteStage >= RouteStage.RopeInstalled || world.RopeInstalled != null)
             {
+                // Setelah jalur tali terpasang di world bersama, semua profil yang masih membawa tali direkonsiliasi
                 if (player.CarryingRope)
                 {
                     player.CarryingRope = false;
                     mutated = true;
                 }
-                if (!player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+                if (world.RopeInstalled != null &&
+                    world.RopeInstalled.ContainsPlayer(playerId) &&
+                    !player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
                 {
                     player.SubmittedRoles.Add(DiscoveryActionIds.InstallRope);
                     mutated = true;
