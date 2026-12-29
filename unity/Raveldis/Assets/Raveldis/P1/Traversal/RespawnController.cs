@@ -1,33 +1,279 @@
 using Raveldis.P1.Character;
+using Raveldis.P1.World;
 using UnityEngine;
 
 namespace Raveldis.P1.Traversal
 {
+    public enum FallCause
+    {
+        None,
+        River,
+        OutOfBounds
+    }
+
     /// <summary>
-    /// Mendeteksi jatuh di bawah ambang sungai, memulihkan posisi ke sisi terakhir, dan mereset bukti lintasan.
+    /// Mendeteksi masuk ke zona sungai berbasis geometri aktual serta kondisi out-of-bounds secara terpisah,
+    /// melacak lastSafePosition dinamis pada permukaan valid, dan memulihkan karakter tanpa respawn loop.
     /// </summary>
     public sealed class RespawnController
     {
         private readonly MovementSettings settings;
+        private readonly Bounds riverZoneBounds;
+        private readonly Bounds playableBounds;
+        private readonly Collider[] clearanceBuffer = new Collider[16];
+
+        private Vector3 lastSafePosition;
+        private bool hasValidSafePosition;
+        private bool lastSafeSideIsNorth;
+        private float lastRespawnTime = -10f;
+        private Vector3 lastRespawnTarget;
+        private int consecutiveRapidFalls;
+        private int lastRespawnFrame = -1;
 
         public int Falls { get; private set; }
+        public int RiverFalls { get; private set; }
+        public int OutOfBoundsFalls { get; private set; }
+        public FallCause LastFallCause { get; private set; } = FallCause.None;
+        public Vector3 LastSafePosition => lastSafePosition;
+        public bool HasValidSafePosition => hasValidSafePosition;
 
-        public RespawnController(MovementSettings settings)
+        public RespawnController(MovementSettings settings, Bounds? riverBounds = null, Bounds? worldPlayableBounds = null)
         {
             this.settings = settings;
+            riverZoneBounds = riverBounds ?? new Bounds(
+                new Vector3(0f, -1.59f, 0f),
+                new Vector3(GrayboxWorld.PlayableHalfWidthX * 2f, 2.82f, GrayboxWorld.RiverHalfLengthZ * 2f));
+            playableBounds = worldPlayableBounds ?? new Bounds(
+                new Vector3(0f, 1.0f, 0f),
+                new Vector3(GrayboxWorld.PlayableHalfWidthX * 2f, 10.0f, GrayboxWorld.PlayableHalfLengthZ * 2f));
+            ResetSafePosition(settings.SouthSpawn, false);
+        }
+
+        public void ResetSafePosition(Vector3 position, bool isNorth)
+        {
+            lastSafePosition = position;
+            lastSafeSideIsNorth = isNorth;
+            hasValidSafePosition = IsWithinSafeBankArea(position);
+        }
+
+        public void InvalidateSafePosition()
+        {
+            hasValidSafePosition = false;
+            lastSafePosition = Vector3.zero;
+        }
+
+        public void SetSafePositionForTest(Vector3 position, bool isNorth)
+        {
+            lastSafePosition = position;
+            lastSafeSideIsNorth = isNorth;
+            hasValidSafePosition = true;
+        }
+
+        public void TryUpdateSafePosition(CharacterMotor motor, CrossingTracker tracker)
+        {
+            if (motor == null || tracker == null) return;
+            if (!motor.IsGrounded || motor.VerticalVelocity > 0.05f) return;
+
+            string surface = tracker.LastSupportSurface;
+            if (surface != "South" && surface != "North")
+                return;
+
+            if (tracker.LastSupportNormalY < settings.MinSupportNormalY)
+                return;
+
+            Vector3 pos = motor.Position;
+            if (!IsWithinSafeBankArea(pos))
+                return;
+
+            if (IsInRiverHorizontalFootprint(pos))
+                return;
+
+            // Pastikan tanah di sekitar titik aman benar-benar padat & datar (bukan tepi jurang/celah)
+            Vector3 candidate = new Vector3(pos.x, tracker.LastSupportPoint.y + 0.08f, pos.z);
+            if (!HasSolidSafeGroundAndClearance(candidate, motor.Controller.transform))
+                return;
+
+            lastSafePosition = candidate;
+            lastSafeSideIsNorth = surface == "North";
+            hasValidSafePosition = true;
         }
 
         public bool CheckAndHandleFall(CharacterMotor motor, CrossingTracker tracker, System.Action resetInput)
         {
-            if (motor.Position.y >= settings.FallThresholdY)
+            return CheckAndHandleFall(motor, tracker, resetInput, out _);
+        }
+
+        public bool CheckAndHandleFall(CharacterMotor motor, CrossingTracker tracker, System.Action resetInput, out FallCause cause)
+        {
+            cause = FallCause.None;
+            if (motor == null || tracker == null) return false;
+
+            // Cegah multiple-trigger pada frame yang sama
+            if (lastRespawnFrame == Time.frameCount)
+                return false;
+
+            cause = EvaluateFallCause(motor, tracker);
+            if (cause == FallCause.None)
                 return false;
 
             Falls++;
-            Vector3 respawnPos = tracker.IsNorth ? settings.NorthSpawn : settings.SouthSpawn;
+            LastFallCause = cause;
+            if (cause == FallCause.River) RiverFalls++;
+            else OutOfBoundsFalls++;
+
+            // Deteksi respawn loop: jika jatuh berulang terlalu cepat dari titik yang sama, paksa fallback ke spawn awal
+            float now = Time.time;
+            if (now - lastRespawnTime < 0.45f && Vector3.Distance(lastSafePosition, lastRespawnTarget) < 0.5f)
+            {
+                consecutiveRapidFalls++;
+                if (consecutiveRapidFalls >= 2)
+                    InvalidateSafePosition();
+            }
+            else
+            {
+                consecutiveRapidFalls = 0;
+            }
+
+            Vector3 respawnPos = ResolveRespawnPosition(tracker, motor.Controller != null ? motor.Controller.transform : null);
+            lastRespawnTime = now;
+            lastRespawnTarget = respawnPos;
+            lastRespawnFrame = Time.frameCount;
+
             motor.TeleportAndResetVelocity(respawnPos);
+            Physics.SyncTransforms();
             resetInput?.Invoke();
-            tracker.ClearTrace("Terjatuh. Bukti perjalanan ini terputus.");
+
+            if (cause == FallCause.River)
+            {
+                tracker.ClearTrace("Terjatuh. Bukti perjalanan ini terputus.");
+            }
+            else
+            {
+                bool hadPartial = tracker.Stone || tracker.Island || tracker.Bridge;
+                if (hadPartial)
+                    tracker.ClearTrace("Keluar batas wilayah. Kembali ke posisi aman.");
+            }
             return true;
+        }
+
+        public FallCause EvaluateFallCause(CharacterMotor motor, CrossingTracker tracker)
+        {
+            Vector3 pos = motor.Position;
+
+            // Jangan pernah menandai karakter yang berdiri sah di atas jembatan, batu, pulau, atau daratan sebagai jatuh sungai
+            if (motor.IsGrounded && motor.VerticalVelocity <= 0.05f)
+            {
+                string surface = tracker.LastSupportSurface;
+                if (surface == "Bridge" || surface == "Stone" || surface == "Island" || surface == "South" || surface == "North")
+                    return FallCause.None;
+            }
+
+            // 1. Deteksi zona sungai berdasarkan volume geometri aktual kanal sungai (bukan ambang Y global semata)
+            if (IsInRiverZone(pos))
+            {
+                // Tambahan proteksi jembatan: jika posisi tepat di atas dek jembatan, jangan pernah false positive
+                if (IsOnOrAboveBridgeDeck(pos))
+                    return FallCause.None;
+                return FallCause.River;
+            }
+
+            // 2. Deteksi Out-of-Bounds (jatuh di luar zona sungai / ke void di bawah peta)
+            if (pos.y < settings.FallThresholdY)
+                return FallCause.OutOfBounds;
+
+            return FallCause.None;
+        }
+
+        public bool IsInRiverZone(Vector3 pos)
+        {
+            return IsInRiverHorizontalFootprint(pos) && pos.y <= settings.RiverFallThresholdY;
+        }
+
+        public bool IsInRiverHorizontalFootprint(Vector3 pos)
+        {
+            return pos.x >= riverZoneBounds.min.x && pos.x <= riverZoneBounds.max.x
+                && pos.z >= riverZoneBounds.min.z && pos.z <= riverZoneBounds.max.z;
+        }
+
+        private static bool IsOnOrAboveBridgeDeck(Vector3 pos)
+        {
+            // GrayboxWorld Bridge: center (-7, 0, 0), size (2.6, 0.12, 10.4) -> X [-8.3, -5.7], Z [-5.2, 5.2], Y_top = 0.06
+            return pos.x >= -8.35f && pos.x <= -5.65f
+                && pos.z >= -5.25f && pos.z <= 5.25f
+                && pos.y >= -0.08f;
+        }
+
+        private bool IsWithinSafeBankArea(Vector3 pos)
+        {
+            if (float.IsNaN(pos.x) || float.IsNaN(pos.y) || float.IsNaN(pos.z))
+                return false;
+            if (float.IsInfinity(pos.x) || float.IsInfinity(pos.y) || float.IsInfinity(pos.z))
+                return false;
+            if (pos.y < -0.10f || pos.y > 2.5f)
+                return false;
+            if (Mathf.Abs(pos.x) > settings.SafePerimeterMaxX)
+                return false;
+            if (Mathf.Abs(pos.z) > settings.SafePerimeterMaxZ)
+                return false;
+            // Jauh dari tepi jurang sungai (+/-5.0m) agar tidak pernah respawn tepat di pinggir air
+            if (Mathf.Abs(pos.z) < settings.SafeRiverEdgeZ)
+                return false;
+            return true;
+        }
+
+        private Vector3 ResolveRespawnPosition(CrossingTracker tracker, Transform ignoredPlayerRoot)
+        {
+            if (hasValidSafePosition
+                && lastSafeSideIsNorth == tracker.IsNorth
+                && IsWithinSafeBankArea(lastSafePosition)
+                && !IsInRiverHorizontalFootprint(lastSafePosition)
+                && HasSolidSafeGroundAndClearance(lastSafePosition, ignoredPlayerRoot))
+            {
+                return lastSafePosition;
+            }
+
+            Vector3 fallback = tracker.IsNorth ? settings.NorthSpawn : settings.SouthSpawn;
+            lastSafePosition = fallback;
+            lastSafeSideIsNorth = tracker.IsNorth;
+            hasValidSafePosition = true;
+            return fallback;
+        }
+
+        private bool HasSolidSafeGroundAndClearance(Vector3 candidate, Transform ignoredPlayerRoot)
+        {
+            // Cek tanah padat tepat di bawah titik kandidat + 2 titik pengaman ke arah sungai/pinggir
+            if (!ProbeMainlandGround(candidate, out RaycastHit centerHit))
+                return false;
+
+            float riverDir = candidate.z < 0f ? 0.35f : -0.35f;
+            if (!ProbeMainlandGround(candidate + new Vector3(0f, 0f, riverDir), out _))
+                return false;
+
+            // Cek ruang kosong kapsul karakter agar tidak respawn di dalam kincir/gerobak/pagar
+            float r = Mathf.Max(0.15f, settings.CharacterRadius * 0.85f);
+            Vector3 p0 = new Vector3(candidate.x, centerHit.point.y + r + 0.12f, candidate.z);
+            Vector3 p1 = new Vector3(candidate.x, centerHit.point.y + Mathf.Max(r + 0.25f, settings.CharacterHeight - r), candidate.z);
+            int overlapCount = Physics.OverlapCapsuleNonAlloc(p0, p1, r, clearanceBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < overlapCount; i++)
+            {
+                Collider col = clearanceBuffer[i];
+                if (col == null) continue;
+                if (ignoredPlayerRoot != null && (col.transform == ignoredPlayerRoot || col.transform.IsChildOf(ignoredPlayerRoot)))
+                    continue;
+                if (col.name == "South" || col.name == "North")
+                    continue;
+                return false;
+            }
+            return true;
+        }
+
+        private bool ProbeMainlandGround(Vector3 pos, out RaycastHit hit)
+        {
+            if (!Physics.Raycast(pos + Vector3.up * 0.5f, Vector3.down, out hit, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.normal.y < settings.MinSupportNormalY)
+                return false;
+            return hit.collider != null && (hit.collider.name == "South" || hit.collider.name == "North");
         }
     }
 }

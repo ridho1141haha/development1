@@ -77,5 +77,15 @@ namespace Raveldis.P1.UI
                 : "Terjatuh ke sungai.";
             notifications?.Enqueue(msg, NotificationCategory.Failure, FeedbackAccent.Warning, 2.6f);
         }
+
+        public void OnOutOfBoundsRespawn(bool hadPartialProof)
+        {
+            if (hadPartialProof) ProofLostEvents++;
+            notifications?.ClearExpiredForRespawn();
+            string msg = hadPartialProof
+                ? "Keluar batas wilayah. Jejak lintasan terputus."
+                : "Keluar batas wilayah. Kembali ke posisi aman.";
+            notifications?.Enqueue(msg, NotificationCategory.Failure, FeedbackAccent.Warning, 2.6f);
+        }
     }
 }

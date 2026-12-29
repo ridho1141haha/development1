@@ -41,9 +41,13 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private PerformanceRecorder perfRecorder;
     private float lastStepDt;
 
+    public event System.Action OnRespawned;
+
     // Properti baca-saja untuk inspeksi pengujian otomatis
     public CharacterController Player => motor?.Controller;
     public Transform BodyVisual => world?.BodyVisual;
+    public GrayboxWorld World => world;
+    public RespawnController Respawn => respawn;
     public MovementSettings Settings => settings;
     public CameraSettings CameraSettings => cameraSettings;
     public MobileControlSettings MobileSettings => mobileSettings;
@@ -83,6 +87,11 @@ public sealed class HuluLarenP1 : MonoBehaviour
     public Vector2 Stick => touchReader.Stick;
     public string ResultMessage => crossing != null ? crossing.ResultMessage : string.Empty;
     public int Falls => respawn != null ? respawn.Falls : 0;
+    public int RiverFalls => respawn != null ? respawn.RiverFalls : 0;
+    public int OutOfBoundsFalls => respawn != null ? respawn.OutOfBoundsFalls : 0;
+    public FallCause LastFallCause => respawn != null ? respawn.LastFallCause : FallCause.None;
+    public Vector3 LastSafePosition => respawn != null ? respawn.LastSafePosition : (settings != null ? settings.SouthSpawn : Vector3.zero);
+    public bool HasValidSafePosition => respawn != null && respawn.HasValidSafePosition;
     public bool StoneFlag => crossing != null && crossing.Stone;
     public bool IslandFlag => crossing != null && crossing.Island;
     public bool IsNorth => crossing != null && crossing.IsNorth;
@@ -134,6 +143,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     {
         crossing?.SetSide(north);
         bodyRotation?.ResetFacing(north);
+        respawn?.ResetSafePosition(north ? settings.NorthSpawn : settings.SouthSpawn, north);
     }
 
     public void SnapCameraToPlayer()
@@ -177,7 +187,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
         orbitCamera = new ThirdPersonCamera(view, cameraSettings, world.Player.transform);
         orbitCamera.SnapToTarget(motor.Position);
         crossing = new CrossingTracker();
-        respawn = new RespawnController(settings);
+        respawn = new RespawnController(settings, world.RiverZoneBounds, world.PlayableBounds);
         hud = new DebugHUD();
         debugHudOverlay = gameObject.AddComponent<DebugHUDOverlay>();
         debugHudOverlay.Initialize(this);
@@ -191,7 +201,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
 
         feedbackPool = new FeedbackPool(transform, 24);
         landingFx = new LandingFeedback(feedbackPool);
-        waterFx = new WaterFeedback(feedbackPool, -0.60f);
+        waterFx = new WaterFeedback(feedbackPool, GrayboxWorld.RiverSurfaceY);
         discoveryFx = new DiscoveryFeedback(feedbackPool);
         traversalFeedback = new TraversalFeedbackUI(notifications, landingFx, discoveryFx);
 
@@ -265,17 +275,26 @@ public sealed class HuluLarenP1 : MonoBehaviour
         motor.Step(in input, orbitCamera.Yaw, dt);
 
         bool hadProofBeforeFall = crossing.Stone || crossing.Island;
-        if (respawn.CheckAndHandleFall(motor, crossing, ResetInput))
+        if (respawn.CheckAndHandleFall(motor, crossing, ResetInput, out FallCause fallCause))
         {
-            waterFx?.OnWaterFall(preStepPos);
-            traversalFeedback?.OnWaterFallAndRespawn(hadProofBeforeFall);
+            if (fallCause == FallCause.River)
+            {
+                waterFx?.OnWaterFall(preStepPos);
+                traversalFeedback?.OnWaterFallAndRespawn(hadProofBeforeFall);
+            }
+            else
+            {
+                traversalFeedback?.OnOutOfBoundsRespawn(hadProofBeforeFall);
+            }
             bodyRotation.ResetFacing(crossing.IsNorth);
             orbitCamera.SnapToTarget(motor.Position);
             discoveryFx?.Clear();
+            OnRespawned?.Invoke();
         }
         else
         {
             crossing.EvaluateGround(motor.IsGrounded, motor.VerticalVelocity, motor.Position, settings.MinSupportNormalY);
+            respawn.TryUpdateSafePosition(motor, crossing);
             traversalFeedback?.EvaluateCrossing(crossing, motor.Position, motor.JustLanded, preStepVelY);
             bodyRotation.Tick(motor.HorizontalVelocity, motor.MovementState, motor.IsGrounded, dt);
         }

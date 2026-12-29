@@ -16,6 +16,8 @@ namespace Raveldis.P1.Traversal
         public bool VerifiedSouth { get; private set; }
         public bool BothDirectionsVerified => VerifiedNorth && VerifiedSouth;
         public string LastSupportSurface { get; private set; } = string.Empty;
+        public float LastSupportNormalY { get; private set; }
+        public Vector3 LastSupportPoint { get; private set; }
         public string ResultMessage { get; private set; } = "Gerbang Gandum";
 
         // Event baca-saja per frame untuk HUD & Feedback (UI tidak memutuskan keberhasilan lintasan)
@@ -57,18 +59,21 @@ namespace Raveldis.P1.Traversal
             if (!isGrounded || verticalVelocity > 0.05f)
             {
                 LastSupportSurface = string.Empty;
+                LastSupportNormalY = 0f;
                 return;
             }
 
-            if (!Physics.Raycast(playerPosition + Vector3.up * 0.25f, Vector3.down, out var hit, 0.5f))
+            if (!Physics.Raycast(playerPosition + Vector3.up * 0.25f, Vector3.down, out var hit, 0.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 LastSupportSurface = string.Empty;
+                LastSupportNormalY = 0f;
                 return;
             }
 
             if (hit.normal.y < minSupportNormalY)
             {
                 LastSupportSurface = string.Empty;
+                LastSupportNormalY = hit.normal.y;
                 return;
             }
 
@@ -76,6 +81,8 @@ namespace Raveldis.P1.Traversal
             bool wasStone = Stone;
             bool wasIsland = Island;
             LastSupportSurface = surface;
+            LastSupportNormalY = hit.normal.y;
+            LastSupportPoint = hit.point;
             Stone |= surface == "Stone";
             Island |= surface == "Island";
             Bridge |= surface == "Bridge";

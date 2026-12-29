@@ -93,6 +93,11 @@ namespace Raveldis.P1.Character
         public Vector3 SouthSpawn = new Vector3(0f, 0.08f, -9f);
         public Vector3 NorthSpawn = new Vector3(0f, 0.08f, 7f);
         public float FallThresholdY = -0.85f;
+        public float RiverSurfaceY = -0.18f;
+        public float RiverFallThresholdY = -0.58f;
+        public float SafeRiverEdgeZ = 7.05f;
+        public float SafePerimeterMaxX = 12.6f;
+        public float SafePerimeterMaxZ = 13.6f;
 
         public void ApplyProfile(
             MovementProfileType profile,
