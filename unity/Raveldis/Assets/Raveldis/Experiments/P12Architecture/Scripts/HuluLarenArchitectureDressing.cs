@@ -26,7 +26,8 @@ namespace Raveldis.Experiments.P12Architecture
 
         void Start()
         {
-            litShader = Shader.Find("Universal Render Pipeline/Lit");
+            litShader = Shader.Find("Raveldis/P1/Lit");
+            if (litShader == null) litShader = Shader.Find("Universal Render Pipeline/Lit");
             HidePlaceholderVisuals();
             BuildArchitecture();
             StartCoroutine(HidePlaceholderVisualsAfterBootstrap());

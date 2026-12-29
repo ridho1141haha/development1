@@ -56,7 +56,8 @@ namespace Raveldis.Experiments.P12Interaction
 
         private void InitFootprintPool()
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var shader = Shader.Find("Raveldis/P1/TransparentUnlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
             var poolRoot = new GameObject("P12_FootprintPool").transform;
             poolRoot.SetParent(transform, false);
             for (int i = 0; i < MaxFootprints; i++)

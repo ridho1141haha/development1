@@ -16,10 +16,11 @@ namespace Raveldis.P1.World
 
         public bool Build(Transform root, MovementSettings settings)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var shader = Shader.Find("Raveldis/P1/Lit");
+            if (!shader) shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader)
             {
-                Debug.LogError("P1 requires URP Lit");
+                Debug.LogError("P1 requires Raveldis/P1/Lit or URP Lit");
                 return false;
             }
 

@@ -20,6 +20,8 @@ public static class P12FinalRC1Builder
     private const string RiverMatPath = "Assets/Raveldis/Experiments/P12River/Materials/Keep_ToonRiver.mat";
     private const string FoliageMatPath = "Assets/Raveldis/Experiments/P12Environment/Materials/Keep_ToonFoliageWind.mat";
     private const string SkyMatPath = "Assets/Raveldis/Experiments/P12Lighting/Materials/Keep_ToonSky.mat";
+    private const string PcRpAssetPath = "Assets/Settings/PC_RPAsset.asset";
+    private const string MobileRpAssetPath = "Assets/Settings/Mobile_RPAsset.asset";
 
     public static void BuildRC1WindowsAndAndroid()
     {
@@ -60,35 +62,52 @@ public static class P12FinalRC1Builder
         string buildRoot = ResolveBuildRoot();
         string runId = ResolveRunId();
 
-        string winExePath = ResolveNonOverwriteOutputPath(buildRoot, "Windows", runId, "Raveldis.exe");
-        BuildReport winRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
-        {
-            scenes = new[] { RcScenePath },
-            locationPathName = winExePath,
-            target = BuildTarget.StandaloneWindows64,
-            options = BuildOptions.None
-        });
-        Debug.Log($"[RAVELDIS_RC_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings} | output={winExePath}");
-        EnsureBuildSucceeded("Windows", winRep);
+        var originalDefaultRp = UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
+        var pcRp = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>(PcRpAssetPath);
+        var mobileRp = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.RenderPipelineAsset>(MobileRpAssetPath);
 
-        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-        PlayerSettings.allowedAutorotateToPortrait = false;
-        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-        PlayerSettings.allowedAutorotateToLandscapeRight = true;
-
-        string androidApkPath = ResolveNonOverwriteOutputPath(buildRoot, "Android", runId, "Raveldis.apk");
-        BuildReport andRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        try
         {
-            scenes = new[] { RcScenePath },
-            locationPathName = androidApkPath,
-            target = BuildTarget.Android,
-            options = BuildOptions.None
-        });
-        Debug.Log($"[RAVELDIS_RC_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings} | output={androidApkPath}");
-        EnsureBuildSucceeded("Android", andRep);
+            if (pcRp != null)
+                UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = pcRp;
+
+            string winExePath = ResolveNonOverwriteOutputPath(buildRoot, "Windows", runId, "Raveldis.exe");
+            BuildReport winRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { RcScenePath },
+                locationPathName = winExePath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            });
+            Debug.Log($"[RAVELDIS_RC_WIN] result={winRep.summary.result} | errors={winRep.summary.totalErrors} | warnings={winRep.summary.totalWarnings} | output={winExePath}");
+            EnsureBuildSucceeded("Windows", winRep);
+
+            if (mobileRp != null)
+                UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = mobileRp;
+
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+            string androidApkPath = ResolveNonOverwriteOutputPath(buildRoot, "Android", runId, "Raveldis.apk");
+            BuildReport andRep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { RcScenePath },
+                locationPathName = androidApkPath,
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            });
+            Debug.Log($"[RAVELDIS_RC_ANDROID] result={andRep.summary.result} | errors={andRep.summary.totalErrors} | warnings={andRep.summary.totalWarnings} | output={androidApkPath}");
+            EnsureBuildSucceeded("Android", andRep);
+        }
+        finally
+        {
+            UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline = originalDefaultRp;
+        }
     }
 
     private static void ValidateSourceInputs(out GameObject charPrefab, out Material riverMat, out Material foliageMat, out Material skyMat)
@@ -115,6 +134,32 @@ public static class P12FinalRC1Builder
         skyMat = AssetDatabase.LoadAssetAtPath<Material>(SkyMatPath);
         if (skyMat == null)
             FailValidation($"Missing required sky material: {SkyMatPath}");
+
+        EnsureKeepMaterial("Assets/Raveldis/P1/Resources/RaveldisLitKeep.mat", "Raveldis/P1/Lit");
+        EnsureKeepMaterial("Assets/Raveldis/P1/Resources/RaveldisTransparentKeep.mat", "Raveldis/P1/TransparentUnlit");
+    }
+
+    private static void EnsureKeepMaterial(string matAssetPath, string shaderName)
+    {
+        Shader shader = Shader.Find(shaderName);
+        if (shader == null)
+            FailValidation($"Missing required custom shader: {shaderName}");
+
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matAssetPath);
+        if (mat == null)
+        {
+            string dir = Path.GetDirectoryName(matAssetPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, matAssetPath);
+        }
+        else if (mat.shader != shader)
+        {
+            mat.shader = shader;
+            EditorUtility.SetDirty(mat);
+        }
+        AssetDatabase.SaveAssets();
     }
 
     private static void FailValidation(string message)

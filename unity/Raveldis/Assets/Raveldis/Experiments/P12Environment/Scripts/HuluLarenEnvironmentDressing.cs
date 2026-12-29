@@ -33,7 +33,8 @@ namespace Raveldis.Experiments.P12Environment
 
         void Start()
         {
-            litShader = Shader.Find("Universal Render Pipeline/Lit");
+            litShader = Shader.Find("Raveldis/P1/Lit");
+            if (litShader == null) litShader = Shader.Find("Universal Render Pipeline/Lit");
             BuildEnvironment();
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureEnv"))

@@ -62,7 +62,8 @@ namespace Raveldis.P1.Feedback
             container.transform.SetParent(parent, false);
             root = container.transform;
 
-            Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader sh = Shader.Find("Raveldis/P1/TransparentUnlit");
+            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Unlit");
             if (sh == null) sh = Shader.Find("Sprites/Default");
             if (sh == null) sh = Shader.Find("Universal Render Pipeline/Lit");
             sharedMat = sh != null ? new Material(sh) : null;

@@ -160,7 +160,9 @@ namespace Raveldis.Experiments.P12River
             HideLegacyRiverVisuals();
 
             // 1. Visual-only riverbed (#245969 / sandy pebbles, ZERO colliders!)
-            var bedMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            Shader propShader = Shader.Find("Raveldis/P1/Lit");
+            if (propShader == null) propShader = Shader.Find("Universal Render Pipeline/Lit");
+            var bedMat = new Material(propShader);
             runtimeMaterials.Add(bedMat);
             bedMat.SetColor("_BaseColor", new Color(0.14f, 0.35f, 0.41f));
             if (bedMat.HasProperty("_Smoothness")) bedMat.SetFloat("_Smoothness", 0.05f);
@@ -172,7 +174,7 @@ namespace Raveldis.Experiments.P12River
             bed.transform.localScale = new Vector3(26.0f, 0.12f, 6.8f);
             bed.GetComponent<Renderer>().sharedMaterial = bedMat;
 
-            var pebbleMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var pebbleMat = new Material(propShader);
             runtimeMaterials.Add(pebbleMat);
             pebbleMat.SetColor("_BaseColor", new Color(0.32f, 0.46f, 0.45f));
             var rng = new System.Random(77);
@@ -201,7 +203,7 @@ namespace Raveldis.Experiments.P12River
             // 3. Soft animated foam collars around stepping stones & center island (#E5F4E8)
             var foamRoot = new GameObject("FoamCollars").transform;
             foamRoot.SetParent(root.transform, false);
-            var foamMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var foamMat = new Material(propShader);
             runtimeMaterials.Add(foamMat);
             foamMat.SetColor("_BaseColor", new Color(0.90f, 0.96f, 0.91f));
             if (foamMat.HasProperty("_Smoothness")) foamMat.SetFloat("_Smoothness", 0.08f);

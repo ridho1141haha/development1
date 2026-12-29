@@ -310,6 +310,8 @@ public class HuluLarenP12RegressionTests : InputTestFixture
     {
         string[] requiredShaders =
         {
+            "Raveldis/P1/Lit",
+            "Raveldis/P1/TransparentUnlit",
             "Raveldis/Exp/ToonHybridBE",
             "Raveldis/Exp/ToonRiver",
             "Raveldis/Exp/ToonFoliageWind",
@@ -321,6 +323,18 @@ public class HuluLarenP12RegressionTests : InputTestFixture
             Shader sh = Shader.Find(name);
             Assert.IsNotNull(sh, $"Required shader '{name}' not found.");
             Assert.AreNotEqual("Hidden/InternalErrorShader", sh.name, $"Shader '{name}' failed to compile.");
+        }
+
+        var p1LitMat = new Material(Shader.Find("Raveldis/P1/Lit"));
+        try
+        {
+            Assert.GreaterOrEqual(p1LitMat.FindPass("ForwardLit"), 0, "Raveldis/P1/Lit must include a ForwardLit pass.");
+            Assert.GreaterOrEqual(p1LitMat.FindPass("ShadowCaster"), 0, "Raveldis/P1/Lit must include a ShadowCaster pass.");
+            Assert.GreaterOrEqual(p1LitMat.FindPass("DepthOnly"), 0, "Raveldis/P1/Lit must include a DepthOnly pass.");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(p1LitMat);
         }
 
         var hybridMat = new Material(Shader.Find("Raveldis/Exp/ToonHybridBE"));
