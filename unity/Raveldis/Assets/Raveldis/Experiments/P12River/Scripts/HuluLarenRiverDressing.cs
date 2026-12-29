@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Raveldis.P2A;
+using Raveldis.P2A.River;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,11 +22,31 @@ namespace Raveldis.Experiments.P12River
         public Material riverMaterial;
         private readonly List<Transform> foamRings = new List<Transform>();
         private readonly List<Vector3> foamRingBaseScales = new List<Vector3>();
+        private readonly List<Vector3> foamRingBasePositions = new List<Vector3>();
         private readonly List<Material> runtimeMaterials = new List<Material>();
         private int qualityPreset = 1; // 0=Low, 1=Medium, 2=High
         private Material activeMat;
         private GameObject riverRoot;
         private Mesh riverMesh;
+
+        // P2A.1 synchronized telegraph visuals (zero per-frame material instantiation or heap allocation)
+        private Transform southSwellMesh;
+        private Transform northSwellMesh;
+        private Transform southCrestCap;
+        private Transform northCrestCap;
+        private HuluLarenP2ACoordinator boundCoordinator;
+        private RiverCycleSnapshot lastAppliedSnapshot;
+        private bool hasCoordinatorSnapshot;
+        private float southFoamPhaseAngle;
+        private float northFoamPhaseAngle;
+        private float lastVisualWorldTime = -1f;
+
+        public bool IsCoordinatorDriven => hasCoordinatorSnapshot && boundCoordinator != null && boundCoordinator.isActiveAndEnabled;
+        public RiverCycleSnapshot LastAppliedSnapshot => lastAppliedSnapshot;
+        public float SouthSwellSurfaceY => southSwellMesh != null ? southSwellMesh.position.y : Raveldis.P1.World.GrayboxWorld.RiverSurfaceY;
+        public float NorthSwellSurfaceY => northSwellMesh != null ? northSwellMesh.position.y : Raveldis.P1.World.GrayboxWorld.RiverSurfaceY;
+        public float SouthFoamScaleX => foamRings.Count > 0 && foamRings[0] != null ? foamRings[0].localScale.x : 0f;
+        public float NorthFoamScaleX => foamRings.Count > 2 && foamRings[2] != null ? foamRings[2].localScale.x : 0f;
 
         void Start()
         {
@@ -42,6 +64,7 @@ namespace Raveldis.Experiments.P12River
 
             BuildRiver();
             ApplyPreset(qualityPreset);
+            TryBindCoordinator();
             StartCoroutine(HideLegacyRiverAfterBootstrap());
 
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a == "-captureRiver"))
@@ -78,7 +101,21 @@ namespace Raveldis.Experiments.P12River
                 Debug.Log($"[RAVELDIS_RIVER] Preset switched -> {qualityPreset}");
             }
 
-            // Gentle pulsing foam collar breathing around stones/island (zero GC alloc)
+            if (boundCoordinator == null || !boundCoordinator.isActiveAndEnabled)
+            {
+                UnbindCoordinator();
+                TryBindCoordinator();
+            }
+
+            if (boundCoordinator != null && boundCoordinator.isActiveAndEnabled)
+            {
+                ApplyRiverCycleSnapshot(boundCoordinator.CurrentSnapshot);
+                return;
+            }
+
+            // Fallback RC3 tenang (ketika P2A coordinator tidak aktif): pulau, jembatan, dan batu tenang
+            hasCoordinatorSnapshot = false;
+            ResetStoneSurgeVisuals();
             for (int i = 0; i < foamRings.Count; i++)
             {
                 var t = foamRings[i];
@@ -86,7 +123,122 @@ namespace Raveldis.Experiments.P12River
                 Vector3 baseS = foamRingBaseScales[i];
                 float ringPulse = 1f + Mathf.Sin(Time.time * 2.2f + i * 0.55f) * 0.045f;
                 t.localScale = new Vector3(baseS.x * ringPulse, baseS.y, baseS.z * ringPulse);
+                t.position = foamRingBasePositions[i];
             }
+        }
+
+        private void TryBindCoordinator()
+        {
+            var coord = HuluLarenP2ACoordinator.ActiveInstance;
+            if (coord == null) coord = FindFirstObjectByType<HuluLarenP2ACoordinator>();
+            if (coord == null || !coord.isActiveAndEnabled) return;
+
+            boundCoordinator = coord;
+            boundCoordinator.OnSnapshotUpdated += ApplyRiverCycleSnapshot;
+            ApplyRiverCycleSnapshot(boundCoordinator.CurrentSnapshot);
+        }
+
+        private void UnbindCoordinator()
+        {
+            if (boundCoordinator != null)
+            {
+                boundCoordinator.OnSnapshotUpdated -= ApplyRiverCycleSnapshot;
+                boundCoordinator = null;
+            }
+            hasCoordinatorSnapshot = false;
+        }
+
+        public void ApplyRiverCycleSnapshot(RiverCycleSnapshot snapshot)
+        {
+            lastAppliedSnapshot = snapshot;
+            hasCoordinatorSnapshot = true;
+
+            float visualT = (float)snapshot.WorldTime;
+            float dtPhase = lastVisualWorldTime >= 0f ? Mathf.Clamp(visualT - lastVisualWorldTime, 0f, 0.25f) : 0f;
+            lastVisualWorldTime = visualT;
+
+            // Index 0 = South stone, Index 1 = Center Island (selalu tenang), Index 2 = North stone, Index 3/4 = Bridge pilings (selalu tenang)
+            ApplyStoneVisual(0, snapshot.South, southSwellMesh, southCrestCap, ref southFoamPhaseAngle, dtPhase);
+            ApplyStoneVisual(2, snapshot.North, northSwellMesh, northCrestCap, ref northFoamPhaseAngle, dtPhase);
+
+            // Island (1) dan Bridge pilings (3, 4) selalu tenang & terlihat aman pada semua fase
+            ApplyCalmRing(1, visualT);
+            ApplyCalmRing(3, visualT);
+            ApplyCalmRing(4, visualT);
+        }
+
+        private void ApplyCalmRing(int ringIndex, float visualT)
+        {
+            if (ringIndex < 0 || ringIndex >= foamRings.Count) return;
+            Transform t = foamRings[ringIndex];
+            if (t == null) return;
+            Vector3 baseS = foamRingBaseScales[ringIndex];
+            float pulse = 1f + Mathf.Sin(visualT * 2.2f + ringIndex * 0.55f) * 0.045f;
+            t.localScale = new Vector3(baseS.x * pulse, baseS.y, baseS.z * pulse);
+            t.position = foamRingBasePositions[ringIndex];
+        }
+
+        private void ApplyStoneVisual(
+            int ringIndex,
+            StoneCycleState state,
+            Transform swellTransform,
+            Transform crestTransform,
+            ref float phaseAngle,
+            float dtPhase)
+        {
+            if (ringIndex < 0 || ringIndex >= foamRings.Count) return;
+            Transform ring = foamRings[ringIndex];
+            if (ring == null) return;
+
+            phaseAngle += dtPhase * state.FoamPulseSpeed;
+            float pulseAmp = state.Phase == RiverCyclePhase.Low ? 0.045f : 0.068f;
+            float pulse = 1f + Mathf.Sin(phaseAngle + ringIndex * 0.55f) * pulseAmp;
+            Vector3 baseS = foamRingBaseScales[ringIndex];
+            Vector3 baseP = foamRingBasePositions[ringIndex];
+
+            float scaleMul = state.FoamScaleMultiplier * pulse;
+            float ringY = state.Phase == RiverCyclePhase.Low
+                ? baseP.y
+                : Mathf.Max(baseP.y, state.WaterSurfaceY - 0.015f);
+            ring.localScale = new Vector3(baseS.x * scaleMul, baseS.y * (1f + state.Telegraph01 * 1.4f), baseS.z * scaleMul);
+            ring.position = new Vector3(baseP.x, ringY, baseP.z);
+
+            if (swellTransform != null)
+            {
+                bool showSwell = state.Phase != RiverCyclePhase.Low;
+                if (swellTransform.gameObject.activeSelf != showSwell)
+                    swellTransform.gameObject.SetActive(showSwell);
+                if (showSwell)
+                {
+                    // PrimitiveType.Cylinder has height 2.0 (half-height == localScale.y), so offsetting center by -halfH aligns top flush with WaterSurfaceY.
+                    const float swellHalfH = 0.020f;
+                    float swellScale = Mathf.Lerp(1.06f, 1.38f, state.Swell01);
+                    swellTransform.position = new Vector3(baseP.x, state.WaterSurfaceY - swellHalfH, baseP.z);
+                    swellTransform.localScale = new Vector3(2.05f * swellScale, swellHalfH, 1.98f * swellScale);
+                }
+            }
+
+            if (crestTransform != null)
+            {
+                bool showCrest = state.Phase == RiverCyclePhase.High;
+                if (crestTransform.gameObject.activeSelf != showCrest)
+                    crestTransform.gameObject.SetActive(showCrest);
+                if (showCrest)
+                {
+                    const float crestHalfH = 0.018f;
+                    float churn = 1f + Mathf.Sin(phaseAngle * 1.35f) * 0.055f;
+                    crestTransform.position = new Vector3(baseP.x, state.WaterSurfaceY + 0.012f, baseP.z);
+                    crestTransform.localScale = new Vector3(2.08f * churn, crestHalfH, 2.02f * churn);
+                }
+            }
+        }
+
+        private void ResetStoneSurgeVisuals()
+        {
+            if (southSwellMesh != null && southSwellMesh.gameObject.activeSelf) southSwellMesh.gameObject.SetActive(false);
+            if (northSwellMesh != null && northSwellMesh.gameObject.activeSelf) northSwellMesh.gameObject.SetActive(false);
+            if (southCrestCap != null && southCrestCap.gameObject.activeSelf) southCrestCap.gameObject.SetActive(false);
+            if (northCrestCap != null && northCrestCap.gameObject.activeSelf) northCrestCap.gameObject.SetActive(false);
         }
 
         private void ApplyPreset(int preset)
@@ -258,13 +410,38 @@ namespace Raveldis.Experiments.P12River
                 f.GetComponent<Renderer>().sharedMaterial = foamMat;
                 foamRings.Add(f.transform);
                 foamRingBaseScales.Add(scale);
+                foamRingBasePositions.Add(pos);
             }
+
+            // 4. Local stone water swell & High-phase foaming surge caps (separate root so FoamCollars keeps exactly 5 rings)
+            var surgeRoot = new GameObject("StoneSurgeVisuals").transform;
+            surgeRoot.SetParent(root.transform, false);
+            southSwellMesh = CreateSurgeVisual(surgeRoot, "StoneSwell_South", PrimitiveType.Cylinder, new Vector3(0f, waterY, -3.0f), new Vector3(2.15f, 0.020f, 2.08f), activeMat);
+            northSwellMesh = CreateSurgeVisual(surgeRoot, "StoneSwell_North", PrimitiveType.Cylinder, new Vector3(0f, waterY,  3.0f), new Vector3(2.15f, 0.020f, 2.08f), activeMat);
+            southCrestCap = CreateSurgeVisual(surgeRoot, "StoneCrest_South", PrimitiveType.Cylinder, new Vector3(0f, waterY + 0.012f, -3.0f), new Vector3(2.08f, 0.018f, 2.02f), foamMat);
+            northCrestCap = CreateSurgeVisual(surgeRoot, "StoneCrest_North", PrimitiveType.Cylinder, new Vector3(0f, waterY + 0.012f,  3.0f), new Vector3(2.08f, 0.018f, 2.02f), foamMat);
+            ResetStoneSurgeVisuals();
 
             Debug.Log("[RAVELDIS_RIVER] BUILT | palette=#65C7B1/#359DA2/#256F86 | foamRings=" + foamRings.Count + " | pebbles=24");
         }
 
+        private static Transform CreateSurgeVisual(Transform parent, string name, PrimitiveType primitive, Vector3 pos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(primitive);
+            go.name = name;
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
+            var rend = go.GetComponent<Renderer>();
+            rend.sharedMaterial = mat;
+            rend.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
+        }
+
         private void OnDestroy()
         {
+            UnbindCoordinator();
             if (riverRoot != null)
                 Destroy(riverRoot);
             if (riverMesh != null)

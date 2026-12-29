@@ -68,13 +68,15 @@ namespace Raveldis.P1.UI
             }
         }
 
-        public void OnWaterFallAndRespawn(bool hadPartialProof)
+        public void OnWaterFallAndRespawn(bool hadPartialProof, string customMessage = null)
         {
             ProofLostEvents++;
             notifications?.ClearExpiredForRespawn();
-            string msg = hadPartialProof
-                ? "Jejak lintasan terputus."
-                : "Terjatuh ke sungai.";
+            string msg = !string.IsNullOrEmpty(customMessage)
+                ? customMessage
+                : hadPartialProof
+                    ? "Jejak lintasan terputus."
+                    : "Terjatuh ke sungai.";
             notifications?.Enqueue(msg, NotificationCategory.Failure, FeedbackAccent.Warning, 2.6f);
         }
 

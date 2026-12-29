@@ -39,8 +39,10 @@ public sealed class HuluLarenP1 : MonoBehaviour
     private DiscoveryFeedback discoveryFx;
     private TraversalFeedbackUI traversalFeedback;
     private PerformanceRecorder perfRecorder;
+    private SupportHazardEvaluator pendingSupportHazardEvaluator;
     private float lastStepDt;
 
+    public event System.Action<float> OnPreSimulationTick;
     public event System.Action OnRespawned;
 
     // Properti baca-saja untuk inspeksi pengujian otomatis
@@ -152,6 +154,19 @@ public sealed class HuluLarenP1 : MonoBehaviour
             orbitCamera.SnapToTarget(motor.Position);
     }
 
+    public void SetSupportHazardEvaluator(SupportHazardEvaluator evaluator)
+    {
+        pendingSupportHazardEvaluator = evaluator;
+        respawn?.SetSupportHazardEvaluator(evaluator);
+    }
+
+    public void ClearSupportHazardEvaluator(SupportHazardEvaluator evaluator)
+    {
+        if (pendingSupportHazardEvaluator == evaluator)
+            pendingSupportHazardEvaluator = null;
+        respawn?.ClearSupportHazardEvaluator(evaluator);
+    }
+
     void OnEnable() => touchReader.Enable();
 
     void OnDisable()
@@ -188,6 +203,8 @@ public sealed class HuluLarenP1 : MonoBehaviour
         orbitCamera.SnapToTarget(motor.Position);
         crossing = new CrossingTracker();
         respawn = new RespawnController(settings, world.RiverZoneBounds, world.PlayableBounds);
+        if (pendingSupportHazardEvaluator != null)
+            respawn.SetSupportHazardEvaluator(pendingSupportHazardEvaluator);
         hud = new DebugHUD();
         debugHudOverlay = gameObject.AddComponent<DebugHUDOverlay>();
         debugHudOverlay.Initialize(this);
@@ -257,6 +274,7 @@ public sealed class HuluLarenP1 : MonoBehaviour
     {
         float dt = Mathf.Min(Time.deltaTime, settings.MaxDeltaTime);
         lastStepDt = dt;
+        OnPreSimulationTick?.Invoke(dt);
         world.Windmill.Tick(dt);
 
         // Toggle Debug HUD dengan tombol F3 pada Windows
@@ -279,8 +297,11 @@ public sealed class HuluLarenP1 : MonoBehaviour
         {
             if (fallCause == FallCause.River)
             {
-                waterFx?.OnWaterFall(preStepPos);
-                traversalFeedback?.OnWaterFallAndRespawn(hadProofBeforeFall);
+                if (respawn.HasCustomWaterContactPoint)
+                    waterFx?.OnWaterFallAt(respawn.LastWaterContactPoint);
+                else
+                    waterFx?.OnWaterFall(preStepPos);
+                traversalFeedback?.OnWaterFallAndRespawn(hadProofBeforeFall, respawn.LastHazardFeedbackMessage);
             }
             else
             {

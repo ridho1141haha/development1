@@ -12,6 +12,16 @@ namespace Raveldis.P1.Traversal
     }
 
     /// <summary>
+    /// Hook generik zero-GC (tanpa referensi ke tipe P2A) agar modul eksternal dapat menandai
+    /// permukaan pijakan solid tertentu sebagai berbahaya pada titik kontak aktual frame ini.
+    /// </summary>
+    public delegate bool SupportHazardEvaluator(
+        string surfaceName,
+        Vector3 supportPoint,
+        out Vector3 waterContactPoint,
+        out string feedbackMessage);
+
+    /// <summary>
     /// Mendeteksi masuk ke zona sungai berbasis geometri aktual serta kondisi out-of-bounds secara terpisah,
     /// melacak lastSafePosition dinamis pada permukaan valid, dan memulihkan karakter tanpa respawn loop.
     /// </summary>
@@ -21,6 +31,7 @@ namespace Raveldis.P1.Traversal
         private readonly Bounds riverZoneBounds;
         private readonly Bounds playableBounds;
         private readonly Collider[] clearanceBuffer = new Collider[16];
+        private SupportHazardEvaluator supportHazardEvaluator;
 
         private Vector3 lastSafePosition;
         private bool hasValidSafePosition;
@@ -34,8 +45,22 @@ namespace Raveldis.P1.Traversal
         public int RiverFalls { get; private set; }
         public int OutOfBoundsFalls { get; private set; }
         public FallCause LastFallCause { get; private set; } = FallCause.None;
+        public string LastHazardFeedbackMessage { get; private set; } = string.Empty;
+        public Vector3 LastWaterContactPoint { get; private set; }
+        public bool HasCustomWaterContactPoint { get; private set; }
         public Vector3 LastSafePosition => lastSafePosition;
         public bool HasValidSafePosition => hasValidSafePosition;
+
+        public void SetSupportHazardEvaluator(SupportHazardEvaluator evaluator)
+        {
+            supportHazardEvaluator = evaluator;
+        }
+
+        public void ClearSupportHazardEvaluator(SupportHazardEvaluator evaluator)
+        {
+            if (supportHazardEvaluator == evaluator)
+                supportHazardEvaluator = null;
+        }
 
         public RespawnController(MovementSettings settings, Bounds? riverBounds = null, Bounds? worldPlayableBounds = null)
         {
@@ -158,14 +183,34 @@ namespace Raveldis.P1.Traversal
 
         public FallCause EvaluateFallCause(CharacterMotor motor, CrossingTracker tracker)
         {
+            HasCustomWaterContactPoint = false;
+            LastHazardFeedbackMessage = string.Empty;
+
             Vector3 pos = motor.Position;
 
-            // Jangan pernah menandai karakter yang berdiri sah di atas jembatan, batu, pulau, atau daratan sebagai jatuh sungai
+            // Evaluasi pijakan AKTUAL frame ini (bukan LastSupportSurface frame sebelumnya)
+            // agar standing-during-rise maupun landing-during-High terdeteksi pada tick yang sama
+            // sebelum CrossingTracker memutasi bukti.
             if (motor.IsGrounded && motor.VerticalVelocity <= 0.05f)
             {
-                string surface = tracker.LastSupportSurface;
-                if (surface == "Bridge" || surface == "Stone" || surface == "Island" || surface == "South" || surface == "North")
-                    return FallCause.None;
+                if (TryProbeLiveSupport(pos, out string liveSurface, out Vector3 livePoint))
+                {
+                    // Island dan Bridge selalu aman dari hazard batu/air
+                    if (liveSurface == "Island" || liveSurface == "Bridge")
+                        return FallCause.None;
+
+                    if (supportHazardEvaluator != null
+                        && supportHazardEvaluator(liveSurface, livePoint, out Vector3 waterContact, out string hazardMsg))
+                    {
+                        HasCustomWaterContactPoint = true;
+                        LastWaterContactPoint = waterContact;
+                        LastHazardFeedbackMessage = hazardMsg ?? string.Empty;
+                        return FallCause.River;
+                    }
+
+                    if (liveSurface == "Stone" || liveSurface == "South" || liveSurface == "North")
+                        return FallCause.None;
+                }
             }
 
             // 1. Deteksi zona sungai berdasarkan volume geometri aktual kanal sungai (bukan ambang Y global semata)
@@ -182,6 +227,20 @@ namespace Raveldis.P1.Traversal
                 return FallCause.OutOfBounds;
 
             return FallCause.None;
+        }
+
+        private bool TryProbeLiveSupport(Vector3 playerPosition, out string surfaceName, out Vector3 supportPoint)
+        {
+            surfaceName = string.Empty;
+            supportPoint = playerPosition;
+            if (!Physics.Raycast(playerPosition + Vector3.up * 0.25f, Vector3.down, out RaycastHit hit, 0.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.normal.y < settings.MinSupportNormalY || hit.collider == null)
+                return false;
+
+            surfaceName = hit.collider.name;
+            supportPoint = hit.point;
+            return true;
         }
 
         public bool IsInRiverZone(Vector3 pos)

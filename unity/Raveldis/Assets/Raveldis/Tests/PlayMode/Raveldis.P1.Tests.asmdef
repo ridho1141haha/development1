@@ -2,6 +2,7 @@
   "name": "Raveldis.P1.Tests",
   "references": [
     "Raveldis.P1",
+    "Raveldis.P2A",
     "Unity.InputSystem",
     "Unity.InputSystem.TestFramework",
     "UnityEngine.TestRunner",

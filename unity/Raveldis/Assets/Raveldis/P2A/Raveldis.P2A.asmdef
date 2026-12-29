@@ -1,0 +1,7 @@
+{
+  "name": "Raveldis.P2A",
+  "references": [
+    "Raveldis.P1"
+  ],
+  "autoReferenced": true
+}

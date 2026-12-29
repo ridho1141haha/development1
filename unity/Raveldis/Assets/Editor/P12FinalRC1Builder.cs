@@ -59,6 +59,7 @@ public static class P12FinalRC1Builder
         foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
         foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
         foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.Experiments.P12Interaction.HuluLarenEnvironmentInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
+        foreach (var o in UnityEngine.Object.FindObjectsByType<Raveldis.P2A.HuluLarenP2ACoordinator>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(o.gameObject);
 
         new GameObject("P12CharacterPreviewBootstrap").AddComponent<Raveldis.Experiments.P12Character.P12PreviewCharacterSpawner>().humanoidPrefab = charPrefab;
         var env = new GameObject("P12EnvironmentBootstrap").AddComponent<Raveldis.Experiments.P12Environment.HuluLarenEnvironmentDressing>();
@@ -69,6 +70,7 @@ public static class P12FinalRC1Builder
         new GameObject("P12ArchitectureBootstrap").AddComponent<Raveldis.Experiments.P12Architecture.HuluLarenArchitectureDressing>();
         new GameObject("P12LightingBootstrap").AddComponent<Raveldis.Experiments.P12Lighting.HuluLarenLightingDressing>().skyMaterial = skyMat;
         new GameObject("P12InteractionBootstrap").AddComponent<Raveldis.Experiments.P12Interaction.HuluLarenEnvironmentInteraction>();
+        new GameObject("P2ARiverCycleBootstrap").AddComponent<Raveldis.P2A.HuluLarenP2ACoordinator>();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, RcScenePath);
