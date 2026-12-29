@@ -66,11 +66,22 @@ namespace Raveldis.Experiments.P12Environment
 
         private bool IsBlockedArea(float x, float z)
         {
-            // Keep river channel, bridge, stepping stones, and spawn clearing clear
-            if (z > -2.9f && z < 3.6f) return true;
-            if (x > -11.5f && x < -5.2f && z > -12.5f && z < 10.5f) return true;
-            if (x > -1.8f && x < 1.8f && z > -10.5f && z < -3.5f) return true;
-            if (Mathf.Abs(x - (-3.5f - (z + 10f) * 0.32f)) < 1.35f && z > -14f && z < -2.6f) return true;
+            // Keep entire GrayboxWorld river channel Z=[-5..5] + wet bank borders completely free of floating foliage
+            if (z > -5.75f && z < 5.75f) return true;
+            // Keep outside playable ground clear
+            if (Mathf.Abs(x) > 13.3f || Mathf.Abs(z) > 14.2f) return true;
+            // Keep bridge approach corridor clear on both banks
+            if (x > -8.9f && x < -5.1f && z > -13.5f && z < 11.5f) return true;
+            // Keep south spawn clearing clear
+            if (x > -1.9f && x < 1.9f && z > -10.8f && z < -5.2f) return true;
+            // Keep windmill foundation pad clear
+            if (x > 0.8f && x < 5.8f && z > 6.0f && z < 11.4f) return true;
+            // Keep dirt road approach corridor clear (from (-3.8, -12.6) to (-7.0, -5.2))
+            if (z > -13.2f && z < -5.0f)
+            {
+                float roadCenterX = -5.4f + (z + 8.9f) * (-3.2f / 7.4f);
+                if (Mathf.Abs(x - roadCenterX) < 1.85f) return true;
+            }
             return false;
         }
 
@@ -133,20 +144,24 @@ namespace Raveldis.Experiments.P12Environment
             var root = environmentRoot;
             var rng = new System.Random(42);
 
-            // 1. Dirt road (#A17A50) with two worn cart-wheel ruts leading to bridge
+            // 1. Dirt road (#A17A50) with two worn cart-wheel ruts aligned cleanly to bridge south entrance (-7.0, -5.2)
             var dirtMat = MakeMat("#A17A50");
             var rutMat = MakeMat("#7C5C3B");
             var wetMat = MakeMat("#624F39");
+            var bankWallMat = MakeMat("#584532");
             var hillMat = MakeMat("#638644");
             var farHillMat = MakeMat("#789566");
 
-            SpawnStrip(root.transform, "DirtRoad_Approach", new Vector3(-4.8f, 0.015f, -7.8f), new Vector3(3.1f, 0.02f, 9.8f), -26f, dirtMat);
-            SpawnStrip(root.transform, "CartRut_Left", new Vector3(-5.55f, 0.022f, -7.8f), new Vector3(0.42f, 0.02f, 9.8f), -26f, rutMat);
-            SpawnStrip(root.transform, "CartRut_Right", new Vector3(-4.05f, 0.022f, -7.8f), new Vector3(0.42f, 0.02f, 9.8f), -26f, rutMat);
+            SpawnStrip(root.transform, "DirtRoad_Approach", new Vector3(-5.4f, 0.014f, -8.9f), new Vector3(3.0f, 0.02f, 8.05f), -23.4f, dirtMat);
+            SpawnStrip(root.transform, "CartRut_Left", new Vector3(-6.09f, 0.020f, -8.60f), new Vector3(0.40f, 0.02f, 8.05f), -23.4f, rutMat);
+            SpawnStrip(root.transform, "CartRut_Right", new Vector3(-4.71f, 0.020f, -9.20f), new Vector3(0.40f, 0.02f, 8.05f), -23.4f, rutMat);
 
-            // Trimmed wet soil riverbanks (strictly inside playable platform bounds — zero overhang!)
-            SpawnStrip(root.transform, "WetBank_South", new Vector3(0f, 0.018f, -3.15f), new Vector3(26.0f, 0.025f, 1.05f), 0f, wetMat);
-            SpawnStrip(root.transform, "WetBank_North", new Vector3(0f, 0.018f, 4.05f), new Vector3(26.0f, 0.025f, 1.05f), 0f, wetMat);
+            // Synchronized wet soil riverbanks & earthen bank walls matching GrayboxWorld South (Z=-5) and North (Z=+5)
+            // Eliminates dark gap at WetBank_South & WetBank_North from all camera angles (visual-only, zero colliders)
+            SpawnStrip(root.transform, "WetBank_South", new Vector3(0f, 0.012f, -5.52f), new Vector3(28.0f, 0.024f, 1.16f), 0f, wetMat);
+            SpawnStrip(root.transform, "WetBank_North", new Vector3(0f, 0.012f,  5.52f), new Vector3(28.0f, 0.024f, 1.16f), 0f, wetMat);
+            SpawnStrip(root.transform, "RiverBankWall_South", new Vector3(0f, -0.35f, -5.02f), new Vector3(28.0f, 0.72f, 0.16f), 0f, bankWallMat);
+            SpawnStrip(root.transform, "RiverBankWall_North", new Vector3(0f, -0.35f,  5.02f), new Vector3(28.0f, 0.72f, 0.16f), 0f, bankWallMat);
 
             // Distant rolling meadow skirt & background hills framing the windmill
             var skirt = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -176,15 +191,15 @@ namespace Raveldis.Experiments.P12Environment
                 h.GetComponent<Renderer>().sharedMaterial = i % 2 == 0 ? hillMat : farHillMat;
             }
 
-            // 2. Chunked Combined DOUBLE-SIDED Grass (6,000 tufts) — guaranteed visible!
+            // 2. Chunked Combined DOUBLE-SIDED Grass (6,000 tufts) — strictly on solid South/North banks!
             var gv = new List<Vector3>(grassInstanceTarget * 8);
             var gn = new List<Vector3>(grassInstanceTarget * 8);
             var gt = new List<int>(grassInstanceTarget * 12);
             int placedGrass = 0, tries = 0;
-            while (placedGrass < grassInstanceTarget && tries++ < grassInstanceTarget * 5)
+            while (placedGrass < grassInstanceTarget && tries++ < grassInstanceTarget * 6)
             {
-                float x = (float)(rng.NextDouble() * 25.0 - 12.5);
-                float z = (float)(rng.NextDouble() * 23.0 - 12.5);
+                float x = (float)(rng.NextDouble() * 26.2 - 13.1);
+                float z = (float)(rng.NextDouble() * 28.0 - 14.0);
                 if (IsBlockedArea(x, z)) continue;
                 float w = 0.18f + (float)rng.NextDouble() * 0.18f;
                 float h = 0.18f + (float)rng.NextDouble() * 0.34f;
@@ -194,14 +209,14 @@ namespace Raveldis.Experiments.P12Environment
             grassWindMaterial = MakeFoliageMaterial("#92B84F", "#B6D06D");
             var grassGo = FinishCombinedMesh(root.transform, "Grass_Chunked_6000", gv, gn, gt, grassWindMaterial);
 
-            // 3. Golden Wheat Fields (rich #E5B946 rows in SE + NW plots!)
+            // 3. Golden Wheat Fields (rich #E5B946 rows strictly inside solid SE, NW, and NE plots!)
             var wv = new List<Vector3>(1500 * 8);
             var wn = new List<Vector3>(1500 * 8);
             var wt = new List<int>(1500 * 12);
             int placedWheat = 0;
-            placedWheat += AddWheatPlot(wv, wn, wt, rng, 3.0f, 12.2f, -12.0f, -4.5f, 0.52f, 0.44f);
-            placedWheat += AddWheatPlot(wv, wn, wt, rng, -12.5f, -6.5f, 5.2f, 11.2f, 0.56f, 0.48f);
-            placedWheat += AddWheatPlot(wv, wn, wt, rng, 5.5f, 12.2f, 5.2f, 11.2f, 0.56f, 0.48f);
+            placedWheat += AddWheatPlot(wv, wn, wt, rng, 3.0f, 12.6f, -13.2f, -6.25f, 0.52f, 0.44f);
+            placedWheat += AddWheatPlot(wv, wn, wt, rng, -12.6f, -8.8f, 6.25f, 13.2f, 0.56f, 0.48f);
+            placedWheat += AddWheatPlot(wv, wn, wt, rng, 6.0f, 12.6f, 6.25f, 13.2f, 0.56f, 0.48f);
             wheatWindMaterial = MakeFoliageMaterial("#D6A835", "#F2D36B");
             var wheatGo = FinishCombinedMesh(root.transform, "Wheat_Golden_Chunked", wv, wn, wt, wheatWindMaterial);
 
@@ -210,30 +225,30 @@ namespace Raveldis.Experiments.P12Environment
             var fn = new List<Vector3>(240 * 8);
             var ft = new List<int>(240 * 12);
             int placedFlowers = 0;
-            for (int i = 0; i < 400 && placedFlowers < 180; i++)
+            for (int i = 0; i < 600 && placedFlowers < 180; i++)
             {
-                float x = (float)(rng.NextDouble() * 24.0 - 12.0);
-                float z = (float)(rng.NextDouble() * 21.0 - 11.5);
+                float x = (float)(rng.NextDouble() * 25.6 - 12.8);
+                float z = (float)(rng.NextDouble() * 27.0 - 13.5);
                 if (IsBlockedArea(x, z)) continue;
                 AddCrossTuft(fv, fn, ft, new Vector3(x, 0.02f, z), 0.16f, 0.28f, (float)rng.NextDouble() * Mathf.PI);
                 placedFlowers++;
             }
             var flowerGo = FinishCombinedMesh(root.transform, "Wildflowers_Chunked", fv, fn, ft, MakeMat("#F8EAB8"));
 
-            // 5. Stylized Matte Trees (TREE-01/02/03) + Shrubs + Limestone Rocks + Wooden Fences
+            // 5. Stylized Matte Trees (grounded solidly on banks or DistantMeadowSkirt — zero floating trunks!)
             var trunkMat = MakeMat("#60442F");
             var leafA = MakeMat("#5A8542");
             var leafB = MakeMat("#789F4E");
             var leafC = MakeMat("#476B42");
             var treeSpecs = new[]
             {
-                (new Vector3(-14.5f, 0f, -11.5f), 1.15f, leafA, "TREE01_Broadleaf"),
-                (new Vector3(16.5f, 0f, -10.5f), 1.05f, leafB, "TREE01_Broadleaf"),
-                (new Vector3(-14.5f, 0f, 7.2f), 1.25f, leafA, "TREE02_Riverside"),
-                (new Vector3(14.0f, 0f, 5.2f), 0.95f, leafC, "TREE02_Riverside"),
-                (new Vector3(-2.5f, 0f, 12.8f), 1.35f, leafB, "TREE03_Slender"),
-                (new Vector3(11.5f, 0f, 14.2f), 1.10f, leafA, "TREE03_Slender"),
-                (new Vector3(-11.0f, 0f, 13.5f), 1.00f, leafC, "TREE03_Slender"),
+                (new Vector3(-13.0f, 0f, -12.2f), 1.15f, leafA, "TREE01_Broadleaf"),
+                (new Vector3( 16.5f, -1.25f, -10.5f), 1.25f, leafB, "TREE01_Broadleaf"),
+                (new Vector3(-13.0f, 0f,  9.2f), 1.20f, leafA, "TREE02_Riverside"),
+                (new Vector3( 15.5f, -1.25f,  7.0f), 1.15f, leafC, "TREE02_Riverside"),
+                (new Vector3( -2.5f, 0f, 13.2f), 1.30f, leafB, "TREE03_Slender"),
+                (new Vector3( 11.8f, 0f, 13.6f), 1.10f, leafA, "TREE03_Slender"),
+                (new Vector3(-11.2f, 0f, 13.4f), 1.00f, leafC, "TREE03_Slender"),
             };
             foreach (var (pos, scale, mat, label) in treeSpecs)
                 SpawnStylizedTree(root.transform, label, pos, scale, trunkMat, mat);
@@ -241,7 +256,7 @@ namespace Raveldis.Experiments.P12Environment
             for (int i = 0; i < 14; i++)
             {
                 float x = (float)(rng.NextDouble() * 24.0 - 12.0);
-                float z = (i < 7 ? -4.2f - (float)rng.NextDouble() * 7.0f : 4.6f + (float)rng.NextDouble() * 6.5f);
+                float z = (i < 7 ? -6.3f - (float)rng.NextDouble() * 6.8f : 6.3f + (float)rng.NextDouble() * 6.8f);
                 if (IsBlockedArea(x, z)) continue;
                 var sh = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 sh.name = $"Shrub_{i + 1}";
@@ -258,8 +273,8 @@ namespace Raveldis.Experiments.P12Environment
             for (int i = 0; i < 8; i++)
             {
                 float x = -11.5f + i * 3.3f;
-                float z = (i % 2 == 0) ? -3.30f : 4.18f;
-                if (Mathf.Abs(x - (-8.2f)) < 2.6f || Mathf.Abs(x) < 1.8f) continue;
+                float z = (i % 2 == 0) ? -5.55f : 5.55f;
+                if (Mathf.Abs(x - (-7.0f)) < 2.2f || Mathf.Abs(x) < 1.8f) continue;
                 var r = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 r.name = $"LimestoneRock_{i + 1}";
                 Destroy(r.GetComponent<Collider>());
@@ -269,22 +284,26 @@ namespace Raveldis.Experiments.P12Environment
                 r.GetComponent<Renderer>().sharedMaterial = rockMat;
             }
 
+            // Wooden fence cleanly on South bank behind WetBank_South (Z = -5.65, zero river overhang)
             for (int i = 0; i < 5; i++)
             {
                 var f = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 f.name = $"WoodenFence_Rail_{i + 1}";
                 f.transform.SetParent(root.transform, false);
-                f.transform.position = new Vector3(3.4f + i * 2.0f, 0.62f, -4.15f);
+                f.transform.position = new Vector3(3.4f + i * 2.0f, 0.62f, -5.65f);
                 f.transform.localScale = new Vector3(1.95f, 0.12f, 0.10f);
                 f.GetComponent<Renderer>().sharedMaterial = fenceMat;
 
                 var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 post.name = $"WoodenFence_Post_{i + 1}";
                 post.transform.SetParent(root.transform, false);
-                post.transform.position = new Vector3(2.45f + i * 2.0f, 0.45f, -4.15f);
+                post.transform.position = new Vector3(2.45f + i * 2.0f, 0.45f, -5.65f);
                 post.transform.localScale = new Vector3(0.14f, 0.90f, 0.14f);
                 post.GetComponent<Renderer>().sharedMaterial = fenceMat;
             }
+
+            // Low visual wooden perimeter markers along outer playable boundary (visual-only; physics handled by GrayboxWorld.WorldBoundaries)
+            BuildPerimeterBoundaryVisuals(root.transform, fenceMat);
 
             Debug.Log($"[RAVELDIS_ENV] BUILT_CHUNKED | grass={placedGrass} | wheat={placedWheat} | flowers={placedFlowers} | trees={treeSpecs.Length} | wind={windEnabled}");
             ApplyWindState();
@@ -339,6 +358,37 @@ namespace Raveldis.Experiments.P12Environment
                 }
             }
             return count;
+        }
+
+        private void BuildPerimeterBoundaryVisuals(Transform parent, Material fenceMat)
+        {
+            var borderRoot = new GameObject("PerimeterBoundaryVisuals").transform;
+            borderRoot.SetParent(parent, false);
+
+            // Low rustic perimeter rails along South (Z=-14.85), North (Z=+14.85), and bank sides West/East (X=+-13.85)
+            // Leaves river opening clear so water flows naturally off-map while clearly framing playable ground
+            SpawnStrip(borderRoot, "PerimeterRail_South", new Vector3(0f, 0.56f, -14.85f), new Vector3(27.7f, 0.10f, 0.10f), 0f, fenceMat);
+            SpawnStrip(borderRoot, "PerimeterRail_North", new Vector3(0f, 0.56f,  14.85f), new Vector3(27.7f, 0.10f, 0.10f), 0f, fenceMat);
+            SpawnStrip(borderRoot, "PerimeterRail_WestSouth", new Vector3(-13.85f, 0.56f, -10.0f), new Vector3(0.10f, 0.10f, 9.7f), 0f, fenceMat);
+            SpawnStrip(borderRoot, "PerimeterRail_WestNorth", new Vector3(-13.85f, 0.56f,  10.0f), new Vector3(0.10f, 0.10f, 9.7f), 0f, fenceMat);
+            SpawnStrip(borderRoot, "PerimeterRail_EastSouth", new Vector3( 13.85f, 0.56f, -10.0f), new Vector3(0.10f, 0.10f, 9.7f), 0f, fenceMat);
+            SpawnStrip(borderRoot, "PerimeterRail_EastNorth", new Vector3( 13.85f, 0.56f,  10.0f), new Vector3(0.10f, 0.10f, 9.7f), 0f, fenceMat);
+
+            for (float x = -13.85f; x <= 13.9f; x += 3.46f)
+            {
+                SpawnStrip(borderRoot, "PerimeterPost_S", new Vector3(x, 0.40f, -14.85f), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+                SpawnStrip(borderRoot, "PerimeterPost_N", new Vector3(x, 0.40f,  14.85f), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+            }
+            for (float z = -14.85f; z <= -5.2f; z += 3.2f)
+            {
+                SpawnStrip(borderRoot, "PerimeterPost_WS", new Vector3(-13.85f, 0.40f, z), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+                SpawnStrip(borderRoot, "PerimeterPost_ES", new Vector3( 13.85f, 0.40f, z), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+            }
+            for (float z = 5.2f; z <= 14.9f; z += 3.2f)
+            {
+                SpawnStrip(borderRoot, "PerimeterPost_WN", new Vector3(-13.85f, 0.40f, z), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+                SpawnStrip(borderRoot, "PerimeterPost_EN", new Vector3( 13.85f, 0.40f, z), new Vector3(0.14f, 0.80f, 0.14f), 0f, fenceMat);
+            }
         }
 
         private void SpawnStrip(Transform parent, string name, Vector3 pos, Vector3 scale, float yaw, Material mat)

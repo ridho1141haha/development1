@@ -198,30 +198,33 @@ namespace Raveldis.Experiments.P12Architecture
             }
 
             // =========================================================================
-            // 2. TRADITIONAL OPEN WOODEN PLANK BRIDGE (exact P1.1 span & height!)
+            // 2. TRADITIONAL OPEN WOODEN PLANK BRIDGE (synchronized 1:1 with GrayboxWorld Bridge Z=[-5.2..+5.2], Y_top=+0.06!)
             // =========================================================================
             var bridge = new GameObject("ENV_Laren_WoodenBridge_01");
             bridge.transform.SetParent(root.transform, false);
-            bridge.transform.position = new Vector3(-7.0f, 0f, 0.45f);
+            bridge.transform.position = new Vector3(-7.0f, 0f, 0.0f);
 
-            // Twin longitudinal support beams + 4 timber pilings into riverbed
-            AddBox(bridge.transform, "Beam_Left",  new Vector3(-1.02f, -0.08f, 0f), new Vector3(0.22f, 0.18f, 6.8f), darkWood);
-            AddBox(bridge.transform, "Beam_Right", new Vector3( 1.02f, -0.08f, 0f), new Vector3(0.22f, 0.18f, 6.8f), darkWood);
+            // Twin longitudinal support beams spanning full 10.4m collider + 6 timber pilings anchored into riverbed
+            AddBox(bridge.transform, "Beam_Left",  new Vector3(-1.02f, -0.06f, 0f), new Vector3(0.22f, 0.16f, 10.4f), darkWood);
+            AddBox(bridge.transform, "Beam_Right", new Vector3( 1.02f, -0.06f, 0f), new Vector3(0.22f, 0.16f, 10.4f), darkWood);
             foreach (var px in new[] { -1.05f, 1.05f })
-                foreach (var pz in new[] { -2.2f, 2.2f })
-                    AddCyl(bridge.transform, "Piling", new Vector3(px, -0.35f, pz), new Vector3(0.26f, 0.36f, 0.26f), darkWood);
+                foreach (var pz in new[] { -3.4f, 0.0f, 3.4f })
+                    AddCyl(bridge.transform, "Piling", new Vector3(px, -0.37f, pz), new Vector3(0.26f, 0.36f, 0.26f), darkWood);
 
-            // Modular planks with subtle wood-tone variation (open sides — zero false collision walls!)
+            // 26 modular planks spanning Z=[-5.0..+5.0], top flush at Y=+0.06 with GrayboxWorld Bridge collider
             var plankA = MakeMat("#8F6440", 0.07f);
             var plankB = MakeMat("#7C5535", 0.07f);
             var plankC = MakeMat("#9A6E48", 0.07f);
             var pMats = new[] { plankA, plankB, plankC };
-            int plankCount = 17;
+            int plankCount = 26;
             for (int i = 0; i < plankCount; i++)
             {
-                float pz = -3.2f + i * 0.40f;
-                AddBox(bridge.transform, $"Plank_{i + 1}", new Vector3(0f, 0.02f, pz), new Vector3(2.60f, 0.07f, 0.35f), pMats[i % 3]);
+                float pz = -5.0f + i * 0.40f;
+                AddBox(bridge.transform, $"Plank_{i + 1}", new Vector3(0f, 0.025f, pz), new Vector3(2.60f, 0.07f, 0.36f), pMats[i % 3]);
             }
+            // Subtle end-apron beams sealing both bank abutments cleanly
+            AddBox(bridge.transform, "Abutment_South", new Vector3(0f, 0.015f, -5.22f), new Vector3(2.68f, 0.05f, 0.18f), darkWood);
+            AddBox(bridge.transform, "Abutment_North", new Vector3(0f, 0.015f,  5.22f), new Vector3(2.68f, 0.05f, 0.18f), darkWood);
 
             // =========================================================================
             // 3. RURAL PROPS (placed by function: mill yard, wheat border, cart ruts)
@@ -240,15 +243,15 @@ namespace Raveldis.Experiments.P12Architecture
             AddCyl(props.transform, "Barrel_1", new Vector3(5.15f, 0.45f, 7.65f), new Vector3(0.56f, 0.45f, 0.56f), darkWood);
             AddCyl(props.transform, "Barrel_2", new Vector3(5.65f, 0.45f, 6.05f), new Vector3(0.54f, 0.45f, 0.54f), oakMat);
 
-            // Two golden hay bales beside SE wheat field
-            AddCyl(props.transform, "HayBale_1", new Vector3(3.1f, 0.48f, -5.2f), new Vector3(0.95f, 0.55f, 0.95f), hayMat, new Vector3(0f, 20f, 90f));
-            AddCyl(props.transform, "HayBale_2", new Vector3(4.15f, 0.48f, -5.6f), new Vector3(0.95f, 0.55f, 0.95f), hayMat, new Vector3(0f, -12f, 90f));
+            // Two golden hay bales cleanly on South bank behind wooden fence
+            AddCyl(props.transform, "HayBale_1", new Vector3(3.3f, 0.48f, -6.5f), new Vector3(0.95f, 0.55f, 0.95f), hayMat, new Vector3(0f, 20f, 90f));
+            AddCyl(props.transform, "HayBale_2", new Vector3(4.35f, 0.48f, -6.9f), new Vector3(0.95f, 0.55f, 0.95f), hayMat, new Vector3(0f, -12f, 90f));
 
             // Simple wooden farm cart parked beside the cart-wheel ruts
             var cart = new GameObject("WoodenFarmCart");
             cart.transform.SetParent(props.transform, false);
-            cart.transform.position = new Vector3(-3.6f, 0.48f, -10.8f);
-            cart.transform.localEulerAngles = new Vector3(0f, -26f, 0f);
+            cart.transform.position = new Vector3(-2.9f, 0.48f, -10.8f);
+            cart.transform.localEulerAngles = new Vector3(0f, -23.4f, 0f);
             var cartCollider = cart.AddComponent<BoxCollider>();
             cartCollider.center = new Vector3(0f, 0.38f, 0f);
             cartCollider.size = new Vector3(1.45f, 0.76f, 2.2f);
@@ -273,7 +276,7 @@ namespace Raveldis.Experiments.P12Architecture
                     if (filter.sharedMesh != null) combinedMeshes.Add(filter.sharedMesh);
             }
 
-            Debug.Log("[RAVELDIS_ARCH] BUILT_OPTIMIZED | windmill=ENV_Laren_Windmill_01 | bridge=17planks | props=sacks/crates/barrels/hay/cart");
+            Debug.Log("[RAVELDIS_ARCH] BUILT_OPTIMIZED | windmill=ENV_Laren_Windmill_01 | bridge=26planks | props=sacks/crates/barrels/hay/cart");
         }
 
         private void OnDestroy()

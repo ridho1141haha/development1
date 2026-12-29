@@ -160,6 +160,7 @@ namespace Raveldis.Experiments.P12River
             HideLegacyRiverVisuals();
 
             // 1. Visual-only riverbed (#245969 / sandy pebbles, ZERO colliders!)
+            // Aligned 1:1 with GrayboxWorld channel X=[-14..14], Z=[-5..5] (slight overlap into banks to prevent seams)
             Shader propShader = Shader.Find("Raveldis/P1/Lit");
             if (propShader == null) propShader = Shader.Find("Universal Render Pipeline/Lit");
             var bedMat = new Material(propShader);
@@ -170,8 +171,8 @@ namespace Raveldis.Experiments.P12River
             bed.name = "RiverBed_VisualOnly";
             Destroy(bed.GetComponent<Collider>());
             bed.transform.SetParent(root.transform, false);
-            bed.transform.position = new Vector3(0f, -0.58f, 0.45f);
-            bed.transform.localScale = new Vector3(26.0f, 0.12f, 6.8f);
+            bed.transform.position = new Vector3(0f, -0.68f, 0.0f);
+            bed.transform.localScale = new Vector3(28.4f, 0.16f, 10.4f);
             bed.GetComponent<Renderer>().sharedMaterial = bedMat;
 
             var pebbleMat = new Material(propShader);
@@ -184,23 +185,52 @@ namespace Raveldis.Experiments.P12River
                 p.name = $"RiverPebble_{i + 1}";
                 Destroy(p.GetComponent<Collider>());
                 p.transform.SetParent(root.transform, false);
-                p.transform.position = new Vector3((float)(rng.NextDouble() * 23.0 - 11.5), -0.45f, (float)(rng.NextDouble() * 5.2 - 2.1));
+                p.transform.position = new Vector3((float)(rng.NextDouble() * 25.0 - 12.5), -0.56f, (float)(rng.NextDouble() * 8.6 - 4.3));
                 p.transform.localScale = new Vector3(0.45f + (float)rng.NextDouble() * 0.55f, 0.16f, 0.35f + (float)rng.NextDouble() * 0.45f);
                 p.GetComponent<Renderer>().sharedMaterial = pebbleMat;
             }
 
-            // 2. Main stylized turquoise river surface (widened +0.8m on Z to cover legacy blue plane completely!)
+            // Visual-only submerged foundations under GrayboxWorld stepping stones & island so they never float over water
+            var stoneBaseMat = new Material(propShader);
+            runtimeMaterials.Add(stoneBaseMat);
+            stoneBaseMat.SetColor("_BaseColor", new Color(0.50f, 0.47f, 0.38f));
+            if (stoneBaseMat.HasProperty("_Smoothness")) stoneBaseMat.SetFloat("_Smoothness", 0.04f);
+
+            var islandBaseMat = new Material(propShader);
+            runtimeMaterials.Add(islandBaseMat);
+            islandBaseMat.SetColor("_BaseColor", new Color(0.38f, 0.31f, 0.23f));
+            if (islandBaseMat.HasProperty("_Smoothness")) islandBaseMat.SetFloat("_Smoothness", 0.04f);
+
+            var submergedSpecs = new[]
+            {
+                ("StoneBase_South", new Vector3(0f, -0.37f, -3.0f), new Vector3(1.56f, 0.62f, 1.50f), stoneBaseMat),
+                ("IslandBase_Center", new Vector3(0f, -0.37f, 0.0f), new Vector3(2.88f, 0.62f, 2.28f), islandBaseMat),
+                ("StoneBase_North", new Vector3(0f, -0.37f, 3.0f), new Vector3(1.56f, 0.62f, 1.50f), stoneBaseMat),
+            };
+            foreach (var (baseName, basePos, baseScale, baseMat) in submergedSpecs)
+            {
+                var pedestal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pedestal.name = baseName;
+                Destroy(pedestal.GetComponent<Collider>());
+                pedestal.transform.SetParent(root.transform, false);
+                pedestal.transform.position = basePos;
+                pedestal.transform.localScale = baseScale;
+                pedestal.GetComponent<Renderer>().sharedMaterial = baseMat;
+            }
+
+            // 2. Main stylized turquoise river surface (spans full GrayboxWorld channel X=[-14.2..14.2], Z=[-5.15..5.15])
+            float waterY = Raveldis.P1.World.GrayboxWorld.RiverSurfaceY;
             var surf = new GameObject("StylizedRiver_Surface");
             surf.transform.SetParent(root.transform, false);
-            surf.transform.position = new Vector3(0f, -0.14f, 0.45f);
+            surf.transform.position = new Vector3(0f, waterY, 0.0f);
             var mf = surf.AddComponent<MeshFilter>();
-            riverMesh = BuildSubdividedPlane(26.0f, 7.2f, 40, 12);
+            riverMesh = BuildSubdividedPlane(28.4f, 10.3f, 44, 16);
             mf.sharedMesh = riverMesh;
             var mr = surf.AddComponent<MeshRenderer>();
             mr.sharedMaterial = activeMat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
 
-            // 3. Soft animated foam collars around stepping stones & center island (#E5F4E8)
+            // 3. Soft animated foam collars aligned 1:1 with GrayboxWorld stones (z=+-3), island (z=0), & bridge pilings
             var foamRoot = new GameObject("FoamCollars").transform;
             foamRoot.SetParent(root.transform, false);
             var foamMat = new Material(propShader);
@@ -208,13 +238,14 @@ namespace Raveldis.Experiments.P12River
             foamMat.SetColor("_BaseColor", new Color(0.90f, 0.96f, 0.91f));
             if (foamMat.HasProperty("_Smoothness")) foamMat.SetFloat("_Smoothness", 0.08f);
 
+            float foamY = waterY + 0.015f;
             var foamSpecs = new[]
             {
-                (new Vector3(0f, -0.12f, -1.55f), new Vector3(1.95f, 0.03f, 1.45f)), // stone 1
-                (new Vector3(0f, -0.12f,  0.45f), new Vector3(3.15f, 0.03f, 2.35f)), // center island
-                (new Vector3(0f, -0.12f,  2.45f), new Vector3(1.95f, 0.03f, 1.45f)), // stone 2
-                (new Vector3(-7.0f, -0.12f, -2.15f), new Vector3(1.3f, 0.03f, 0.7f)), // bridge piling foam S
-                (new Vector3(-7.0f, -0.12f,  3.05f), new Vector3(1.3f, 0.03f, 0.7f)), // bridge piling foam N
+                (new Vector3(0f, foamY, -3.0f), new Vector3(1.98f, 0.025f, 1.88f)), // south stone
+                (new Vector3(0f, foamY,  0.0f), new Vector3(3.35f, 0.025f, 2.72f)), // center island
+                (new Vector3(0f, foamY,  3.0f), new Vector3(1.98f, 0.025f, 1.88f)), // north stone
+                (new Vector3(-7.0f, foamY, -3.4f), new Vector3(2.55f, 0.025f, 0.72f)), // bridge piling foam S
+                (new Vector3(-7.0f, foamY,  3.4f), new Vector3(2.55f, 0.025f, 0.72f)), // bridge piling foam N
             };
             foreach (var (pos, scale) in foamSpecs)
             {

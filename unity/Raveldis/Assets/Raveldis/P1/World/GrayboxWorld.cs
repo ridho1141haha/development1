@@ -8,11 +8,19 @@ namespace Raveldis.P1.World
     /// </summary>
     public sealed class GrayboxWorld
     {
+        public const float RiverSurfaceY = -0.18f;
+        public const float PlayableHalfWidthX = 14.0f;
+        public const float PlayableHalfLengthZ = 15.0f;
+        public const float RiverHalfLengthZ = 5.0f;
+
         public Material SharedMaterial { get; private set; }
         public CharacterController Player { get; private set; }
         public Transform BodyVisual { get; private set; }
         public GameObject OrientationIndicator { get; private set; }
         public Windmill Windmill { get; private set; }
+        public BoxCollider RiverZoneTrigger { get; private set; }
+        public Bounds RiverZoneBounds { get; private set; }
+        public Bounds PlayableBounds { get; private set; }
 
         public bool Build(Transform root, MovementSettings settings)
         {
@@ -39,6 +47,9 @@ namespace Raveldis.P1.World
                 Part(root, "Stone", new Vector3(0f, 0f, sign * 3f), new Vector3(1.65f, 0.14f, 1.6f), rock);
 
             Part(root, "Mill", new Vector3(4f, 3f, 11f), new Vector3(3f, 6f, 3f), rock);
+
+            BuildRiverZoneTrigger(root);
+            BuildWorldBoundaries(root);
 
             Transform wheel = new GameObject("Windmill").transform;
             wheel.SetParent(root);
@@ -95,6 +106,58 @@ namespace Raveldis.P1.World
             props.SetColor("_BaseColor", color);
             renderer.SetPropertyBlock(props);
             return obj.transform;
+        }
+
+        private void BuildRiverZoneTrigger(Transform root)
+        {
+            var riverZoneGo = new GameObject("RiverZoneTrigger");
+            riverZoneGo.layer = 2; // Ignore Raycast so camera/ground probes never collide with water volume
+            riverZoneGo.transform.SetParent(root, false);
+            riverZoneGo.transform.position = new Vector3(0f, -1.59f, 0f);
+            RiverZoneTrigger = riverZoneGo.AddComponent<BoxCollider>();
+            RiverZoneTrigger.isTrigger = true;
+            RiverZoneTrigger.size = new Vector3(PlayableHalfWidthX * 2f, 2.82f, RiverHalfLengthZ * 2f);
+            RiverZoneBounds = new Bounds(
+                new Vector3(0f, -1.59f, 0f),
+                new Vector3(PlayableHalfWidthX * 2f, 2.82f, RiverHalfLengthZ * 2f));
+            PlayableBounds = new Bounds(
+                new Vector3(0f, 1.0f, 0f),
+                new Vector3(PlayableHalfWidthX * 2f, 10.0f, PlayableHalfLengthZ * 2f));
+        }
+
+        private static void BuildWorldBoundaries(Transform root)
+        {
+            // Invisible solid perimeter colliders hugging the playable platform edges [-14..14] x [-15..15].
+            // Placed on layer 2 (Ignore Raycast) so CharacterController is blocked cleanly without yanking the camera.
+            var boundsRoot = new GameObject("WorldBoundaries").transform;
+            boundsRoot.SetParent(root, false);
+            const float wallThickness = 0.6f;
+            const float wallHeight = 6.0f;
+            const float wallCenterY = 2.0f;
+
+            CreateBoundaryWall(boundsRoot, "WorldBoundary_West",
+                new Vector3(-(PlayableHalfWidthX + wallThickness * 0.5f - 0.1f), wallCenterY, 0f),
+                new Vector3(wallThickness, wallHeight, PlayableHalfLengthZ * 2f + wallThickness * 2f));
+            CreateBoundaryWall(boundsRoot, "WorldBoundary_East",
+                new Vector3(PlayableHalfWidthX + wallThickness * 0.5f - 0.1f, wallCenterY, 0f),
+                new Vector3(wallThickness, wallHeight, PlayableHalfLengthZ * 2f + wallThickness * 2f));
+            CreateBoundaryWall(boundsRoot, "WorldBoundary_South",
+                new Vector3(0f, wallCenterY, -(PlayableHalfLengthZ + wallThickness * 0.5f - 0.1f)),
+                new Vector3(PlayableHalfWidthX * 2f + wallThickness * 2f, wallHeight, wallThickness));
+            CreateBoundaryWall(boundsRoot, "WorldBoundary_North",
+                new Vector3(0f, wallCenterY, PlayableHalfLengthZ + wallThickness * 0.5f - 0.1f),
+                new Vector3(PlayableHalfWidthX * 2f + wallThickness * 2f, wallHeight, wallThickness));
+        }
+
+        private static void CreateBoundaryWall(Transform parent, string name, Vector3 position, Vector3 size)
+        {
+            var wall = new GameObject(name);
+            wall.layer = 2; // Ignore Raycast
+            wall.transform.SetParent(parent, false);
+            wall.transform.position = position;
+            var box = wall.AddComponent<BoxCollider>();
+            box.size = size;
+            box.isTrigger = false;
         }
 
         public void Dispose()
