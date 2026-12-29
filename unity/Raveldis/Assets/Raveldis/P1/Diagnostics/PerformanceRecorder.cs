@@ -21,6 +21,8 @@ namespace Raveldis.P1.Diagnostics
         private bool quitOnDone;
         private bool finished;
         private bool warmupDone;
+        private PlayerInputFrame screenshotSimulatedInput;
+        private bool useScreenshotSimulatedInput;
 
         private BenchmarkScenarioType scenario;
         private QualityPresetType preset;
@@ -35,7 +37,8 @@ namespace Raveldis.P1.Diagnostics
         private int nextCheckpointIdx;
 
         private static readonly float[] CheckpointMinutes = { 60f, 180f, 300f, 420f, 600f };
-        private int ssFrame;
+        private int ssStage;
+        private float ssStageTime;
 
         public bool IsBenchmarkActive => benchmarkActive && !finished;
         public bool IsScreenshotActive => screenshotActive && !finished;
@@ -109,6 +112,11 @@ namespace Raveldis.P1.Diagnostics
                 input = BenchmarkScenario.EvaluateInput(scenario, elapsed, p1);
                 return true;
             }
+            if (IsScreenshotActive && useScreenshotSimulatedInput)
+            {
+                input = screenshotSimulatedInput;
+                return true;
+            }
             input = default;
             return false;
         }
@@ -119,7 +127,7 @@ namespace Raveldis.P1.Diagnostics
 
             if (screenshotActive)
             {
-                TickScreenshots();
+                TickScreenshots(Mathf.Min(unscaledDt, 0.05f));
                 return;
             }
 
@@ -158,46 +166,244 @@ namespace Raveldis.P1.Diagnostics
             }
         }
 
-        private void TickScreenshots()
+        private void TickScreenshots(float dt)
         {
-            ssFrame++;
-            // Ambil rangkaian screenshot runtime nyata pada beberapa kondisi utama
-            if (ssFrame == 20) Capture("SS-01-spawn-gerbang-gandum.png");
-            else if (ssFrame == 50) { p1.OrbitCamera?.SetOrientationForTest(16f, 6f, 4.8f); p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 60) Capture("SS-13-spawn-facing-windmill.png");
-            else if (ssFrame == 80) { p1.OrbitCamera?.SetOrientationForTest(0f, 15f, 4.5f); p1.SnapCameraToPlayer(); p1.SetHUDMode(HUDMode.Player); p1.LocationBanner?.HideImmediate(); }
-            else if (ssFrame == 90) Capture("SS-02-player-hud-idle.png");
-            else if (ssFrame == 102) { if (p1.MobileUI?.JoystickRect != null) p1.MobileUI.JoystickRect.Find("Thumb").GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 72f); }
-            else if (ssFrame == 108) Capture("SS-03-joystick-active.png");
-            else if (ssFrame == 112) { if (p1.MobileUI?.JoystickRect != null) p1.MobileUI.JoystickRect.Find("Thumb").GetComponent<RectTransform>().anchoredPosition = Vector2.zero; p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.25f, -3.0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 125) { p1.Notifications?.Enqueue("Pijakan batu tercatat.", NotificationCategory.Environment, FeedbackAccent.Success, 2.0f); p1.LandingFx?.OnLand(new Vector3(0f, 0f, -3f), -6.8f, true); }
-            else if (ssFrame == 130) Capture("SS-04-stone-landing.png");
-            else if (ssFrame == 145) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 160) Capture("SS-05-island-landing.png");
-            else if (ssFrame == 175) { p1.WaterFx?.OnWaterFall(new Vector3(0f, -0.6f, -4.5f)); p1.Notifications?.Enqueue("Jejak lintasan terputus.", NotificationCategory.Failure, FeedbackAccent.Warning, 2.5f); }
-            else if (ssFrame == 180) Capture("SS-06-water-splash-notif.png");
-            else if (ssFrame == 188) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.08f, -9f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 194) Capture("SS-07-recovery-after-fall.png");
-            else if (ssFrame == 202) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 6.2f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); p1.Notifications?.Enqueue("Lintasan baru berhasil dibuktikan.", NotificationCategory.Discovery, FeedbackAccent.Discovery, 3.0f); p1.DiscoveryFx?.OnDiscovery(new Vector3(0f, 0.2f, 6.2f)); }
-            else if (ssFrame == 210) Capture("SS-08-discovery-banner.png");
-            else if (ssFrame == 218) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(-7f, 0.1f, 0f); p1.Player.enabled = true; p1.SnapCameraToPlayer(); p1.Notifications?.Enqueue("Menyeberang melalui jembatan.", NotificationCategory.Environment, FeedbackAccent.Neutral, 2.5f); }
-            else if (ssFrame == 228) Capture("SS-09-bridge-crossing.png");
-            else if (ssFrame == 240) { p1.SetHUDMode(HUDMode.Minimal); }
-            else if (ssFrame == 250) Capture("SS-10-minimal-hud.png");
-            else if (ssFrame == 265) { p1.SetHUDMode(HUDMode.Debug); }
-            else if (ssFrame == 275) Capture("SS-11-debug-hud.png");
-            else if (ssFrame == 285) { p1.SetHUDMode(HUDMode.Player); p1.Player.enabled = false; p1.Player.transform.position = new Vector3(-2f, 0.1f, -9f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(18f, 38f, 7.0f); p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 295) Capture("SS-14-full-river-overview.png");
-            else if (ssFrame == 305) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, -9f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(0f, 10f, 2.0f); p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 315) Capture("SS-15-closeup-character.png");
-            else if (ssFrame == 325) { p1.Player.enabled = false; p1.Player.transform.position = new Vector3(0f, 0.1f, 7.0f); p1.Player.enabled = true; p1.OrbitCamera?.SetOrientationForTest(180f, 16f, 4.5f); p1.SnapCameraToPlayer(); }
-            else if (ssFrame == 335) Capture("SS-16-north-looking-south.png");
-            else if (ssFrame == 350)
+            ssStageTime += dt;
+            useScreenshotSimulatedInput = false;
+            screenshotSimulatedInput = default;
+
+            switch (ssStage)
             {
-                Debug.Log("[RAVELDIS_SS] Screenshot capture complete.");
-                finished = true;
-                if (quitOnDone) Application.Quit();
+                case 0: // Wait for spawn & Idle grounding settle, then capture SS-01
+                    if (ssStageTime >= 0.45f)
+                    {
+                        Capture("SS-01-spawn-gerbang-gandum.png");
+                        AdvanceScreenshotStage(1);
+                    }
+                    break;
+
+                case 1: // Position for SS-14 full river overview
+                    p1.LocationBanner?.HideImmediate();
+                    p1.SetHUDMode(HUDMode.Player);
+                    TeleportForShot(new Vector3(-1.5f, 0.08f, -9.2f), 16f, 36f, 7.2f);
+                    AdvanceScreenshotStage(2);
+                    break;
+
+                case 2:
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("SS-14-full-river-overview.png");
+                        AdvanceScreenshotStage(3);
+                    }
+                    break;
+
+                case 3: // Position for SS-15 character idle close-up (front 3/4)
+                    TeleportForShot(new Vector3(0f, 0.08f, -9.0f), 155f, 8f, 2.35f);
+                    AdvanceScreenshotStage(4);
+                    break;
+
+                case 4:
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("SS-15-character-idle-closeup.png");
+                        AdvanceScreenshotStage(5);
+                    }
+                    break;
+
+                case 5: // Position for SS-16 WetBank_South close-up
+                    TeleportForShot(new Vector3(-2.6f, 0.08f, -6.2f), -38f, 16f, 4.2f);
+                    AdvanceScreenshotStage(6);
+                    break;
+
+                case 6:
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("SS-16-wetbank-south-closeup.png");
+                        AdvanceScreenshotStage(7);
+                    }
+                    break;
+
+                case 7: // Setup SS-17 bridge crossing
+                    TeleportForShot(new Vector3(-7.0f, 0.10f, -4.6f), 0f, 18f, 4.6f);
+                    AdvanceScreenshotStage(8);
+                    break;
+
+                case 8: // Walk north onto mid-bridge until z >= -0.3m (FPS-independent)
+                    useScreenshotSimulatedInput = true;
+                    screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 1f), Vector2.zero, false);
+                    if (p1.Player.transform.position.z >= -0.3f || ssStageTime >= 2.0f)
+                    {
+                        Debug.Log($"[RAVELDIS_SS] SS-17 state: pos={p1.Player.transform.position:F2} | surface={p1.LastSupportSurface} | riverFalls={p1.RiverFalls}");
+                        Capture("SS-17-bridge-crossing.png");
+                        AdvanceScreenshotStage(9);
+                    }
+                    break;
+
+                case 9: // Setup SS-18 river entry & dynamic respawn from west-center South bank (x=-2.8)
+                    TeleportForShot(new Vector3(-2.8f, 0.08f, -8.2f), 0f, 18f, 4.5f);
+                    p1.SetStartingSideForTest(false);
+                    AdvanceScreenshotStage(10);
+                    break;
+
+                case 10: // Wait briefly so lastSafePosition records at (-2.8, 0.08, -8.2), then walk into river until respawn fires
+                    if (ssStageTime >= 0.12f)
+                    {
+                        if (p1.RiverFalls == 0 && ssStageTime < 3.0f)
+                        {
+                            useScreenshotSimulatedInput = true;
+                            screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 1f), Vector2.zero, false);
+                        }
+                        else
+                        {
+                            AdvanceScreenshotStage(11);
+                        }
+                    }
+                    break;
+
+                case 11: // Capture SS-18 shortly after dynamic respawn (shows Idle pose at dynamic safe point + river notification)
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Debug.Log($"[RAVELDIS_SS] SS-18 state: pos={p1.Player.transform.position:F2} | riverFalls={p1.RiverFalls} | lastSafe={p1.LastSafePosition:F2} | cause={p1.LastFallCause}");
+                        Capture("SS-18-river-respawn.png");
+                        AdvanceScreenshotStage(12);
+                    }
+                    break;
+
+                case 12: // Setup SS-19 world boundary test (West edge at x=-13.85)
+                    TeleportForShot(new Vector3(-11.8f, 0.08f, -9.0f), -90f, 18f, 4.5f);
+                    AdvanceScreenshotStage(13);
+                    break;
+
+                case 13: // Push continuously against West world boundary for >= 0.9s
+                    useScreenshotSimulatedInput = true;
+                    screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 1f), Vector2.zero, false);
+                    if (ssStageTime >= 0.95f)
+                    {
+                        p1.OrbitCamera?.SetOrientationForTest(-45f, 20f, 4.6f);
+                        p1.SnapCameraToPlayer();
+                        AdvanceScreenshotStage(14);
+                    }
+                    break;
+
+                case 14:
+                    if (ssStageTime >= 0.20f)
+                    {
+                        Debug.Log($"[RAVELDIS_SS] SS-19 state: pos={p1.Player.transform.position:F2} | oobFalls={p1.OutOfBoundsFalls} | grounded={p1.IsGrounded}");
+                        Capture("SS-19-world-boundary.png");
+                        AdvanceScreenshotStage(15);
+                    }
+                    break;
+
+                case 15: // CHAR-01: Front full-body view (clean Spawn clearing, settled Idle)
+                    p1.Notifications?.ClearExpiredForRespawn();
+                    TeleportForShot(new Vector3(0f, 0.08f, -9.0f), 180f, 6f, 2.75f);
+                    AdvanceScreenshotStage(16);
+                    break;
+
+                case 16:
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("CHAR-01-front.png");
+                        TeleportForShot(new Vector3(0f, 0.08f, -9.0f), 90f, 6f, 2.75f);
+                        AdvanceScreenshotStage(17);
+                    }
+                    break;
+
+                case 17: // CHAR-02: Side profile view
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("CHAR-02-side.png");
+                        TeleportForShot(new Vector3(0f, 0.08f, -9.0f), 0f, 6f, 2.75f);
+                        AdvanceScreenshotStage(18);
+                    }
+                    break;
+
+                case 18: // CHAR-03: Back full-body view
+                    if (ssStageTime >= 0.25f)
+                    {
+                        Capture("CHAR-03-back.png");
+                        TeleportForShot(new Vector3(0f, 0.08f, -12.0f), 35f, 10f, 3.1f);
+                        AdvanceScreenshotStage(19);
+                    }
+                    break;
+
+                case 19: // CHAR-04: Walk pose (WalkHeld=true)
+                    useScreenshotSimulatedInput = true;
+                    screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 1f), Vector2.zero, false, walkHeld: true);
+                    if (ssStageTime >= 0.45f)
+                    {
+                        Capture("CHAR-04-walk.png");
+                        AdvanceScreenshotStage(20);
+                    }
+                    break;
+
+                case 20: // CHAR-05: Jog pose (full speed)
+                    useScreenshotSimulatedInput = true;
+                    screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 1f), Vector2.zero, false);
+                    if (ssStageTime >= 0.45f)
+                    {
+                        Capture("CHAR-05-jog.png");
+                        TeleportForShot(new Vector3(0f, 0.08f, -10.5f), 40f, 12f, 3.3f);
+                        AdvanceScreenshotStage(21);
+                    }
+                    break;
+
+                case 21: // CHAR-06: Trigger Jump -> Airborne capture near apex
+                    if (ssStageTime < 0.06f)
+                    {
+                        useScreenshotSimulatedInput = true;
+                        screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 0.6f), Vector2.zero, true);
+                    }
+                    else
+                    {
+                        useScreenshotSimulatedInput = true;
+                        screenshotSimulatedInput = new PlayerInputFrame(new Vector2(0f, 0.6f), Vector2.zero, false);
+                    }
+                    if (!p1.IsGrounded && ssStageTime >= 0.24f)
+                    {
+                        Capture("CHAR-06-airborne.png");
+                        AdvanceScreenshotStage(22);
+                    }
+                    else if (ssStageTime >= 0.90f)
+                    {
+                        Capture("CHAR-06-airborne.png");
+                        AdvanceScreenshotStage(22);
+                    }
+                    break;
+
+                case 22: // CHAR-07: SoftLanding capture immediately upon touching ground
+                    if (p1.JustLanded || (p1.IsGrounded && ssStageTime >= 0.05f) || ssStageTime >= 1.2f)
+                    {
+                        Capture("CHAR-07-landing.png");
+                        AdvanceScreenshotStage(23);
+                    }
+                    break;
+
+                case 23:
+                    if (ssStageTime >= 0.20f)
+                    {
+                        Debug.Log("[RAVELDIS_SS] Screenshot capture complete.");
+                        finished = true;
+                        if (quitOnDone) Application.Quit();
+                    }
+                    break;
             }
+        }
+
+        private void AdvanceScreenshotStage(int nextStage)
+        {
+            ssStage = nextStage;
+            ssStageTime = 0f;
+        }
+
+        private void TeleportForShot(Vector3 pos, float yaw, float pitch, float dist)
+        {
+            p1.Player.enabled = false;
+            p1.Player.transform.position = pos;
+            p1.Player.enabled = true;
+            Physics.SyncTransforms();
+            p1.OrbitCamera?.SetOrientationForTest(yaw, pitch, dist);
+            p1.SnapCameraToPlayer();
         }
 
         private void Capture(string filename)
