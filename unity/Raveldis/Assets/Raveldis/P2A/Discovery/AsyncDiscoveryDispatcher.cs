@@ -13,7 +13,9 @@ namespace Raveldis.P2A.Discovery
         SubmitSouthVerification = 2,
         PickupRope = 3,
         InstallRope = 4,
-        ReconcilePlayerWithWorld = 5
+        ReconcilePlayerWithWorld = 5,
+        InspectPaperBoats = 6,
+        LaunchPaperBoat = 7
     }
 
     public enum AsyncEnqueueStatus
@@ -195,12 +197,16 @@ namespace Raveldis.P2A.Discovery
         public ProofDirection ProofDirection { get; }
         public long EnqueueTimestampTicks { get; }
         public double EnqueueDurationMs { get; }
+        public PaperBoatSeal PaperBoatSeal { get; }
+        public double SouthPhaseSeconds { get; }
 
         public bool IsInteractiveSubmission =>
             Operation == AsyncDiscoveryOperation.SubmitNorthReport
             || Operation == AsyncDiscoveryOperation.SubmitSouthVerification
             || Operation == AsyncDiscoveryOperation.PickupRope
-            || Operation == AsyncDiscoveryOperation.InstallRope;
+            || Operation == AsyncDiscoveryOperation.InstallRope
+            || Operation == AsyncDiscoveryOperation.InspectPaperBoats
+            || Operation == AsyncDiscoveryOperation.LaunchPaperBoat;
 
         public AsyncDiscoveryRequest(
             long requestId,
@@ -212,7 +218,9 @@ namespace Raveldis.P2A.Discovery
             int? expectedRevision,
             ProofDirection proofDirection,
             long enqueueTimestampTicks,
-            double enqueueDurationMs)
+            double enqueueDurationMs,
+            PaperBoatSeal paperBoatSeal = PaperBoatSeal.None,
+            double southPhaseSeconds = 0.0)
         {
             RequestId = requestId;
             SessionEpoch = sessionEpoch;
@@ -224,6 +232,8 @@ namespace Raveldis.P2A.Discovery
             ProofDirection = proofDirection;
             EnqueueTimestampTicks = enqueueTimestampTicks;
             EnqueueDurationMs = enqueueDurationMs;
+            PaperBoatSeal = paperBoatSeal;
+            SouthPhaseSeconds = southPhaseSeconds;
         }
     }
 
@@ -661,6 +671,43 @@ namespace Raveldis.P2A.Discovery
                 sessionEpochOverride: sessionEpochOverride);
         }
 
+        public AsyncDispatchEnqueueResult EnqueueInspectPaperBoats(
+            string worldId,
+            string playerId,
+            string displayName = null,
+            long? sessionEpochOverride = null)
+        {
+            return EnqueueInternal(
+                AsyncDiscoveryOperation.InspectPaperBoats,
+                worldId,
+                playerId,
+                displayName: displayName,
+                expectedRevision: null,
+                proofDirection: ProofDirection.North,
+                sessionEpochOverride: sessionEpochOverride);
+        }
+
+        public AsyncDispatchEnqueueResult EnqueueLaunchPaperBoat(
+            string worldId,
+            string playerId,
+            PaperBoatSeal seal,
+            double southPhaseSeconds,
+            string displayName = null,
+            int? expectedRevision = null,
+            long? sessionEpochOverride = null)
+        {
+            return EnqueueInternal(
+                AsyncDiscoveryOperation.LaunchPaperBoat,
+                worldId,
+                playerId,
+                displayName: displayName,
+                expectedRevision: expectedRevision,
+                proofDirection: ProofDirection.South,
+                sessionEpochOverride: sessionEpochOverride,
+                paperBoatSeal: seal,
+                southPhaseSeconds: southPhaseSeconds);
+        }
+
         private AsyncDispatchEnqueueResult EnqueueInternal(
             AsyncDiscoveryOperation operation,
             string worldId,
@@ -668,7 +715,9 @@ namespace Raveldis.P2A.Discovery
             string displayName,
             int? expectedRevision,
             ProofDirection proofDirection,
-            long? sessionEpochOverride)
+            long? sessionEpochOverride,
+            PaperBoatSeal paperBoatSeal = PaperBoatSeal.None,
+            double southPhaseSeconds = 0.0)
         {
             long startTicks = Stopwatch.GetTimestamp();
             long epoch = sessionEpochOverride ?? Interlocked.Read(ref sessionEpoch);
@@ -681,6 +730,18 @@ namespace Raveldis.P2A.Discovery
                 return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedInvalidArgument, 0, epoch, invalidMs, PendingQueueCount);
             }
 
+            if (operation == AsyncDiscoveryOperation.LaunchPaperBoat)
+            {
+                if (!PaperBoatSeals.IsValid(paperBoatSeal) ||
+                    double.IsNaN(southPhaseSeconds) ||
+                    double.IsInfinity(southPhaseSeconds) ||
+                    southPhaseSeconds < 0.0)
+                {
+                    double invalidMs = ElapsedMsSince(startTicks);
+                    return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedInvalidArgument, 0, epoch, invalidMs, PendingQueueCount);
+                }
+            }
+
             string immutableDisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? string.Empty
                 : DiscoveryService.SanitizeDisplayName(displayName);
@@ -688,7 +749,9 @@ namespace Raveldis.P2A.Discovery
             bool isInteractive = operation == AsyncDiscoveryOperation.SubmitNorthReport
                 || operation == AsyncDiscoveryOperation.SubmitSouthVerification
                 || operation == AsyncDiscoveryOperation.PickupRope
-                || operation == AsyncDiscoveryOperation.InstallRope;
+                || operation == AsyncDiscoveryOperation.InstallRope
+                || operation == AsyncDiscoveryOperation.InspectPaperBoats
+                || operation == AsyncDiscoveryOperation.LaunchPaperBoat;
 
             lock (queueLock)
             {
@@ -749,7 +812,9 @@ namespace Raveldis.P2A.Discovery
                     expectedRevision: expectedRevision,
                     proofDirection: proofDirection,
                     enqueueTimestampTicks: startTicks,
-                    enqueueDurationMs: enqueueMs);
+                    enqueueDurationMs: enqueueMs,
+                    paperBoatSeal: paperBoatSeal,
+                    southPhaseSeconds: southPhaseSeconds);
 
                 requestQueue.Enqueue(req);
                 Interlocked.Increment(ref totalEnqueued);
@@ -1361,6 +1426,33 @@ namespace Raveldis.P2A.Discovery
                             shouldRetryStoreBusy = st == StoreOperationStatus.StoreBusy;
                             break;
                         }
+
+                        case AsyncDiscoveryOperation.InspectPaperBoats:
+                        {
+                            hasBoard = true;
+                            BoardSubmissionResult raw = discoveryService.InspectPaperBoats(
+                                req.WorldId,
+                                req.PlayerId,
+                                string.IsNullOrEmpty(req.DisplayName) ? null : req.DisplayName);
+                            boardResult = CloneBoardResult(raw);
+                            shouldRetryStoreBusy = IsRetryableStoreBusy(raw);
+                            break;
+                        }
+
+                        case AsyncDiscoveryOperation.LaunchPaperBoat:
+                        {
+                            hasBoard = true;
+                            BoardSubmissionResult raw = discoveryService.LaunchPaperBoat(
+                                req.WorldId,
+                                req.PlayerId,
+                                req.PaperBoatSeal,
+                                req.SouthPhaseSeconds,
+                                string.IsNullOrEmpty(req.DisplayName) ? null : req.DisplayName,
+                                req.ExpectedRevision);
+                            boardResult = CloneBoardResult(raw);
+                            shouldRetryStoreBusy = IsRetryableStoreBusy(raw);
+                            break;
+                        }
                     }
 
                     if (!shouldRetryStoreBusy || attempt >= storeBusyRetryDelaysMs.Length)
@@ -1475,6 +1567,8 @@ namespace Raveldis.P2A.Discovery
                 case AsyncDiscoveryOperation.SubmitSouthVerification: return DiscoveryActionIds.VerifySouth;
                 case AsyncDiscoveryOperation.PickupRope: return DiscoveryActionIds.PickupRope;
                 case AsyncDiscoveryOperation.InstallRope: return DiscoveryActionIds.InstallRope;
+                case AsyncDiscoveryOperation.InspectPaperBoats: return DiscoveryActionIds.InspectBoats;
+                case AsyncDiscoveryOperation.LaunchPaperBoat: return DiscoveryActionIds.LaunchBoat;
                 default: return string.Empty;
             }
         }

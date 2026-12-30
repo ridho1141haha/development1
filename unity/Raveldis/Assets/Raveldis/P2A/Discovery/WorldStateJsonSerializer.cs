@@ -49,6 +49,8 @@ namespace Raveldis.P2A.Discovery
             public ContributionCredit FirstFinder;
             public ContributionCredit VerifiedReturn;
             public ContributionCredit RopeInstalled;
+            public PaperBoatState PaperBoat;
+            public int TotalBoatsSent = 0;
             public List<ContributionHistoryEntry> History = new List<ContributionHistoryEntry>();
             public string CreatedAtUtc = string.Empty;
             public string UpdatedAtUtc = string.Empty;
@@ -64,6 +66,9 @@ namespace Raveldis.P2A.Discovery
             public bool HasNorthProof;
             public bool HasSouthProof;
             public bool CarryingRope;
+            public bool HasSentBoat;
+            public string SentBoatSeal = string.Empty;
+            public bool InspectedBoats;
             public int LastSyncedWorldRevision = 0;
             public List<string> SubmittedRoles = new List<string>();
             public string UpdatedAtUtc = string.Empty;
@@ -86,6 +91,8 @@ namespace Raveldis.P2A.Discovery
                 FirstFinder = normalized.FirstFinder,
                 VerifiedReturn = normalized.VerifiedReturn,
                 RopeInstalled = normalized.RopeInstalled,
+                PaperBoat = normalized.PaperBoat ?? PaperBoatState.CreateNpcDefault(),
+                TotalBoatsSent = normalized.TotalBoatsSent,
                 History = normalized.History ?? new List<ContributionHistoryEntry>(),
                 CreatedAtUtc = normalized.CreatedAtUtc ?? string.Empty,
                 UpdatedAtUtc = normalized.UpdatedAtUtc ?? string.Empty
@@ -100,6 +107,7 @@ namespace Raveldis.P2A.Discovery
                 throw new ArgumentNullException(nameof(player));
 
             PlayerState normalized = player.Clone();
+            normalized.NormalizePaperBoatFields();
             var env = new PlayerStateEnvelope
             {
                 PlayerId = normalized.PlayerId ?? string.Empty,
@@ -111,6 +119,9 @@ namespace Raveldis.P2A.Discovery
                 HasNorthProof = normalized.HasNorthProof,
                 HasSouthProof = normalized.HasSouthProof,
                 CarryingRope = normalized.CarryingRope,
+                HasSentBoat = normalized.HasSentBoat,
+                SentBoatSeal = normalized.SentBoatSeal ?? string.Empty,
+                InspectedBoats = normalized.InspectedBoats,
                 LastSyncedWorldRevision = normalized.LastSyncedWorldRevision < 0 ? 0 : normalized.LastSyncedWorldRevision,
                 SubmittedRoles = normalized.SubmittedRoles ?? new List<string>(),
                 UpdatedAtUtc = normalized.UpdatedAtUtc ?? string.Empty
@@ -168,6 +179,8 @@ namespace Raveldis.P2A.Discovery
                 FirstFinder = env.FirstFinder,
                 VerifiedReturn = env.VerifiedReturn,
                 RopeInstalled = env.RopeInstalled,
+                PaperBoat = env.PaperBoat,
+                TotalBoatsSent = env.TotalBoatsSent,
                 History = env.History ?? new List<ContributionHistoryEntry>(),
                 CreatedAtUtc = env.CreatedAtUtc ?? string.Empty,
                 UpdatedAtUtc = env.UpdatedAtUtc ?? string.Empty
@@ -229,10 +242,14 @@ namespace Raveldis.P2A.Discovery
                 HasNorthProof = env.HasNorthProof,
                 HasSouthProof = env.HasSouthProof,
                 CarryingRope = env.CarryingRope,
+                HasSentBoat = env.HasSentBoat,
+                SentBoatSeal = env.SentBoatSeal ?? string.Empty,
+                InspectedBoats = env.InspectedBoats,
                 LastSyncedWorldRevision = env.LastSyncedWorldRevision,
                 SubmittedRoles = NormalizeSubmittedRoles(env.SubmittedRoles),
                 UpdatedAtUtc = env.UpdatedAtUtc ?? string.Empty
             };
+            player.NormalizePaperBoatFields();
 
             SchemaValidationStatus validStatus = ValidatePlayerState(player, expectedWorldId, expectedPlayerId, out string validationError);
             if (validStatus != SchemaValidationStatus.Valid)
@@ -324,11 +341,49 @@ namespace Raveldis.P2A.Discovery
             if (!ValidateCredit(world.RopeInstalled, DiscoveryActionIds.InstallRope, seenKeys, out error))
                 return SchemaValidationStatus.InvalidSchema;
 
-            // Validasi riwayat kontribusi: tidak ada duplikat milestone singleton & Seq monotonik
+            // Validasi PaperBoat & TotalBoatsSent (additive schema v1; kompatibel save lama P2A.4)
+            if (world.TotalBoatsSent < 0)
+            {
+                error = "World TotalBoatsSent cannot be negative.";
+                return SchemaValidationStatus.InvalidSchema;
+            }
+
+            if (world.PaperBoat == null || !PaperBoatSeals.IsValid(world.PaperBoat.Seal))
+            {
+                error = "World PaperBoat seal is invalid.";
+                return SchemaValidationStatus.InvalidSchema;
+            }
+
+            if (world.PaperBoat.IsNpcDefault)
+            {
+                if (world.TotalBoatsSent > 0)
+                {
+                    error = "World PaperBoat cannot remain NPC default when TotalBoatsSent > 0.";
+                    return SchemaValidationStatus.InvalidSchema;
+                }
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(world.PaperBoat.SenderPlayerId) ||
+                    string.IsNullOrWhiteSpace(world.PaperBoat.SenderDisplayName))
+                {
+                    error = "Player-launched PaperBoat must have SenderPlayerId and SenderDisplayName.";
+                    return SchemaValidationStatus.InvalidSchema;
+                }
+
+                if (world.TotalBoatsSent < 1)
+                {
+                    error = "Player-launched PaperBoat requires TotalBoatsSent >= 1.";
+                    return SchemaValidationStatus.InvalidSchema;
+                }
+            }
+
+            // Validasi riwayat kontribusi: tidak ada duplikat milestone singleton, batas 16 launch_boat, & Seq monotonik
             if (world.History != null)
             {
                 var seenSingletonEvents = new HashSet<string>(StringComparer.Ordinal);
                 int prevSeq = 0;
+                int launchBoatCount = 0;
                 for (int i = 0; i < world.History.Count; i++)
                 {
                     ContributionHistoryEntry entry = world.History[i];
@@ -360,6 +415,34 @@ namespace Raveldis.P2A.Discovery
                         error = $"Duplicate singleton milestone '{entry.EventType}' in world history.";
                         return SchemaValidationStatus.InvalidSchema;
                     }
+
+                    if (string.Equals(entry.EventType, DiscoveryActionIds.LaunchBoat, StringComparison.Ordinal))
+                    {
+                        launchBoatCount++;
+                        if (launchBoatCount > WorldState.MaxLaunchBoatHistoryEntries)
+                        {
+                            error = $"World history exceeds maximum {WorldState.MaxLaunchBoatHistoryEntries} launch_boat entries.";
+                            return SchemaValidationStatus.InvalidSchema;
+                        }
+
+                        if (entry.ActorIds == null || entry.ActorIds.Count == 0 || string.IsNullOrWhiteSpace(entry.ActorIds[0]))
+                        {
+                            error = "launch_boat history entry must have a valid ActorId.";
+                            return SchemaValidationStatus.InvalidSchema;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(entry.Detail) && !PaperBoatSeals.IsValid(entry.Detail))
+                        {
+                            error = $"launch_boat history entry has invalid seal '{entry.Detail}'.";
+                            return SchemaValidationStatus.InvalidSchema;
+                        }
+                    }
+                }
+
+                if (launchBoatCount > world.TotalBoatsSent)
+                {
+                    error = "launch_boat history count cannot exceed TotalBoatsSent.";
+                    return SchemaValidationStatus.InvalidSchema;
                 }
             }
 
@@ -402,6 +485,21 @@ namespace Raveldis.P2A.Discovery
             if (player.LastSyncedWorldRevision < 0)
             {
                 error = "LastSyncedWorldRevision cannot be negative.";
+                return SchemaValidationStatus.InvalidSchema;
+            }
+
+            player.NormalizePaperBoatFields();
+            if (player.HasSentBoat)
+            {
+                if (!string.IsNullOrWhiteSpace(player.SentBoatSeal) && !PaperBoatSeals.IsValid(player.SentBoatSeal))
+                {
+                    error = $"Invalid SentBoatSeal '{player.SentBoatSeal}'.";
+                    return SchemaValidationStatus.InvalidSchema;
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(player.SentBoatSeal))
+            {
+                error = "Player cannot have SentBoatSeal when HasSentBoat is false.";
                 return SchemaValidationStatus.InvalidSchema;
             }
 

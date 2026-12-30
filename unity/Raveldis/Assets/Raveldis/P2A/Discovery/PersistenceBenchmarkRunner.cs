@@ -16,7 +16,9 @@ namespace Raveldis.P2A.Discovery
         SubmitNorthReport = 0,
         SubmitSouthVerification = 1,
         PickupRope = 2,
-        InstallRope = 3
+        InstallRope = 3,
+        LaunchPaperBoatNormal = 4,
+        LaunchPaperBoatEviction17 = 5
     }
 
     public readonly struct BenchmarkPercentileStats
@@ -310,6 +312,10 @@ namespace Raveldis.P2A.Discovery
                     return "PickupRope";
                 case PersistenceBenchmarkAction.InstallRope:
                     return "InstallRope";
+                case PersistenceBenchmarkAction.LaunchPaperBoatNormal:
+                    return "LaunchPaperBoatNormal";
+                case PersistenceBenchmarkAction.LaunchPaperBoatEviction17:
+                    return "LaunchPaperBoatEviction17";
                 default:
                     return action.ToString();
             }
@@ -327,9 +333,100 @@ namespace Raveldis.P2A.Discovery
                     return "pickup_rope";
                 case PersistenceBenchmarkAction.InstallRope:
                     return "install_rope";
+                case PersistenceBenchmarkAction.LaunchPaperBoatNormal:
+                    return "launch_boat_normal";
+                case PersistenceBenchmarkAction.LaunchPaperBoatEviction17:
+                    return "launch_boat_eviction17";
                 default:
                     return "unknown";
             }
+        }
+
+        public IEnumerator RunPaperBoatActionsCoroutine(
+            HuluLarenP2ACoordinator coordinator,
+            string isolatedQaBaseDir,
+            string reportDirectory,
+            Action<PersistenceBenchmarkSuiteReport> onCompleted,
+            Func<DateTime> utcClock = null)
+        {
+            if (coordinator == null)
+                throw new ArgumentNullException(nameof(coordinator));
+
+            bool ownsTempQaDir = string.IsNullOrWhiteSpace(isolatedQaBaseDir);
+            string resolvedQaBase = ownsTempQaDir
+                ? Path.Combine(Path.GetTempPath(), "raveldis_p2a5_qa_" + Guid.NewGuid().ToString("N"))
+                : Path.GetFullPath(isolatedQaBaseDir.Trim());
+            Directory.CreateDirectory(resolvedQaBase);
+
+            Func<DateTime> clock = utcClock ?? (() => new DateTime(2026, 12, 30, 18, 0, 0, DateTimeKind.Utc));
+            var suite = new PersistenceBenchmarkSuiteReport
+            {
+                GeneratedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+                QaRootDirectory = resolvedQaBase,
+                RuntimePlatform = Application.platform.ToString(),
+                UnityVersion = Application.unityVersion,
+                GraphicsDeviceType = SystemInfo.graphicsDeviceType.ToString(),
+                ScreenResolution = Screen.width + "x" + Screen.height,
+                FullScreenModeName = Screen.fullScreenMode.ToString(),
+                VSyncCount = QualitySettings.vSyncCount,
+                TargetFrameRate = Application.targetFrameRate,
+                SampleCountPerAction = sampleCount,
+                PreTriggerFrames = preTriggerFrames,
+                PostTriggerFrames = postTriggerFrames,
+                SaveCallP95TargetMs = TargetMainThreadSaveCallP95Ms,
+                EffectiveTriggerP95TargetMs = TargetEffectiveTriggerFrameP95Ms
+            };
+
+            PersistenceBenchmarkAction[] boatActions =
+            {
+                PersistenceBenchmarkAction.LaunchPaperBoatNormal,
+                PersistenceBenchmarkAction.LaunchPaperBoatEviction17
+            };
+
+            try
+            {
+                for (int i = 0; i < boatActions.Length; i++)
+                {
+                    PersistenceBenchmarkActionReport actionReport = null;
+                    yield return RunSingleActionCoroutine(
+                        coordinator,
+                        boatActions[i],
+                        resolvedQaBase,
+                        r => actionReport = r,
+                        clock);
+
+                    if (actionReport != null)
+                        suite.Actions.Add(actionReport);
+                }
+
+                if (!string.IsNullOrWhiteSpace(reportDirectory))
+                    WriteSuiteReports(suite, reportDirectory, filePrefix: "p2a5_");
+
+                Debug.Log(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "[P2A5_BENCH_DONE] actions={0} samplesPerAction={1} totalFailed={2} allValid={3} reportDir={4}",
+                    suite.Actions.Count,
+                    suite.SampleCountPerAction,
+                    suite.TotalFailedSamples,
+                    suite.AllSamplesValid,
+                    reportDirectory ?? string.Empty));
+            }
+            finally
+            {
+                if (ownsTempQaDir)
+                {
+                    try
+                    {
+                        if (Directory.Exists(resolvedQaBase))
+                            Directory.Delete(resolvedQaBase, recursive: true);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+
+            onCompleted?.Invoke(suite);
         }
 
         public IEnumerator RunAllActionsCoroutine(
@@ -462,8 +559,12 @@ namespace Raveldis.P2A.Discovery
             for (int w = 0; w < 15; w++)
                 yield return null;
 
-            string playerId = action == PersistenceBenchmarkAction.SubmitSouthVerification ? "player_b" : "player_a";
-            string displayName = action == PersistenceBenchmarkAction.SubmitSouthVerification ? "Ranting" : "Kendi";
+            string playerId = action == PersistenceBenchmarkAction.SubmitSouthVerification
+                ? "player_b"
+                : (action == PersistenceBenchmarkAction.LaunchPaperBoatEviction17 ? "sender_17" : "player_a");
+            string displayName = action == PersistenceBenchmarkAction.SubmitSouthVerification
+                ? "Ranting"
+                : (action == PersistenceBenchmarkAction.LaunchPaperBoatEviction17 ? "Pengirim17" : "Kendi");
             bool measuredAsyncMode = false;
 
             // Listener tunggal pra-alokasi untuk menangkap metrik completion C3 di main thread (termasuk EmitBoardFeedback)
@@ -994,6 +1095,69 @@ namespace Raveldis.P2A.Discovery
             out string error)
         {
             error = string.Empty;
+
+            if (action == PersistenceBenchmarkAction.LaunchPaperBoatNormal)
+            {
+                WorldState wBoat = store.LoadWorld(worldId);
+                PlayerState pBoat = store.LoadPlayer(worldId, "player_a");
+                if (wBoat.Revision != 0 || wBoat.TotalBoatsSent != 0 || pBoat.HasSentBoat)
+                {
+                    error = $"Precondition LaunchPaperBoatNormal invalid: rev={wBoat.Revision}, totalBoats={wBoat.TotalBoatsSent}, sent={pBoat.HasSentBoat}.";
+                    return false;
+                }
+                return true;
+            }
+
+            if (action == PersistenceBenchmarkAction.LaunchPaperBoatEviction17)
+            {
+                // Seed 16 pengirim sebelumnya termasuk simulasi torn-write pada sender_01 agar pengiriman ke-17
+                // mengukur jalur terberat: pre-eviction durable profile sync sender_01 + eviction history + world commit + sender_17 commit!
+                bool injectTorn = true;
+                var tornSvc = new DiscoveryService(
+                    store,
+                    clock,
+                    (stage, wid) =>
+                    {
+                        if (injectTorn && stage == AtomicWriteStage.AfterWorldCommitBeforePlayerSave)
+                        {
+                            injectTorn = false;
+                            throw new IOException("Benchmark seed torn-write for sender_01");
+                        }
+                    });
+
+                try
+                {
+                    tornSvc.LaunchPaperBoat(worldId, "sender_01", PaperBoatSeal.Gandum, 1.5, "Pengirim01", expectedRevision: 0);
+                }
+                catch (IOException)
+                {
+                    // Expected simulated torn-write on sender_01
+                }
+
+                var normalSeed = new DiscoveryService(store, clock);
+                PaperBoatSeal[] seals = { PaperBoatSeal.Gandum, PaperBoatSeal.Daun, PaperBoatSeal.Bintang };
+                for (int i = 2; i <= 16; i++)
+                {
+                    string pid = "sender_" + i.ToString("D2", CultureInfo.InvariantCulture);
+                    BoardSubmissionResult r = normalSeed.LaunchPaperBoat(worldId, pid, seals[(i - 1) % 3], 2.0, pid, expectedRevision: i - 1);
+                    if (!r.Succeeded || r.Revision != i)
+                    {
+                        error = $"Seed LaunchPaperBoatEviction17 failed at {pid}: {r.Outcome} ({r.Message})";
+                        return false;
+                    }
+                }
+
+                WorldState w16 = store.LoadWorld(worldId);
+                PlayerState p01 = store.LoadPlayer(worldId, "sender_01");
+                PlayerState p17 = store.LoadPlayer(worldId, "sender_17");
+                if (w16.Revision != 16 || w16.TotalBoatsSent != 16 || w16.History.Count != 16 || p01.HasSentBoat || p17.HasSentBoat)
+                {
+                    error = $"Precondition LaunchPaperBoatEviction17 invalid: rev={w16.Revision}, boats={w16.TotalBoatsSent}, hist={w16.History.Count}, p01Sent={p01.HasSentBoat}, p17Sent={p17.HasSentBoat}.";
+                    return false;
+                }
+                return true;
+            }
+
             var seedSvc = new DiscoveryService(store, clock);
 
             PersonalProofResult pNorth = seedSvc.RecordPersonalProof(worldId, "player_a", ProofDirection.North, "Kendi");
@@ -1095,6 +1259,10 @@ namespace Raveldis.P2A.Discovery
                     return svc.PickupRope(worldId, playerId, displayName);
                 case PersistenceBenchmarkAction.InstallRope:
                     return svc.InstallRope(worldId, playerId, displayName, expectedRevision: 2);
+                case PersistenceBenchmarkAction.LaunchPaperBoatNormal:
+                    return svc.LaunchPaperBoat(worldId, playerId, PaperBoatSeal.Daun, 2.0, displayName, expectedRevision: 0);
+                case PersistenceBenchmarkAction.LaunchPaperBoatEviction17:
+                    return svc.LaunchPaperBoat(worldId, playerId, PaperBoatSeal.Bintang, 2.0, displayName, expectedRevision: 16);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(action), action, null);
             }
@@ -1192,6 +1360,36 @@ namespace Raveldis.P2A.Discovery
                     }
                     return true;
 
+                case PersistenceBenchmarkAction.LaunchPaperBoatNormal:
+                    if (!res.MutatedWorld || res.Revision != 1 || diskWorld.Revision != 1 || diskWorld.TotalBoatsSent != 1 ||
+                        diskWorld.PaperBoat == null || !string.Equals(diskWorld.PaperBoat.SenderPlayerId, playerId, StringComparison.Ordinal))
+                    {
+                        error = $"LaunchPaperBoatNormal mismatch: rev={diskWorld.Revision}, boats={diskWorld.TotalBoatsSent}, sender={diskWorld.PaperBoat?.SenderPlayerId}";
+                        return false;
+                    }
+                    if (!diskPlayer.HasSentBoat || !diskPlayer.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                    {
+                        error = "LaunchPaperBoatNormal disk player missing HasSentBoat/launch_boat role.";
+                        return false;
+                    }
+                    return true;
+
+                case PersistenceBenchmarkAction.LaunchPaperBoatEviction17:
+                    if (!res.MutatedWorld || res.Revision != 17 || diskWorld.Revision != 17 || diskWorld.TotalBoatsSent != 17 ||
+                        diskWorld.History.Count != WorldState.MaxLaunchBoatHistoryEntries ||
+                        diskWorld.PaperBoat == null || !string.Equals(diskWorld.PaperBoat.SenderPlayerId, playerId, StringComparison.Ordinal))
+                    {
+                        error = $"LaunchPaperBoatEviction17 world mismatch: rev={diskWorld.Revision}, boats={diskWorld.TotalBoatsSent}, hist={diskWorld.History.Count}, sender={diskWorld.PaperBoat?.SenderPlayerId}";
+                        return false;
+                    }
+                    PlayerState evictedSender01 = store.LoadPlayer(worldId, "sender_01");
+                    if (!diskPlayer.HasSentBoat || !evictedSender01.HasSentBoat || !evictedSender01.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                    {
+                        error = $"LaunchPaperBoatEviction17 player sync mismatch: p17={diskPlayer.HasSentBoat}, sender01={evictedSender01.HasSentBoat}";
+                        return false;
+                    }
+                    return true;
+
                 default:
                     error = "Unsupported action: " + action;
                     return false;
@@ -1226,14 +1424,15 @@ namespace Raveldis.P2A.Discovery
             return sorted[idx];
         }
 
-        public static void WriteSuiteReports(PersistenceBenchmarkSuiteReport suite, string reportDirectory)
+        public static void WriteSuiteReports(PersistenceBenchmarkSuiteReport suite, string reportDirectory, string filePrefix = "p2a4c_")
         {
             if (suite == null || string.IsNullOrWhiteSpace(reportDirectory))
                 return;
 
             Directory.CreateDirectory(reportDirectory);
-            string jsonPath = Path.Combine(reportDirectory, "p2a4c_benchmark_summary.json");
-            string csvPath = Path.Combine(reportDirectory, "p2a4c_benchmark_samples.csv");
+            string prefix = string.IsNullOrEmpty(filePrefix) ? "p2a4c_" : filePrefix;
+            string jsonPath = Path.Combine(reportDirectory, prefix + "benchmark_summary.json");
+            string csvPath = Path.Combine(reportDirectory, prefix + "benchmark_samples.csv");
 
             File.WriteAllText(jsonPath, BuildSummaryJson(suite), Utf8NoBom);
             File.WriteAllText(csvPath, BuildSamplesCsv(suite), Utf8NoBom);

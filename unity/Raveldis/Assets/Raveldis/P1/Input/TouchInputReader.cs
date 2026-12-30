@@ -61,6 +61,12 @@ namespace Raveldis.P1.Input
         public bool IsInteractVisualPressed => interactHeld && interactButtonVisible;
         public bool IsInteractButtonVisible => interactButtonVisible;
         public MobileControlSettings Settings => settings;
+        /// <summary>
+        /// Optional read-only hit-test untuk panel UI kontekstual (mis. Pemilih Cap P2A.5).
+        /// Jika mengembalikan true saat sentuhan Began, sentuhan dibiarkan untuk UI tanpa mencuri CameraOrbit/Movement;
+        /// sentuhan di luar panel tetap mendukung multitouch Movement + CameraOrbit + Jump secara normal.
+        /// </summary>
+        public System.Func<Vector2, bool> ExternalUiHitTest { get; set; }
 
         public int ActiveOwnedCount
         {
@@ -345,6 +351,12 @@ namespace Raveldis.P1.Input
             {
                 if (InteractTouchId < 0)
                     return TouchRole.Interact;
+                return TouchRole.Unassigned;
+            }
+
+            // 1c. Jangan curi sentuhan yang jatuh tepat di atas panel UI kontekstual aktif (mis. Pemilih Cap)
+            if (ExternalUiHitTest != null && ExternalUiHitTest(pos))
+            {
                 return TouchRole.Unassigned;
             }
 

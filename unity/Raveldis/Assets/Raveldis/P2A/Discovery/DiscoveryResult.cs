@@ -18,7 +18,8 @@ namespace Raveldis.P2A.Discovery
         RejectedStaleRevision = 7,
         RejectedStoreBusy = 8,
         RejectedReadOnlyFutureSchema = 9,
-        RejectedStoreFailure = 10
+        RejectedStoreFailure = 10,
+        RejectedWrongPhase = 11
     }
 
     /// <summary>

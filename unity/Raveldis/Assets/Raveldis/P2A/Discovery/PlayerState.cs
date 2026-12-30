@@ -19,6 +19,9 @@ namespace Raveldis.P2A.Discovery
         public bool HasNorthProof;
         public bool HasSouthProof;
         public bool CarryingRope;
+        public bool HasSentBoat;
+        public string SentBoatSeal = string.Empty;
+        public bool InspectedBoats;
         public int LastSyncedWorldRevision;
         public List<string> SubmittedRoles = new List<string>();
         public string UpdatedAtUtc = string.Empty;
@@ -37,6 +40,21 @@ namespace Raveldis.P2A.Discovery
             return false;
         }
 
+        public void NormalizePaperBoatFields()
+        {
+            if (HasSentBoat)
+            {
+                if (PaperBoatSeals.TryParse(SentBoatSeal, out PaperBoatSeal parsed))
+                    SentBoatSeal = PaperBoatSeals.ToCanonicalString(parsed);
+                else
+                    SentBoatSeal = SentBoatSeal != null ? SentBoatSeal.Trim() : string.Empty;
+            }
+            else
+            {
+                SentBoatSeal = SentBoatSeal != null ? SentBoatSeal.Trim() : string.Empty;
+            }
+        }
+
         public static PlayerState CreateDefault(
             string worldId,
             string playerId,
@@ -52,6 +70,9 @@ namespace Raveldis.P2A.Discovery
                 HasNorthProof = false,
                 HasSouthProof = false,
                 CarryingRope = false,
+                HasSentBoat = false,
+                SentBoatSeal = string.Empty,
+                InspectedBoats = false,
                 LastSyncedWorldRevision = 0,
                 SubmittedRoles = new List<string>(),
                 UpdatedAtUtc = utcIsoTimestamp ?? string.Empty
@@ -69,6 +90,9 @@ namespace Raveldis.P2A.Discovery
                 HasNorthProof = HasNorthProof,
                 HasSouthProof = HasSouthProof,
                 CarryingRope = CarryingRope,
+                HasSentBoat = HasSentBoat,
+                SentBoatSeal = SentBoatSeal ?? string.Empty,
+                InspectedBoats = InspectedBoats,
                 LastSyncedWorldRevision = LastSyncedWorldRevision,
                 SubmittedRoles = SubmittedRoles != null ? new List<string>(SubmittedRoles) : new List<string>(),
                 UpdatedAtUtc = UpdatedAtUtc ?? string.Empty

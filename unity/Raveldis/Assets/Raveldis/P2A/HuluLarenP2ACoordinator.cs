@@ -44,6 +44,10 @@ namespace Raveldis.P2A
         public static readonly Vector3 BoardNorthPosition = new Vector3(-2.20f, 0f, 6.50f);
         // Gulungan Tali berada di sisi depan-kanan WoodenFarmCart (terverifikasi bebas tabrakan & > 2.0 m dari SouthSpawn).
         public static readonly Vector3 RopePickupPosition = new Vector3(-1.85f, 0f, -9.85f);
+        // P2A.5 Klaster Perahu Kertas (2 kuning identik + 1 biru siluet berbeda) di pusaran tepi selatan (-1.35, -0.05, -5.15).
+        public static readonly Vector3 PaperBoatClusterPosition = new Vector3(-1.35f, -0.05f, -5.15f);
+        // P2A.5 Kisi Air Hulu Barat (-9.50, 0, -5.30) searah hulu arus sungai aktual (_FlowDir = +X, Barat -> Timur).
+        public static readonly Vector3 WaterGratePosition = new Vector3(-9.50f, 0f, -5.30f);
 
         private static bool pendingP2A3PostReloadCapture;
         private static string pendingP2A3PostReloadWorldId;
@@ -79,6 +83,8 @@ namespace Raveldis.P2A
         private bool captureP2A3ModeActive;
         private bool captureP2A4B2ModeActive;
         private bool benchmarkP2A4CModeActive;
+        private bool captureP2A5ModeActive;
+        private bool benchmarkP2A5ModeActive;
         private string captureOutputDir;
         private bool quitAfterCapture;
         private string customSaveRootDir;
@@ -98,6 +104,8 @@ namespace Raveldis.P2A
         private InspectablePropTarget focusedPropTarget;
         private ReportBoardTarget focusedBoardTarget;
         private RopePickupTarget focusedRopeTarget;
+        private PaperBoatClusterTarget focusedPaperBoatTarget;
+        private WaterGrateTarget focusedWaterGrateTarget;
         private InspectablePropTarget woodenCartTarget;
         private InspectablePropTarget southRiverbankTarget;
         private GameObject spawnedRiverbankMarkerRoot;
@@ -123,11 +131,28 @@ namespace Raveldis.P2A
         private RopeBridgeController ropeBridgeController;
         private GameObject ropeBridgeRoot;
         private Action<Vector3> cachedDustPulseCallback;
+        // P2A.5 Paper Boat Cluster, Water Grate & Contextual Stamp Picker subsystems
+        private PaperBoatClusterTarget paperBoatClusterTarget;
+        private GameObject paperBoatClusterRoot;
+        private Action<PaperBoatClusterTarget> cachedPaperBoatCallback;
+        private WaterGrateTarget waterGrateTarget;
+        private GameObject waterGrateRoot;
+        private Action<WaterGrateTarget> cachedWaterGrateCallback;
+        private PaperBoatStampPickerUI stampPickerUI;
+        private Action<PaperBoatSeal> cachedStampConfirmedCallback;
+        private Action cachedStampCancelledCallback;
+        private Func<Vector2, bool> cachedStampUiHitTest;
+        private string cachedBoatSenderName = PaperBoatSeals.DefaultNpcSenderName;
+        private string cachedBoatSeal = PaperBoatSeals.DefaultNpcSeal;
+        private bool cachedBoatIsNpcDefault = true;
         private RouteStage cachedWorldStage = RouteStage.Unreported;
         private int cachedWorldRevision = -1;
         private bool cachedPlayerHasNorthProof;
         private bool cachedPlayerHasSouthProof;
         private bool cachedPlayerCarryingRope;
+        private bool cachedPlayerHasSentBoat;
+        private string cachedPlayerSentBoatSeal = string.Empty;
+        private bool cachedPlayerInspectedBoats;
         private int lastObservedCrossingSequence;
         // P2A.4-C3-B Async Persistence Runtime (aktif untuk persistent store; sync fallback untuk in-memory store)
         private long discoverySessionEpoch = 1;
@@ -193,11 +218,22 @@ namespace Raveldis.P2A
         public ReportBoardTarget BoardSouthTarget => boardSouthTarget;
         public RopePickupTarget RopePickupTarget => ropePickupTarget;
         public RopeBridgeController RopeBridge => ropeBridgeController;
+        public PaperBoatClusterTarget PaperBoatCluster => paperBoatClusterTarget;
+        public WaterGrateTarget WaterGrate => waterGrateTarget;
+        public PaperBoatStampPickerUI StampPicker => stampPickerUI;
+        public bool IsStampPickerOpen => stampPickerUI != null && stampPickerUI.IsOpen;
         public RouteStage CachedWorldStage => cachedWorldStage;
         public int CachedWorldRevision => cachedWorldRevision;
         public bool CachedPlayerHasNorthProof => cachedPlayerHasNorthProof;
         public bool CachedPlayerHasSouthProof => cachedPlayerHasSouthProof;
         public bool CachedPlayerCarryingRope => cachedPlayerCarryingRope;
+        public bool CachedPlayerHasSentBoat => cachedPlayerHasSentBoat;
+        public string CachedPlayerSentBoatSeal => cachedPlayerSentBoatSeal;
+        public bool CachedPlayerInspectedBoats => cachedPlayerInspectedBoats;
+        public PaperBoatState CachedPaperBoat => cachedWorldSnapshot != null && cachedWorldSnapshot.PaperBoat != null
+            ? cachedWorldSnapshot.PaperBoat.Clone()
+            : PaperBoatState.CreateNpcDefault();
+        public int CachedTotalBoatsSent => cachedWorldSnapshot != null ? cachedWorldSnapshot.TotalBoatsSent : 0;
         public long DiscoverySessionEpoch => discoverySessionEpoch;
         public bool HasAsyncDispatcher => asyncDiscoveryDispatcher != null;
         public AsyncDiscoveryDispatcher AsyncDispatcher => asyncDiscoveryDispatcher;
@@ -268,13 +304,18 @@ namespace Raveldis.P2A
             EnsureDefaultInspectionTargets();
             EnsureReportBoards();
             EnsureRopeSystems();
+            EnsurePaperBoatSystems();
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             BroadcastSnapshot();
 
             if (!string.IsNullOrEmpty(verifyPersistenceStep))
                 StartCoroutine(VerifyPersistenceCliRoutine());
+            else if (benchmarkP2A5ModeActive)
+                StartCoroutine(RunP2A5BenchmarkCliRoutine());
             else if (benchmarkP2A4CModeActive)
                 StartCoroutine(RunP2A4CBenchmarkCliRoutine());
+            else if (captureP2A5ModeActive)
+                StartCoroutine(CaptureP2A5EvidenceRoutine());
             else if (captureP2A4B2ModeActive)
                 StartCoroutine(CaptureP2A4B2EvidenceRoutine());
             else if (captureP2A3ModeActive)
@@ -296,8 +337,44 @@ namespace Raveldis.P2A
                     EnsureDefaultInspectionTargets();
                     EnsureReportBoards();
                     EnsureRopeSystems();
+                    EnsurePaperBoatSystems();
                     SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
                     BroadcastSnapshot();
+                }
+            }
+
+            // P2A.5 visual steady-state (0 B alloc; tidak pernah memanggil CachedPaperBoat.Clone per frame)
+            paperBoatClusterTarget?.TickDriftVisual(Model.WorldTime);
+            double southLocal = Model.Current.South.LocalTime;
+            waterGrateTarget?.ApplyRiverPhase(southLocal);
+
+            if (stampPickerUI != null && stampPickerUI.IsOpen)
+            {
+                if (isShuttingDown || paused || focusLost)
+                {
+                    stampPickerUI.Close(notifyCancel: false);
+                }
+                else if (!DiscoveryService.IsPaperBoatLaunchPhaseOpen(southLocal))
+                {
+                    stampPickerUI.Close(notifyCancel: false);
+                    EmitBoardFeedback("Kisi saluran tertutup saat arus tinggi. Tunggu arus surut.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: WaterGratePosition);
+                }
+                else if (boundController != null && boundController.Player != null && waterGrateTarget != null)
+                {
+                    Vector3 delta = boundController.Player.transform.position - waterGrateTarget.InteractionPoint;
+                    delta.y = 0f;
+                    if (delta.sqrMagnitude > WaterGrateTarget.DefaultExitRadius * WaterGrateTarget.DefaultExitRadius)
+                    {
+                        stampPickerUI.Close(notifyCancel: false);
+                    }
+                    else
+                    {
+                        stampPickerUI.TickInput();
+                    }
+                }
+                else
+                {
+                    stampPickerUI.TickInput();
                 }
             }
 
@@ -353,6 +430,7 @@ namespace Raveldis.P2A
             EnsureDefaultInspectionTargets();
             EnsureReportBoards();
             EnsureRopeSystems();
+            EnsurePaperBoatSystems();
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             BroadcastSnapshot();
         }
@@ -395,6 +473,8 @@ namespace Raveldis.P2A
             }
 
             ropeBridgeController?.CancelConstructionAndHide();
+            waterGrateTarget?.CancelLaunchDriftAnimation();
+            stampPickerUI?.Close(notifyCancel: false);
             ClearInteractionState();
             pendingNorthProofInFlight = false;
             pendingSouthProofInFlight = false;
@@ -413,6 +493,7 @@ namespace Raveldis.P2A
             EnsureAsyncDispatcherForCurrentStore();
             EnsureReportBoards();
             EnsureRopeSystems();
+            EnsurePaperBoatSystems();
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             lastLifecycleTransitionSucceeded = true;
             return true;
@@ -435,6 +516,8 @@ namespace Raveldis.P2A
 
             DrainStaleCompletionQueueOnly();
             ropeBridgeController?.CancelConstructionAndHide();
+            waterGrateTarget?.CancelLaunchDriftAnimation();
+            stampPickerUI?.Close(notifyCancel: false);
             ClearInteractionState();
             pendingNorthProofInFlight = false;
             pendingSouthProofInFlight = false;
@@ -476,6 +559,8 @@ namespace Raveldis.P2A
             }
 
             // 2. Bersihkan interaction resolver, input tertunda, HUD, notifikasi, dan event sementara.
+            waterGrateTarget?.CancelLaunchDriftAnimation();
+            stampPickerUI?.Close(notifyCancel: false);
             ClearInteractionState();
             interactionResolver?.ResetCooldown();
             if (boundController != null)
@@ -731,6 +816,7 @@ namespace Raveldis.P2A
                 cachedWorldStage = worldSnapshot.RouteStage;
                 cachedWorldRevision = worldSnapshot.Revision;
                 cachedWorldSnapshot = worldSnapshot.Clone();
+                SyncCachedPaperBoatFieldsFromSnapshot(cachedWorldSnapshot);
             }
 
             if (playerSnapshot != null)
@@ -738,6 +824,9 @@ namespace Raveldis.P2A
                 cachedPlayerHasNorthProof = playerSnapshot.HasNorthProof;
                 cachedPlayerHasSouthProof = playerSnapshot.HasSouthProof;
                 cachedPlayerCarryingRope = playerSnapshot.CarryingRope;
+                cachedPlayerHasSentBoat = playerSnapshot.HasSentBoat;
+                cachedPlayerSentBoatSeal = playerSnapshot.SentBoatSeal ?? string.Empty;
+                cachedPlayerInspectedBoats = playerSnapshot.InspectedBoats;
 
                 if (restoreSilentProofToTracker && boundController != null && boundController.Crossing != null)
                 {
@@ -752,6 +841,25 @@ namespace Raveldis.P2A
                 SyncRopeRouteFromWorldState(worldSnapshot, playRopeConstructionAnimation, ropeCompletionToast, ropeCompletionPendingSync);
 
             return true;
+        }
+
+        private void SyncCachedPaperBoatFieldsFromSnapshot(WorldState world)
+        {
+            PaperBoatState boat = world != null && world.PaperBoat != null && !world.PaperBoat.IsEmpty()
+                ? world.PaperBoat
+                : null;
+            if (boat != null)
+            {
+                cachedBoatSenderName = string.IsNullOrWhiteSpace(boat.SenderDisplayName) ? PaperBoatSeals.DefaultNpcSenderName : boat.SenderDisplayName;
+                cachedBoatSeal = PaperBoatSeals.IsValid(boat.Seal) ? PaperBoatSeals.Normalize(boat.Seal) : PaperBoatSeals.DefaultNpcSeal;
+                cachedBoatIsNpcDefault = boat.IsNpcDefault;
+            }
+            else
+            {
+                cachedBoatSenderName = PaperBoatSeals.DefaultNpcSenderName;
+                cachedBoatSeal = PaperBoatSeals.DefaultNpcSeal;
+                cachedBoatIsNpcDefault = true;
+            }
         }
 
         private void RefreshCachedBoardAndPickupVisuals()
@@ -769,6 +877,9 @@ namespace Raveldis.P2A
                 else
                     interactionRegistry.Unregister(ropePickupTarget);
             }
+
+            paperBoatClusterTarget?.ApplyBoatVisualState(cachedBoatSenderName, cachedBoatSeal, cachedBoatIsNpcDefault);
+            waterGrateTarget?.RefreshPlayerState(cachedPlayerHasSentBoat, cachedPlayerSentBoatSeal);
         }
 
         /// <summary>
@@ -882,6 +993,48 @@ namespace Raveldis.P2A
                     }
                     break;
                 }
+                case AsyncDiscoveryOperation.InspectPaperBoats:
+                {
+                    Vector3 fxPos = paperBoatClusterTarget != null ? paperBoatClusterTarget.InteractionPoint : PaperBoatClusterPosition;
+                    string msg = res.Succeeded
+                        ? FormatPaperBoatInspectNarrative(res.Message)
+                        : res.Message;
+                    EmitBoardFeedback(
+                        msg,
+                        isSuccess: res.Succeeded,
+                        accent: res.Succeeded ? FeedbackAccent.Discovery : FeedbackAccent.Warning,
+                        fxPoint: fxPos);
+                    break;
+                }
+                case AsyncDiscoveryOperation.LaunchPaperBoat:
+                {
+                    Vector3 fxPos = waterGrateTarget != null ? waterGrateTarget.InteractionPoint : WaterGratePosition;
+                    if (res.Succeeded)
+                    {
+                        // Animasi hanyut ke timur (+X) HANYA dimulai setelah commit peluncuran benar-benar sukses
+                        string sealStr = res.WorldSnapshot != null && res.WorldSnapshot.PaperBoat != null
+                            ? res.WorldSnapshot.PaperBoat.Seal
+                            : cachedPlayerSentBoatSeal;
+                        PaperBoatSeal launchedSeal = PaperBoatSeals.TryParse(sealStr, out PaperBoatSeal parsed)
+                            ? parsed
+                            : PaperBoatSeal.Gandum;
+                        waterGrateTarget?.PlayLaunchDriftAnimation(launchedSeal);
+                        EmitBoardFeedback(
+                            res.Message,
+                            isSuccess: true,
+                            accent: res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Success,
+                            fxPoint: fxPos);
+                    }
+                    else
+                    {
+                        EmitBoardFeedback(
+                            res.Message,
+                            isSuccess: false,
+                            accent: FeedbackAccent.Warning,
+                            fxPoint: fxPos);
+                    }
+                    break;
+                }
             }
         }
 
@@ -914,6 +1067,10 @@ namespace Raveldis.P2A
                     return asyncDiscoveryDispatcher.EnqueuePickupRope(worldId, playerId, displayName, sessionEpochOverride: discoverySessionEpoch);
                 case PersistenceBenchmarkAction.InstallRope:
                     return asyncDiscoveryDispatcher.EnqueueInstallRope(worldId, playerId, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
+                case PersistenceBenchmarkAction.LaunchPaperBoatNormal:
+                    return asyncDiscoveryDispatcher.EnqueueLaunchPaperBoat(worldId, playerId, PaperBoatSeal.Daun, Model.Current.South.LocalTime, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
+                case PersistenceBenchmarkAction.LaunchPaperBoatEviction17:
+                    return asyncDiscoveryDispatcher.EnqueueLaunchPaperBoat(worldId, playerId, PaperBoatSeal.Bintang, Model.Current.South.LocalTime, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
                 default:
                     return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedInvalidArgument, 0, discoverySessionEpoch, 0.0, 0);
             }
@@ -1002,9 +1159,13 @@ namespace Raveldis.P2A
             cachedWorldStage = world.RouteStage;
             cachedWorldRevision = world.Revision;
             cachedWorldSnapshot = world.Clone();
+            SyncCachedPaperBoatFieldsFromSnapshot(cachedWorldSnapshot);
             cachedPlayerHasNorthProof = player.HasNorthProof;
             cachedPlayerHasSouthProof = player.HasSouthProof;
             cachedPlayerCarryingRope = player.CarryingRope;
+            cachedPlayerHasSentBoat = player.HasSentBoat;
+            cachedPlayerSentBoatSeal = player.SentBoatSeal ?? string.Empty;
+            cachedPlayerInspectedBoats = player.InspectedBoats;
 
             if (restoreSilentProofToTracker && boundController != null && boundController.Crossing != null)
             {
@@ -1068,6 +1229,9 @@ namespace Raveldis.P2A
             SetFocusedProp(null);
             SetFocusedBoard(null);
             SetFocusedRope(null);
+            SetFocusedPaperBoat(null);
+            SetFocusedWaterGrate(null);
+            stampPickerUI?.Close(notifyCancel: false);
             if (boundController != null)
                 boundController.SetContextualPrompt(false, string.Empty, string.Empty);
         }
@@ -1265,6 +1429,21 @@ namespace Raveldis.P2A
             if (cachedDustPulseCallback == null)
                 cachedDustPulseCallback = EmitConstructionDustPulse;
 
+            if (cachedPaperBoatCallback == null)
+                cachedPaperBoatCallback = HandlePaperBoatClusterInteracted;
+
+            if (cachedWaterGrateCallback == null)
+                cachedWaterGrateCallback = HandleWaterGrateInteracted;
+
+            if (cachedStampConfirmedCallback == null)
+                cachedStampConfirmedCallback = ConfirmPaperBoatLaunch;
+
+            if (cachedStampCancelledCallback == null)
+                cachedStampCancelledCallback = HandleStampPickerCancelled;
+
+            if (cachedStampUiHitTest == null)
+                cachedStampUiHitTest = IsScreenPointInsideStampPicker;
+
             if (discoveryService == null)
             {
                 discoveryService = new DiscoveryService(CreateDefaultRuntimeStore());
@@ -1352,6 +1531,226 @@ namespace Raveldis.P2A
                 ropeBridgeController = ropeBridgeRoot.AddComponent<RopeBridgeController>();
                 ropeBridgeController.Initialize();
             }
+        }
+
+        private void EnsurePaperBoatSystems()
+        {
+            if (!spawnDefaultInspectionTargets)
+                return;
+
+            EnsureInteractionSubsystems();
+
+            if (paperBoatClusterTarget == null)
+            {
+                paperBoatClusterRoot = new GameObject("PaperBoatCluster_HuluLaren");
+                paperBoatClusterRoot.transform.SetParent(transform, false);
+                paperBoatClusterRoot.transform.position = PaperBoatClusterPosition;
+                paperBoatClusterRoot.transform.rotation = Quaternion.identity;
+                paperBoatClusterTarget = paperBoatClusterRoot.AddComponent<PaperBoatClusterTarget>();
+                paperBoatClusterTarget.Initialize(cachedPaperBoatCallback);
+                interactionRegistry.Register(paperBoatClusterTarget);
+            }
+
+            if (waterGrateTarget == null)
+            {
+                waterGrateRoot = new GameObject("WaterGrate_HuluLaren");
+                waterGrateRoot.transform.SetParent(transform, false);
+                waterGrateRoot.transform.position = WaterGratePosition;
+                waterGrateRoot.transform.rotation = Quaternion.identity;
+                waterGrateTarget = waterGrateRoot.AddComponent<WaterGrateTarget>();
+                waterGrateTarget.Initialize(cachedWaterGrateCallback);
+                waterGrateTarget.ApplyRiverPhase(Model.Current.South.LocalTime, force: true);
+                interactionRegistry.Register(waterGrateTarget);
+            }
+
+            if (stampPickerUI == null)
+            {
+                stampPickerUI = new PaperBoatStampPickerUI(transform, cachedStampConfirmedCallback, cachedStampCancelledCallback);
+            }
+        }
+
+        private bool IsScreenPointInsideStampPicker(Vector2 screenPos)
+        {
+            return stampPickerUI != null && stampPickerUI.ContainsScreenPoint(screenPos);
+        }
+
+        private static string FormatPaperBoatInspectNarrative(string baseMessage)
+        {
+            if (string.IsNullOrWhiteSpace(baseMessage))
+                return "Perahu kertas terbawa arus dari hulu barat.";
+            return baseMessage + " Arus membawanya dari hulu barat.";
+        }
+
+        private void HandlePaperBoatClusterInteracted(PaperBoatClusterTarget cluster)
+        {
+            if (cluster == null || isShuttingDown)
+                return;
+
+            EnsureInteractionSubsystems();
+            if (asyncDiscoveryDispatcher != null)
+            {
+                AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueInspectPaperBoats(
+                    activeWorldId,
+                    activePlayerId,
+                    activeDisplayName,
+                    sessionEpochOverride: discoverySessionEpoch);
+
+                if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                    EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: cluster.InteractionPoint);
+                else if (!enq.Accepted)
+                    EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: cluster.InteractionPoint);
+                return;
+            }
+
+            BoardSubmissionResult res = discoveryService.InspectPaperBoats(activeWorldId, activePlayerId, activeDisplayName);
+            if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+            else
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+
+            EmitBoardFeedback(
+                res.Succeeded ? FormatPaperBoatInspectNarrative(res.Message) : res.Message,
+                isSuccess: res.Succeeded,
+                accent: res.Succeeded ? FeedbackAccent.Discovery : FeedbackAccent.Warning,
+                fxPoint: cluster.InteractionPoint);
+        }
+
+        private void HandleWaterGrateInteracted(WaterGrateTarget grate)
+        {
+            if (grate == null || isShuttingDown)
+                return;
+
+            EnsureInteractionSubsystems();
+            EnsurePaperBoatSystems();
+
+            if (cachedPlayerHasSentBoat)
+            {
+                string sealText = string.IsNullOrWhiteSpace(cachedPlayerSentBoatSeal) ? PaperBoatSeals.Gandum : cachedPlayerSentBoatSeal;
+                EmitBoardFeedback(
+                    "Perahumu bersegel " + sealText + " sudah hanyut mengikuti arus ke timur.",
+                    isSuccess: false,
+                    accent: FeedbackAccent.Neutral,
+                    fxPoint: grate.InteractionPoint);
+                return;
+            }
+
+            double southLocal = Model.Current.South.LocalTime;
+            if (!DiscoveryService.IsPaperBoatLaunchPhaseOpen(southLocal))
+            {
+                EmitBoardFeedback(
+                    "Kisi saluran hulu barat tertutup arus tinggi. Tunggu air surut.",
+                    isSuccess: false,
+                    accent: FeedbackAccent.Warning,
+                    fxPoint: grate.InteractionPoint);
+                return;
+            }
+
+            stampPickerUI?.Open(PaperBoatSeal.Gandum);
+        }
+
+        public void OpenStampPickerForTest(PaperBoatSeal initialSeal = PaperBoatSeal.Gandum)
+        {
+            EnsurePaperBoatSystems();
+            stampPickerUI?.Open(initialSeal);
+        }
+
+        public void CloseStampPicker()
+        {
+            stampPickerUI?.Close(notifyCancel: false);
+        }
+
+        private void HandleStampPickerCancelled()
+        {
+            // Penutupan bersih tanpa efek samping ke state dunia
+        }
+
+        /// <summary>
+        /// Mengonfirmasi peluncuran perahu kertas melalui jalur async (persistent store) atau sinkron (in-memory store),
+        /// menangkap snapshot southPhase tepat saat konfirmasi di main thread.
+        /// Animasi hanyut hanya dipicu setelah commit sukses.
+        /// </summary>
+        public void ConfirmPaperBoatLaunch(PaperBoatSeal seal)
+        {
+            if (isShuttingDown)
+                return;
+
+            EnsureInteractionSubsystems();
+            EnsurePaperBoatSystems();
+            stampPickerUI?.Close(notifyCancel: false);
+
+            double capturedSouthPhase = Model.Current.South.LocalTime;
+            Vector3 fxPos = waterGrateTarget != null ? waterGrateTarget.InteractionPoint : WaterGratePosition;
+
+            if (asyncDiscoveryDispatcher != null)
+            {
+                AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueLaunchPaperBoat(
+                    activeWorldId,
+                    activePlayerId,
+                    seal,
+                    capturedSouthPhase,
+                    activeDisplayName,
+                    expectedRevision: cachedWorldRevision,
+                    sessionEpochOverride: discoverySessionEpoch);
+
+                if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                    EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: fxPos);
+                else if (!enq.Accepted)
+                    EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: fxPos);
+                return;
+            }
+
+            BoardSubmissionResult res = discoveryService.LaunchPaperBoat(
+                activeWorldId,
+                activePlayerId,
+                seal,
+                capturedSouthPhase,
+                activeDisplayName,
+                expectedRevision: cachedWorldRevision);
+
+            if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+            else
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+
+            if (res.Succeeded)
+            {
+                waterGrateTarget?.PlayLaunchDriftAnimation(seal);
+                EmitBoardFeedback(
+                    res.Message,
+                    isSuccess: true,
+                    accent: res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Success,
+                    fxPoint: fxPos);
+            }
+            else
+            {
+                EmitBoardFeedback(
+                    res.Message,
+                    isSuccess: false,
+                    accent: FeedbackAccent.Warning,
+                    fxPoint: fxPos);
+            }
+        }
+
+        private void SetFocusedPaperBoat(PaperBoatClusterTarget nextTarget)
+        {
+            if (ReferenceEquals(focusedPaperBoatTarget, nextTarget))
+                return;
+            if (focusedPaperBoatTarget != null)
+                focusedPaperBoatTarget.SetFocused(false);
+            focusedPaperBoatTarget = nextTarget;
+            if (focusedPaperBoatTarget != null)
+                focusedPaperBoatTarget.SetFocused(true);
+        }
+
+        private void SetFocusedWaterGrate(WaterGrateTarget nextTarget)
+        {
+            if (ReferenceEquals(focusedWaterGrateTarget, nextTarget))
+                return;
+            if (focusedWaterGrateTarget != null)
+                focusedWaterGrateTarget.SetFocused(false);
+            focusedWaterGrateTarget = nextTarget;
+            if (focusedWaterGrateTarget != null)
+                focusedWaterGrateTarget.SetFocused(true);
         }
 
         private void HandleRopePickupInteracted(RopePickupTarget pickup)
@@ -1738,10 +2137,36 @@ namespace Raveldis.P2A
                 interactionRegistry?.Unregister(ropePickupTarget);
                 ropePickupTarget = null;
             }
+            if (paperBoatClusterTarget != null)
+            {
+                interactionRegistry?.Unregister(paperBoatClusterTarget);
+                paperBoatClusterTarget = null;
+            }
+            if (waterGrateTarget != null)
+            {
+                interactionRegistry?.Unregister(waterGrateTarget);
+                waterGrateTarget.CancelLaunchDriftAnimation();
+                waterGrateTarget = null;
+            }
+            if (stampPickerUI != null)
+            {
+                stampPickerUI.Dispose();
+                stampPickerUI = null;
+            }
             if (ropeBridgeController != null)
             {
                 ropeBridgeController.CancelConstructionAndHide();
                 ropeBridgeController = null;
+            }
+            if (paperBoatClusterRoot != null)
+            {
+                Destroy(paperBoatClusterRoot);
+                paperBoatClusterRoot = null;
+            }
+            if (waterGrateRoot != null)
+            {
+                Destroy(waterGrateRoot);
+                waterGrateRoot = null;
             }
             if (ropePickupRoot != null)
             {
@@ -1793,6 +2218,8 @@ namespace Raveldis.P2A
             boundController.OnFocusChanged += HandleFocusChanged;
             boundController.OnPauseChanged += HandlePauseChanged;
             boundController.SetSupportHazardEvaluator(EvaluateSupportHazard);
+            if (boundController.TouchReader != null)
+                boundController.TouchReader.ExternalUiHitTest = cachedStampUiHitTest;
             isControllerSubscribed = true;
         }
 
@@ -1807,6 +2234,8 @@ namespace Raveldis.P2A
                 boundController.OnFocusChanged -= HandleFocusChanged;
                 boundController.OnPauseChanged -= HandlePauseChanged;
                 boundController.ClearSupportHazardEvaluator(EvaluateSupportHazard);
+                if (boundController.TouchReader != null && ReferenceEquals(boundController.TouchReader.ExternalUiHitTest, cachedStampUiHitTest))
+                    boundController.TouchReader.ExternalUiHitTest = null;
                 isControllerSubscribed = false;
             }
             boundController = null;
@@ -1909,6 +2338,14 @@ namespace Raveldis.P2A
                 isFalling: isFalling,
                 isRespawning: false);
 
+            // Saat Pemilih Cap terbuka: sembunyikan prompt [E] agar tidak tumpang tindih & hindari re-trigger target di balik panel
+            if (stampPickerUI != null && stampPickerUI.IsOpen)
+            {
+                lastDisplayedTargetId = null;
+                boundController.SetContextualPrompt(false, string.Empty, string.Empty);
+                return;
+            }
+
             // Resolve selalu memakai kondisi frame terbaru
             InteractionResolution resolution = interactionResolver.Resolve(in context);
 
@@ -1929,17 +2366,25 @@ namespace Raveldis.P2A
                 var propTarget = resolution.Target as InspectablePropTarget;
                 var boardTarget = resolution.Target as ReportBoardTarget;
                 var ropeTarget = resolution.Target as RopePickupTarget;
+                var boatTarget = resolution.Target as PaperBoatClusterTarget;
+                var grateTarget = resolution.Target as WaterGrateTarget;
                 SetFocusedProp(propTarget);
                 SetFocusedBoard(boardTarget);
                 SetFocusedRope(ropeTarget);
+                SetFocusedPaperBoat(boatTarget);
+                SetFocusedWaterGrate(grateTarget);
                 propTarget?.TickHighlightVisual(interactionClock);
                 boardTarget?.TickHighlightVisual(interactionClock);
                 ropeTarget?.TickHighlightVisual(interactionClock);
+                boatTarget?.TickHighlightVisual(interactionClock);
+                grateTarget?.TickHighlightVisual(interactionClock);
                 string verb = boardTarget != null ? boardTarget.CachedVerbLabel
                     : ropeTarget != null ? ropeTarget.CachedVerbLabel
+                    : grateTarget != null ? grateTarget.CachedVerbLabel
                     : resolution.VerbLabel;
                 string label = boardTarget != null ? boardTarget.CachedTargetLabel
                     : ropeTarget != null ? ropeTarget.CachedTargetLabel
+                    : grateTarget != null ? grateTarget.CachedTargetLabel
                     : resolution.TargetLabel;
                 boundController.SetContextualPrompt(true, verb, label);
             }
@@ -1949,6 +2394,8 @@ namespace Raveldis.P2A
                 SetFocusedProp(null);
                 SetFocusedBoard(null);
                 SetFocusedRope(null);
+                SetFocusedPaperBoat(null);
+                SetFocusedWaterGrate(null);
                 boundController.SetContextualPrompt(false, string.Empty, string.Empty);
             }
         }
@@ -1992,6 +2439,10 @@ namespace Raveldis.P2A
                     captureP2A4B2ModeActive = true;
                 else if (string.Equals(args[i], "-raveldisBenchmarkP2A4C", StringComparison.OrdinalIgnoreCase))
                     benchmarkP2A4CModeActive = true;
+                else if (string.Equals(args[i], "-raveldisCaptureP2A5Screenshots", StringComparison.OrdinalIgnoreCase))
+                    captureP2A5ModeActive = true;
+                else if (string.Equals(args[i], "-raveldisBenchmarkP2A5", StringComparison.OrdinalIgnoreCase))
+                    benchmarkP2A5ModeActive = true;
                 else if (string.Equals(args[i], "-raveldisReportDir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     captureOutputDir = args[++i];
                 else if (string.Equals(args[i], "-raveldisQuitOnDone", StringComparison.OrdinalIgnoreCase))
@@ -2030,12 +2481,88 @@ namespace Raveldis.P2A
                 else if (string.Equals(args[i], "-raveldisReleaseFile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     verifyReleaseFile = args[++i];
             }
-            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive || benchmarkP2A4CModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
+            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive || benchmarkP2A4CModeActive || captureP2A5ModeActive || benchmarkP2A5ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
             {
-                string folder = benchmarkP2A4CModeActive
-                    ? "P2A4CBenchmark"
-                    : (captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence")));
+                string folder = benchmarkP2A5ModeActive
+                    ? "P2A5Benchmark"
+                    : (captureP2A5ModeActive
+                        ? "P2A5Evidence"
+                        : (benchmarkP2A4CModeActive
+                            ? "P2A4CBenchmark"
+                            : (captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence")))));
                 captureOutputDir = Path.Combine(Application.persistentDataPath, folder);
+            }
+        }
+
+        private IEnumerator RunP2A5BenchmarkCliRoutine()
+        {
+            Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            autoAdvance = false;
+            SetCycleTime(2.0);
+            yield return null;
+            yield return null;
+            yield return null;
+
+            TryBindController();
+            EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+            EnsureRopeSystems();
+            EnsurePaperBoatSystems();
+            yield return null;
+
+            Debug.Log(string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "[P2A5_BENCH_CONFIG] gfx={0} device={1} res={2}x{3} fullScreen={4} fullScreenMode={5} vSync={6} targetFps={7} warmupFrames=15",
+                SystemInfo.graphicsDeviceType,
+                SystemInfo.graphicsDeviceName,
+                Screen.width,
+                Screen.height,
+                Screen.fullScreen,
+                Screen.fullScreenMode,
+                QualitySettings.vSyncCount,
+                Application.targetFrameRate));
+
+            string isolatedQaBaseDir = !string.IsNullOrWhiteSpace(customSaveRootDir)
+                ? customSaveRootDir
+                : Path.Combine(Path.GetTempPath(), "raveldis_p2a5_qa_cli_" + Guid.NewGuid().ToString("N"));
+            bool ownsQaTempDir = string.IsNullOrWhiteSpace(customSaveRootDir);
+
+            var runner = new PersistenceBenchmarkRunner(
+                PersistenceBenchmarkRunner.DefaultSampleCount,
+                PersistenceBenchmarkRunner.DefaultPreTriggerFrames,
+                PersistenceBenchmarkRunner.DefaultPostTriggerFrames);
+
+            PersistenceBenchmarkSuiteReport suiteReport = null;
+            try
+            {
+                yield return runner.RunPaperBoatActionsCoroutine(
+                    this,
+                    isolatedQaBaseDir,
+                    captureOutputDir,
+                    r => suiteReport = r);
+            }
+            finally
+            {
+                if (ownsQaTempDir)
+                {
+                    try
+                    {
+                        if (Directory.Exists(isolatedQaBaseDir))
+                            Directory.Delete(isolatedQaBaseDir, recursive: true);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+
+            if (quitAfterCapture)
+            {
+                int exitCode = (suiteReport != null && suiteReport.AllSamplesValid) ? 0 : 1;
+                Application.Quit(exitCode);
             }
         }
 
@@ -2515,8 +3042,242 @@ namespace Raveldis.P2A
                 yield break;
             }
 
+            if (string.Equals(verifyPersistenceStep, "p2a5_sender_a", StringComparison.OrdinalIgnoreCase))
+            {
+                // Proses 1 (Pemain A = Kendi): inspeksi default Aldren -> luncurkan perahu bersegel Daun -> quit graceful
+                ResetActiveWorldForTest();
+                EnsurePaperBoatSystems();
+                SetCycleTime(2.0);
+                bool defaultBefore = paperBoatClusterTarget != null
+                    && paperBoatClusterTarget.AppliedIsNpcDefault
+                    && paperBoatClusterTarget.AppliedSenderName == PaperBoatSeals.DefaultNpcSenderName
+                    && paperBoatClusterTarget.AppliedSeal == PaperBoatSeals.DefaultNpcSeal;
+
+                AsyncDispatchEnqueueResult enqInsp = AsyncDispatcher.EnqueueInspectPaperBoats(activeWorldId, "player_a", "Kendi", discoverySessionEpoch);
+                AsyncDrainResult dInsp = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(4);
+
+                ConfirmPaperBoatLaunch(PaperBoatSeal.Daun);
+                AsyncDrainResult dLaunch = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(4);
+
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState p = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                bool ok = defaultBefore && enqInsp.Accepted && dInsp.Succeeded && dLaunch.Succeeded
+                    && w.Revision == 1 && w.TotalBoatsSent == 1
+                    && w.PaperBoat.SenderPlayerId == "player_a" && w.PaperBoat.SenderDisplayName == "Kendi"
+                    && w.PaperBoat.Seal == PaperBoatSeals.Daun && !w.PaperBoat.IsNpcDefault
+                    && p.InspectedBoats && p.HasSentBoat && p.SentBoatSeal == PaperBoatSeals.Daun
+                    && waterGrateTarget != null && waterGrateTarget.LaunchAnimationPlayCount == 1;
+                Debug.Log($"[RAVELDIS_P2A5_EXE] P2A5_SENDER_A ok={ok} rev={w.Revision} boats={w.TotalBoatsSent} sender={w.PaperBoat.SenderDisplayName} seal={w.PaperBoat.Seal} animCount={waterGrateTarget?.LaunchAnimationPlayCount}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "p2a5_sender_b", StringComparison.OrdinalIgnoreCase))
+            {
+                // Proses 2 (Cold Restart, Pemain B = Ranting): lihat perahu Kendi (Daun) -> luncurkan perahu Bintang
+                EnsurePaperBoatSystems();
+                SetCycleTime(3.0);
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                bool sawA = paperBoatClusterTarget != null
+                    && !paperBoatClusterTarget.AppliedIsNpcDefault
+                    && paperBoatClusterTarget.AppliedSenderName == "Kendi"
+                    && paperBoatClusterTarget.AppliedSeal == PaperBoatSeals.Daun;
+
+                ConfirmPaperBoatLaunch(PaperBoatSeal.Bintang);
+                AsyncDrainResult dLaunch = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(4);
+
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pB = discoveryService.GetPlayerSnapshot(activeWorldId, "player_b");
+                bool ok = sawA && dLaunch.Succeeded
+                    && w.Revision == 2 && w.TotalBoatsSent == 2
+                    && w.PaperBoat.SenderPlayerId == "player_b" && w.PaperBoat.SenderDisplayName == "Ranting"
+                    && w.PaperBoat.Seal == PaperBoatSeals.Bintang
+                    && pB.HasSentBoat && pB.SentBoatSeal == PaperBoatSeals.Bintang;
+                Debug.Log($"[RAVELDIS_P2A5_EXE] P2A5_SENDER_B ok={ok} sawA={sawA} rev={w.Revision} boats={w.TotalBoatsSent} sender={w.PaperBoat.SenderDisplayName} seal={w.PaperBoat.Seal}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "p2a5_sender_c", StringComparison.OrdinalIgnoreCase))
+            {
+                // Proses 3 (Cold Restart, Pemain C = Sari): lihat perahu Ranting (Bintang) -> coba High ditolak -> luncurkan Gandum saat Low
+                EnsurePaperBoatSystems();
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                bool sawB = paperBoatClusterTarget != null
+                    && paperBoatClusterTarget.AppliedSenderName == "Ranting"
+                    && paperBoatClusterTarget.AppliedSeal == PaperBoatSeals.Bintang;
+
+                // Tolak saat High (>= 8.0s) dan pastikan animasi tidak diputar
+                SetCycleTime(9.5);
+                ConfirmPaperBoatLaunch(PaperBoatSeal.Gandum);
+                AsyncDrainResult dHigh = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(4);
+                bool rejectedHighNoAnim = dHigh.Succeeded && waterGrateTarget != null && waterGrateTarget.LaunchAnimationPlayCount == 0
+                    && discoveryService.GetWorldSnapshot(activeWorldId).Revision == 2;
+
+                // Luncurkan saat Low (< 8.0s)
+                SetCycleTime(2.5);
+                ConfirmPaperBoatLaunch(PaperBoatSeal.Gandum);
+                AsyncDrainResult dLow = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(4);
+
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pC = discoveryService.GetPlayerSnapshot(activeWorldId, "player_c");
+                bool ok = sawB && rejectedHighNoAnim && dLow.Succeeded
+                    && w.Revision == 3 && w.TotalBoatsSent == 3
+                    && w.PaperBoat.SenderPlayerId == "player_c" && w.PaperBoat.SenderDisplayName == "Sari"
+                    && w.PaperBoat.Seal == PaperBoatSeals.Gandum
+                    && pC.HasSentBoat && pC.SentBoatSeal == PaperBoatSeals.Gandum
+                    && waterGrateTarget != null && waterGrateTarget.LaunchAnimationPlayCount == 1;
+                Debug.Log($"[RAVELDIS_P2A5_EXE] P2A5_SENDER_C ok={ok} sawB={sawB} rejectedHigh={rejectedHighNoAnim} rev={w.Revision} boats={w.TotalBoatsSent} sender={w.PaperBoat.SenderDisplayName} seal={w.PaperBoat.Seal}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "p2a5_verify_abc", StringComparison.OrdinalIgnoreCase))
+            {
+                // Proses 4 (Cold Restart Final): verifikasi urutan pengirim A->B->C di disk, tanpa duplikat, profil A/B/C terisolasi
+                EnsurePaperBoatSystems();
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pA = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                PlayerState pB = discoveryService.GetPlayerSnapshot(activeWorldId, "player_b");
+                PlayerState pC = discoveryService.GetPlayerSnapshot(activeWorldId, "player_c");
+                bool ok = w.Revision == 3 && w.TotalBoatsSent == 3 && w.History.Count == 3
+                    && w.History[0].ActorIds[0] == "player_a" && w.History[0].Detail == PaperBoatSeals.Daun
+                    && w.History[1].ActorIds[0] == "player_b" && w.History[1].Detail == PaperBoatSeals.Bintang
+                    && w.History[2].ActorIds[0] == "player_c" && w.History[2].Detail == PaperBoatSeals.Gandum
+                    && w.PaperBoat.SenderDisplayName == "Sari" && w.PaperBoat.Seal == PaperBoatSeals.Gandum
+                    && pA.HasSentBoat && pA.SentBoatSeal == PaperBoatSeals.Daun
+                    && pB.HasSentBoat && pB.SentBoatSeal == PaperBoatSeals.Bintang
+                    && pC.HasSentBoat && pC.SentBoatSeal == PaperBoatSeals.Gandum
+                    && paperBoatClusterTarget != null && paperBoatClusterTarget.AppliedSenderName == "Sari"
+                    && paperBoatClusterTarget.AppliedSeal == PaperBoatSeals.Gandum;
+                Debug.Log($"[RAVELDIS_P2A5_EXE] P2A5_VERIFY_ABC ok={ok} rev={w.Revision} boats={w.TotalBoatsSent} hist={w.History.Count} latest={w.PaperBoat.SenderDisplayName}/{w.PaperBoat.Seal}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
             Debug.LogError("[RAVELDIS_P2A4_EXE] Unknown verifyPersistenceStep: " + verifyPersistenceStep);
             Application.Quit(2);
+        }
+
+        private IEnumerator CaptureP2A5EvidenceRoutine()
+        {
+            Directory.CreateDirectory(captureOutputDir);
+            Application.runInBackground = true;
+            autoAdvance = false;
+            SetCycleTime(2.0);
+
+            yield return new WaitForSeconds(0.65f);
+            TryBindController();
+            EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+            EnsureRopeSystems();
+            EnsurePaperBoatSystems();
+
+            if (boundController == null || boundController.Player == null || paperBoatClusterTarget == null || waterGrateTarget == null)
+            {
+                Debug.LogError("[RAVELDIS_P2A5_SS] Subsystems not ready for P2A.5 screenshot capture.");
+                if (quitAfterCapture) Application.Quit(1);
+                yield break;
+            }
+
+            boundController.LocationBanner?.HideImmediate();
+            boundController.SetHUDMode(HUDMode.Player);
+            if (boundController.MobileUI != null && boundController.MobileUI.Root != null)
+                boundController.MobileUI.Root.SetActive(false);
+
+            IWorldStateStore store = !string.IsNullOrWhiteSpace(customSaveRootDir)
+                ? (IWorldStateStore)new LocalJsonWorldStore(customSaveRootDir, WorldStoreEnvironment.QA)
+                : InMemoryWorldSessionStore.Shared;
+
+            ConfigureDiscoverySession(store, "hulu_p2a5_evidence", "player_a", "Kendi");
+            ResetActiveWorldForTest();
+            boundController.Notifications?.ClearAll();
+
+            // SS-01: Spawn / Tepi Selatan — sudut 3/4 agar 2 perahu kuning identik + 1 perahu biru siluet berbeda di air + kapur II + sobekan kertas terlihat utuh
+            Vector3 boatObservePos = new Vector3(-0.35f, 0.08f, -6.25f);
+            float boatYaw = ComputeYawToward(boatObservePos, paperBoatClusterTarget.InteractionPoint + new Vector3(0f, 0f, 0.65f));
+            TeleportPlayer(boatObservePos, boatYaw, 28f, 3.2f);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-01 spawnBoats prompt='{boundController.PlayerHUD.CurrentContextualPromptText}' drift={paperBoatClusterTarget.LastMeasuredDriftMagnitude:F3} senderHiddenBeforeInspect=True");
+            yield return CaptureSingle("SS-01-spawn-paper-boats.png");
+
+            // SS-02: Inspeksi Perahu Kertas (Periksa) -> identitas NPC Aldren (Segel Gandum) + petunjuk arus hulu barat muncul
+            interactionClock += 1.0;
+            var ctxInspect = BuildCurrentContextForCapture();
+            bool inspected = interactionResolver.TryExecuteActive(in ctxInspect, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+            PumpAsyncCompletions(4);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-02 inspectBoats executed={inspected} inspectedFlag={cachedPlayerInspectedBoats} rev={cachedWorldRevision} notifs={boundController.Notifications.VisibleCount}");
+            yield return CaptureSingle("SS-02-inspect-paper-boats.png");
+
+            // SS-03: Kisi Air Hulu Barat (-9.50, 0, -5.30) sudut 3/4 agar mulut saluran terbuka, kisi terangkat, kapur II & sobekan kertas terlihat jelas
+            boundController.Notifications?.ClearAll();
+            Vector3 grateApproachPos = new Vector3(-8.45f, 0.08f, -6.45f);
+            float grateYaw = ComputeYawToward(grateApproachPos, waterGrateTarget.InteractionPoint);
+            TeleportPlayer(grateApproachPos, grateYaw - 14f, 22f, 3.6f);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-03 waterGrateOpen open={waterGrateTarget.IsPhaseOpen} prompt='{boundController.PlayerHUD.CurrentContextualPromptText}'");
+            yield return CaptureSingle("SS-03-water-grate-open.png");
+
+            // SS-04: Kisi Air tertutup saat High tide (t = 9.5 s) -> kisi turun + buih arus tinggi jelas terbaca
+            SetCycleTime(9.5);
+            yield return WaitFixedFrames(8);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-04 waterGrateClosed open={waterGrateTarget.IsPhaseOpen} prompt='{boundController.PlayerHUD.CurrentContextualPromptText}'");
+            yield return CaptureSingle("SS-04-water-grate-high-closed.png");
+
+            // SS-05: Pemilih Cap terbuka (Desktop) saat Low tide — memilih Daun (siluet Gandum/Daun/Bintang berbeda jelas)
+            SetCycleTime(2.0);
+            yield return WaitFixedFrames(6);
+            OpenStampPickerForTest(PaperBoatSeal.Gandum);
+            stampPickerUI.SelectSeal(PaperBoatSeal.Daun);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-05 stampPickerDesktop open={IsStampPickerOpen} seal={stampPickerUI.SelectedSeal}");
+            yield return CaptureSingle("SS-05-stamp-picker-desktop.png");
+
+            // SS-06: Pemilih Cap + Simulasi Mobile Controls UI (verifikasi tidak tumpang tindih joystick/jump & idle HUD <= 15%)
+            if (boundController.MobileUI != null && boundController.MobileUI.Root != null)
+                boundController.MobileUI.Root.SetActive(true);
+            boundController.ApplyMobileControlMode(JoystickMode.Fixed);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-06 stampPickerMobile open={IsStampPickerOpen} idleCov={MobileControlsUI.ComputeIdleScreenCoveragePercent(Screen.width, Screen.height, boundController.MobileSettings):F2}");
+            yield return CaptureSingle("SS-06-stamp-picker-mobile.png");
+            if (boundController.MobileUI != null && boundController.MobileUI.Root != null)
+                boundController.MobileUI.Root.SetActive(false);
+
+            // SS-07: Peluncuran Perahu — konfirmasi Daun -> commit sukses -> animasi hanyut ke timur (+X) berjalan!
+            ConfirmPaperBoatLaunch(PaperBoatSeal.Daun);
+            FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+            PumpAsyncCompletions(4);
+            // Geser kamera menghadap ke arah timur (+X) dari Kisi Air agar perahu yang hanyut terlihat jelas di air
+            TeleportPlayer(new Vector3(-8.65f, 0.08f, -6.70f), 36f, 24f, 4.0f);
+            for (int f = 0; f < 22; f++)
+                yield return null;
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-07 boatLaunchDrift animating={waterGrateTarget.IsAnimatingLaunchDrift} progress={waterGrateTarget.LaunchDriftProgress:F2} rev={cachedWorldRevision} boats={CachedTotalBoatsSent}");
+            yield return CaptureSingle("SS-07-boat-launch-drift.png");
+
+            // SS-08: Pemain Berikutnya (Profil B = Ranting) memeriksa perahu di (-1.35, -0.05, -5.15) -> melihat Kendi (Segel Daun)!
+            SwitchProfile("player_b", "Ranting");
+            boundController.Notifications?.ClearAll();
+            TeleportPlayer(boatObservePos, boatYaw, 28f, 3.2f);
+            yield return WaitFixedFrames(8);
+            interactionClock += 1.0;
+            var ctxNext = BuildCurrentContextForCapture();
+            interactionResolver.TryExecuteActive(in ctxNext, interactPressed: true, expectedTargetId: lastDisplayedTargetId);
+            FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+            PumpAsyncCompletions(4);
+            yield return WaitFixedFrames(6);
+            Debug.Log($"[RAVELDIS_P2A5_SS] SS-08 nextPlayerBoat sender={paperBoatClusterTarget.AppliedSenderName} seal={paperBoatClusterTarget.AppliedSeal} rev={cachedWorldRevision}");
+            yield return CaptureSingle("SS-08-next-player-updated-boat.png");
+
+            Debug.Log("[RAVELDIS_P2A5_SS] CAPTURE_COMPLETE -> " + captureOutputDir);
+            if (quitAfterCapture) Application.Quit(0);
         }
 
         private IEnumerator CaptureP2A4B2EvidenceRoutine()

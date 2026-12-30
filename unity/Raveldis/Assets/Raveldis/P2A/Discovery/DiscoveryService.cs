@@ -925,6 +925,372 @@ namespace Raveldis.P2A.Discovery
                 playerSyncPending: playerSyncPending);
         }
 
+        public const double PaperBoatRiverCycleSeconds = 12.0;
+        public const double PaperBoatLaunchOpenCutoffSeconds = 8.0;
+
+        /// <summary>
+        /// Memeriksa perahu kertas di dermaga Hulu Laren.
+        /// Hanya memutasi PlayerState.InspectedBoats = true; tidak pernah memutasi WorldState atau Revision.
+        /// </summary>
+        public BoardSubmissionResult InspectPaperBoats(
+            string worldId,
+            string playerId,
+            string displayName = null)
+        {
+            string safeWorldId = SanitizeIdentifier(worldId);
+            string safePlayerId = SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(safeWorldId) || string.IsNullOrEmpty(safePlayerId))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.InspectBoats,
+                    routeStage: RouteStage.Unreported,
+                    revision: 0,
+                    message: "Identitas dunia atau pemain tidak valid.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            if (transactionalStore != null)
+                return InspectPaperBoatsTransactional(safeWorldId, safePlayerId, displayName);
+
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldStatus, out bool worldReadOnly);
+            if (worldStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InspectBoats, world, null, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+            if (worldStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InspectBoats, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InspectBoats, world, null, "Gagal membaca penyimpanan dunia.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerStatus, out bool playerReadOnly);
+            if (playerStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InspectBoats, world, player, "Penyimpanan profil sedang sibuk. Coba lagi sesaat.");
+            if (playerStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InspectBoats, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InspectBoats, world, player, "Gagal membaca penyimpanan profil.");
+
+            bool reconciled = ApplyIdempotentReconciliation(world, player);
+            string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+            bool nameChanged = !string.Equals(player.DisplayName, resolvedName, StringComparison.Ordinal);
+            bool newlyInspected = !player.InspectedBoats;
+            bool playerSyncPending = false;
+
+            if (newlyInspected || reconciled || nameChanged)
+            {
+                player.DisplayName = resolvedName;
+                player.InspectedBoats = true;
+                player.UpdatedAtUtc = FormatUtcNow();
+                StoreOperationStatus saveStatus = SavePlayerInternal(player);
+                if (saveStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.InspectBoats, world, player, "Penyimpanan profil sedang sibuk. Coba lagi sesaat.");
+                if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InspectBoats, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (saveStatus != StoreOperationStatus.Ok)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InspectBoats, world, player, "Gagal menyimpan status pemeriksaan perahu.");
+            }
+
+            return new BoardSubmissionResult(
+                DiscoveryOutcome.Inspected,
+                succeeded: true,
+                mutatedWorld: false,
+                actionId: DiscoveryActionIds.InspectBoats,
+                routeStage: world.RouteStage,
+                revision: world.Revision,
+                message: FormatPaperBoatInspectionMessage(world),
+                worldSnapshot: world.Clone(),
+                playerSnapshot: player.Clone(),
+                playerSyncPending: playerSyncPending);
+        }
+
+        /// <summary>
+        /// Overload string untuk LaunchPaperBoat (memvalidasi 3 segel bawaan resmi: Gandum, Daun, Bintang).
+        /// </summary>
+        public BoardSubmissionResult LaunchPaperBoat(
+            string worldId,
+            string playerId,
+            string sealName,
+            double southPhaseSeconds,
+            string displayName = null,
+            int? expectedRevision = null)
+        {
+            if (!PaperBoatSeals.TryParse(sealName, out PaperBoatSeal parsedSeal))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: RouteStage.Unreported,
+                    revision: expectedRevision ?? 0,
+                    message: "Segel perahu tidak dikenal. Pilih Gandum, Daun, atau Bintang.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            return LaunchPaperBoat(worldId, playerId, parsedSeal, southPhaseSeconds, displayName, expectedRevision);
+        }
+
+        /// <summary>
+        /// Meluncurkan satu perahu kertas per karakter dengan segel bawaan (Gandum, Daun, Bintang).
+        /// Independen terhadap RouteStage, ditolak jika southPhase >= 8 detik pada siklus 12 detik,
+        /// menaikkan Revision sebesar 1 tanpa mengubah RouteStage, menjaga maksimal 16 entri launch_boat
+        /// di WorldState.History, melindungi seluruh milestone permanen, dan melakukan sinkronisasi
+        /// profil durabel sebelum eviction di bawah WorldLockScope yang sama.
+        /// </summary>
+        public BoardSubmissionResult LaunchPaperBoat(
+            string worldId,
+            string playerId,
+            PaperBoatSeal seal,
+            double southPhaseSeconds,
+            string displayName = null,
+            int? expectedRevision = null)
+        {
+            string safeWorldId = SanitizeIdentifier(worldId);
+            string safePlayerId = SanitizeIdentifier(playerId);
+            if (string.IsNullOrEmpty(safeWorldId) || string.IsNullOrEmpty(safePlayerId) || !PaperBoatSeals.IsValid(seal))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: RouteStage.Unreported,
+                    revision: expectedRevision ?? 0,
+                    message: "Parameter peluncuran perahu kertas tidak valid.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            if (double.IsNaN(southPhaseSeconds) || double.IsInfinity(southPhaseSeconds) || southPhaseSeconds < 0.0)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedInvalidArgument,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: RouteStage.Unreported,
+                    revision: expectedRevision ?? 0,
+                    message: "Fase arus selatan tidak valid.",
+                    worldSnapshot: null,
+                    playerSnapshot: null);
+            }
+
+            string canonicalSeal = PaperBoatSeals.ToCanonicalString(seal);
+
+            if (transactionalStore != null)
+                return LaunchPaperBoatTransactional(safeWorldId, safePlayerId, canonicalSeal, southPhaseSeconds, displayName, expectedRevision);
+
+            WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldStatus, out bool worldReadOnly);
+            if (worldStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.LaunchBoat, world, null, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.");
+            if (worldStatus == StoreOperationStatus.ReadOnlyFutureSchema || worldReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (worldStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, null, "Gagal membaca penyimpanan dunia.");
+
+            PlayerState player = LoadPlayerInternal(safeWorldId, safePlayerId, out StoreOperationStatus playerStatus, out bool playerReadOnly);
+            if (playerStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.LaunchBoat, world, player, "Penyimpanan profil sedang sibuk. Coba lagi sesaat.");
+            if (playerStatus == StoreOperationStatus.ReadOnlyFutureSchema || playerReadOnly)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+            if (playerStatus == StoreOperationStatus.IoError)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, player, "Gagal membaca penyimpanan profil.");
+
+            if (ApplyIdempotentReconciliation(world, player))
+            {
+                player.UpdatedAtUtc = FormatUtcNow();
+                SavePlayerInternal(player);
+            }
+
+            if (!IsPaperBoatLaunchPhaseOpen(southPhaseSeconds))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedWrongPhase,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Kisi saluran tertutup saat arus tinggi. Tunggu arus surut untuk meluncurkan perahu.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+            int baseRevision = expectedRevision ?? world.Revision;
+            if (world.Revision != baseRevision)
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedStaleRevision,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Status dunia telah berubah. Periksa kembali catatan terbaru.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            if (player.HasSentBoat || player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+            {
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedDuplicateSubmission,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: world.RouteStage,
+                    revision: world.Revision,
+                    message: "Karakter ini sudah pernah meluncurkan perahu kertas.",
+                    worldSnapshot: world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            string nowUtc = FormatUtcNow();
+            WorldState candidateWorld = world.Clone();
+            if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                candidateWorld.CreatedAtUtc = nowUtc;
+
+            List<ContributionHistoryEntry> evictedEntries = CollectAndTrimLaunchBoatHistory(candidateWorld);
+            for (int i = 0; i < evictedEntries.Count; i++)
+            {
+                ContributionHistoryEntry evicted = evictedEntries[i];
+                string evictedPlayerId = evicted != null && evicted.ActorIds != null && evicted.ActorIds.Count > 0
+                    ? SanitizeIdentifier(evicted.ActorIds[0])
+                    : string.Empty;
+                if (string.IsNullOrEmpty(evictedPlayerId) || string.Equals(evictedPlayerId, safePlayerId, StringComparison.Ordinal))
+                    continue;
+
+                PlayerState evictedPlayer = LoadPlayerInternal(safeWorldId, evictedPlayerId, out StoreOperationStatus evLoadStatus, out bool evReadOnly);
+                if (evLoadStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.LaunchBoat, world, player, "Penyimpanan profil pengirim lama sedang sibuk. Coba lagi sesaat.");
+                if (evLoadStatus == StoreOperationStatus.ReadOnlyFutureSchema || evReadOnly)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, player, "Profil pengirim lama hanya-baca sehingga riwayat tidak dapat digeser.");
+                if (evLoadStatus == StoreOperationStatus.IoError)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, player, "Gagal menyinkronkan profil pengirim lama sebelum pemangkasan riwayat.");
+
+                bool evMutated = ApplyEvictedLaunchBoatProof(world, evicted, evictedPlayer);
+                if (evMutated)
+                {
+                    evictedPlayer.UpdatedAtUtc = nowUtc;
+                    StoreOperationStatus evSaveStatus = SavePlayerInternal(evictedPlayer);
+                    if (evSaveStatus != StoreOperationStatus.Ok)
+                    {
+                        DiscoveryOutcome evOutcome = evSaveStatus == StoreOperationStatus.StoreBusy
+                            ? DiscoveryOutcome.RejectedStoreBusy
+                            : DiscoveryOutcome.RejectedStoreFailure;
+                        return BuildStoreRejection(evOutcome, DiscoveryActionIds.LaunchBoat, world, player, "Gagal mengamankan profil pengirim lama sebelum pemangkasan riwayat.");
+                    }
+                }
+            }
+
+            candidateWorld.Revision = baseRevision + 1;
+            candidateWorld.UpdatedAtUtc = nowUtc;
+            candidateWorld.TotalBoatsSent = world.TotalBoatsSent + 1;
+            candidateWorld.PaperBoat = new PaperBoatState
+            {
+                SenderPlayerId = safePlayerId,
+                SenderDisplayName = resolvedName,
+                Seal = canonicalSeal,
+                LaunchedAtUtc = nowUtc,
+                IsNpcDefault = false
+            };
+            int nextSeq = ComputeNextHistorySeq(world, candidateWorld.Revision);
+            candidateWorld.History.Add(new ContributionHistoryEntry
+            {
+                Seq = nextSeq,
+                EventType = DiscoveryActionIds.LaunchBoat,
+                ActorIds = new List<string> { safePlayerId },
+                ActorNames = new List<string> { resolvedName },
+                AtUtc = nowUtc,
+                Detail = canonicalSeal
+            });
+
+            if (!TrySaveWorldInternal(candidateWorld, baseRevision, out WorldState committedWorld, out StoreOperationStatus saveStatus))
+            {
+                if (saveStatus == StoreOperationStatus.StoreBusy)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.LaunchBoat, world, player, "Penyimpanan dunia sedang sibuk. Perahu belum diluncurkan.");
+                if (saveStatus == StoreOperationStatus.ReadOnlyFutureSchema)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, committedWorld ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                if (saveStatus != StoreOperationStatus.StaleRevision)
+                    return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, committedWorld ?? world, player, "Gagal menyimpan peluncuran perahu kertas.");
+
+                WorldState latest = committedWorld ?? store.LoadWorld(safeWorldId);
+                if (latest != null && ApplyIdempotentReconciliation(latest, player))
+                {
+                    player.UpdatedAtUtc = FormatUtcNow();
+                    SavePlayerInternal(player);
+                }
+
+                return new BoardSubmissionResult(
+                    DiscoveryOutcome.RejectedStaleRevision,
+                    succeeded: false,
+                    mutatedWorld: false,
+                    actionId: DiscoveryActionIds.LaunchBoat,
+                    routeStage: latest != null ? latest.RouteStage : world.RouteStage,
+                    revision: latest != null ? latest.Revision : world.Revision,
+                    message: "Status dunia telah berubah. Periksa kembali catatan terbaru.",
+                    worldSnapshot: latest != null ? latest.Clone() : world.Clone(),
+                    playerSnapshot: player.Clone());
+            }
+
+            transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+            player.DisplayName = resolvedName;
+            player.HasSentBoat = true;
+            player.SentBoatSeal = canonicalSeal;
+            if (!player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                player.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+            player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+            player.UpdatedAtUtc = nowUtc;
+            StoreOperationStatus playerSaveStatus = SavePlayerInternal(player);
+            bool playerSyncPending = playerSaveStatus != StoreOperationStatus.Ok;
+
+            string launchMsg = "Perahu kertas bersegel " + canonicalSeal + " diluncurkan oleh " + resolvedName + ".";
+            if (playerSyncPending)
+                launchMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+            return new BoardSubmissionResult(
+                DiscoveryOutcome.Success,
+                succeeded: true,
+                mutatedWorld: true,
+                actionId: DiscoveryActionIds.LaunchBoat,
+                routeStage: committedWorld.RouteStage,
+                revision: committedWorld.Revision,
+                message: launchMsg,
+                worldSnapshot: committedWorld.Clone(),
+                playerSnapshot: player.Clone(),
+                playerSyncPending: playerSyncPending);
+        }
+
+        public static bool IsPaperBoatLaunchPhaseOpen(double southPhaseSeconds)
+        {
+            if (double.IsNaN(southPhaseSeconds) || double.IsInfinity(southPhaseSeconds) || southPhaseSeconds < 0.0)
+                return false;
+
+            double normalized = southPhaseSeconds % PaperBoatRiverCycleSeconds;
+            if (normalized >= PaperBoatRiverCycleSeconds)
+                normalized = 0.0;
+            return normalized < PaperBoatLaunchOpenCutoffSeconds;
+        }
+
+        public static string FormatPaperBoatInspectionMessage(WorldState world)
+        {
+            PaperBoatState boat = world != null && world.PaperBoat != null && !world.PaperBoat.IsEmpty()
+                ? world.PaperBoat
+                : PaperBoatState.CreateNpcDefault();
+            string sender = string.IsNullOrWhiteSpace(boat.SenderDisplayName)
+                ? PaperBoatSeals.DefaultNpcSenderName
+                : boat.SenderDisplayName;
+            string seal = PaperBoatSeals.IsValid(boat.Seal)
+                ? PaperBoatSeals.Normalize(boat.Seal)
+                : PaperBoatSeals.DefaultNpcSeal;
+            return "Perahu terakhir dari " + sender + " (Segel " + seal + ").";
+        }
+
         public static string FormatBoardInspectionMessage(bool isNorthBoard, WorldState world)
         {
             RouteStage stage = world != null ? world.RouteStage : RouteStage.Unreported;
@@ -1179,9 +1545,184 @@ namespace Raveldis.P2A.Discovery
                 }
             }
 
+            if (world.PaperBoat != null &&
+                !world.PaperBoat.IsNpcDefault &&
+                string.Equals(world.PaperBoat.SenderPlayerId, playerId, StringComparison.Ordinal))
+            {
+                if (!player.HasSentBoat)
+                {
+                    player.HasSentBoat = true;
+                    mutated = true;
+                }
+                if (string.IsNullOrWhiteSpace(player.SentBoatSeal) && PaperBoatSeals.IsValid(world.PaperBoat.Seal))
+                {
+                    player.SentBoatSeal = PaperBoatSeals.Normalize(world.PaperBoat.Seal);
+                    mutated = true;
+                }
+                if (!player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                {
+                    player.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+                    mutated = true;
+                }
+            }
+
+            if (world.History != null)
+            {
+                for (int i = 0; i < world.History.Count; i++)
+                {
+                    ContributionHistoryEntry entry = world.History[i];
+                    if (entry == null || !string.Equals(entry.EventType, DiscoveryActionIds.LaunchBoat, StringComparison.Ordinal))
+                        continue;
+
+                    if (entry.ActorIds == null)
+                        continue;
+
+                    bool matched = false;
+                    for (int j = 0; j < entry.ActorIds.Count; j++)
+                    {
+                        if (string.Equals(entry.ActorIds[j], playerId, StringComparison.Ordinal))
+                        {
+                            matched = true;
+                            break;
+                        }
+                    }
+
+                    if (!matched)
+                        continue;
+
+                    if (!player.HasSentBoat)
+                    {
+                        player.HasSentBoat = true;
+                        mutated = true;
+                    }
+                    if (string.IsNullOrWhiteSpace(player.SentBoatSeal) && PaperBoatSeals.IsValid(entry.Detail))
+                    {
+                        player.SentBoatSeal = PaperBoatSeals.Normalize(entry.Detail);
+                        mutated = true;
+                    }
+                    if (!player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                    {
+                        player.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+                        mutated = true;
+                    }
+                }
+            }
+
+            if (player.HasSentBoat && !player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+            {
+                player.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+                mutated = true;
+            }
+            else if (!player.HasSentBoat && player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+            {
+                player.HasSentBoat = true;
+                mutated = true;
+            }
+
             if (world.Revision > player.LastSyncedWorldRevision)
             {
                 player.LastSyncedWorldRevision = world.Revision;
+                mutated = true;
+            }
+
+            return mutated;
+        }
+
+        private static int ComputeNextHistorySeq(WorldState world, int candidateRevision)
+        {
+            int maxSeq = 0;
+            if (world != null && world.History != null)
+            {
+                for (int i = 0; i < world.History.Count; i++)
+                {
+                    if (world.History[i] != null && world.History[i].Seq > maxSeq)
+                        maxSeq = world.History[i].Seq;
+                }
+            }
+
+            int next = maxSeq + 1;
+            return candidateRevision > next ? candidateRevision : next;
+        }
+
+        private static List<ContributionHistoryEntry> CollectAndTrimLaunchBoatHistory(WorldState candidateWorld)
+        {
+            var evicted = new List<ContributionHistoryEntry>();
+            if (candidateWorld == null || candidateWorld.History == null)
+                return evicted;
+
+            int launchBoatCount = 0;
+            for (int i = 0; i < candidateWorld.History.Count; i++)
+            {
+                ContributionHistoryEntry entry = candidateWorld.History[i];
+                if (entry != null && string.Equals(entry.EventType, DiscoveryActionIds.LaunchBoat, StringComparison.Ordinal))
+                    launchBoatCount++;
+            }
+
+            while (launchBoatCount >= WorldState.MaxLaunchBoatHistoryEntries)
+            {
+                int oldestBoatIndex = -1;
+                for (int i = 0; i < candidateWorld.History.Count; i++)
+                {
+                    ContributionHistoryEntry entry = candidateWorld.History[i];
+                    if (entry != null && string.Equals(entry.EventType, DiscoveryActionIds.LaunchBoat, StringComparison.Ordinal))
+                    {
+                        oldestBoatIndex = i;
+                        break;
+                    }
+                }
+
+                if (oldestBoatIndex < 0)
+                    break;
+
+                evicted.Add(candidateWorld.History[oldestBoatIndex]);
+                candidateWorld.History.RemoveAt(oldestBoatIndex);
+                launchBoatCount--;
+            }
+
+            return evicted;
+        }
+
+        private static bool ApplyEvictedLaunchBoatProof(WorldState world, ContributionHistoryEntry evictedEntry, PlayerState evictedPlayer)
+        {
+            if (evictedEntry == null || evictedPlayer == null)
+                return false;
+
+            bool mutated = ApplyIdempotentReconciliation(world, evictedPlayer);
+
+            if (!evictedPlayer.HasSentBoat)
+            {
+                evictedPlayer.HasSentBoat = true;
+                mutated = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(evictedPlayer.SentBoatSeal) && PaperBoatSeals.IsValid(evictedEntry.Detail))
+            {
+                evictedPlayer.SentBoatSeal = PaperBoatSeals.Normalize(evictedEntry.Detail);
+                mutated = true;
+            }
+
+            if (!evictedPlayer.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+            {
+                evictedPlayer.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+                mutated = true;
+            }
+
+            if (evictedEntry.ActorNames != null &&
+                evictedEntry.ActorNames.Count > 0 &&
+                !string.IsNullOrWhiteSpace(evictedEntry.ActorNames[0]) &&
+                string.Equals(evictedPlayer.DisplayName, PlayerState.DefaultDisplayName, StringComparison.Ordinal))
+            {
+                string sanitized = SanitizeDisplayName(evictedEntry.ActorNames[0]);
+                if (!string.Equals(evictedPlayer.DisplayName, sanitized, StringComparison.Ordinal))
+                {
+                    evictedPlayer.DisplayName = sanitized;
+                    mutated = true;
+                }
+            }
+
+            if (world != null && world.Revision > evictedPlayer.LastSyncedWorldRevision)
+            {
+                evictedPlayer.LastSyncedWorldRevision = world.Revision;
                 mutated = true;
             }
 
@@ -1874,6 +2415,281 @@ namespace Raveldis.P2A.Discovery
             return txResult.Executed
                 ? txResult.Value
                 : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.InstallRope, "Penyimpanan dunia sedang sibuk. Pemasangan jalur tali dibatalkan.", "Gagal membaca penyimpanan dunia. Jalur tali belum dipasang.");
+        }
+
+        private BoardSubmissionResult InspectPaperBoatsTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string displayName)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InspectBoats, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InspectBoats, world, null, "Gagal membaca penyimpanan dunia.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InspectBoats, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InspectBoats, world, player, "Gagal membaca penyimpanan profil.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+                    bool nameChanged = !string.Equals(player.DisplayName, resolvedName, StringComparison.Ordinal);
+                    bool newlyInspected = !player.InspectedBoats;
+
+                    if (newlyInspected || reconciled || nameChanged)
+                    {
+                        player.DisplayName = resolvedName;
+                        player.InspectedBoats = true;
+                        player.UpdatedAtUtc = FormatUtcNow();
+
+                        StoreSaveResult<PlayerState> saveRes = tx.TryCommitPlayerUnlocked(
+                            player,
+                            worldAlreadyValidatedWritable: true,
+                            playerAlreadyValidatedWritable: true);
+
+                        if (!saveRes.Succeeded || saveRes.Status != StoreOperationStatus.Ok)
+                        {
+                            DiscoveryOutcome outcome = saveRes.Status == StoreOperationStatus.ReadOnlyFutureSchema
+                                ? DiscoveryOutcome.RejectedReadOnlyFutureSchema
+                                : DiscoveryOutcome.RejectedStoreFailure;
+                            return BuildStoreRejection(outcome, DiscoveryActionIds.InspectBoats, world, player, "Gagal menyimpan status pemeriksaan perahu.");
+                        }
+                    }
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Inspected,
+                        succeeded: true,
+                        mutatedWorld: false,
+                        actionId: DiscoveryActionIds.InspectBoats,
+                        routeStage: world.RouteStage,
+                        revision: world.Revision,
+                        message: FormatPaperBoatInspectionMessage(world),
+                        worldSnapshot: world.Clone(),
+                        playerSnapshot: player.Clone(),
+                        playerSyncPending: false);
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.InspectBoats, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.", "Gagal membaca penyimpanan dunia.");
+        }
+
+        private BoardSubmissionResult LaunchPaperBoatTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string canonicalSeal,
+            double southPhaseSeconds,
+            string displayName,
+            int? expectedRevision)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, null, "Gagal membaca penyimpanan dunia.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, player, "Gagal membaca penyimpanan profil.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+
+                    if (!IsPaperBoatLaunchPhaseOpen(southPhaseSeconds))
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedWrongPhase,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.LaunchBoat,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Kisi saluran tertutup saat arus tinggi. Tunggu arus surut untuk meluncurkan perahu.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+                    int baseRevision = expectedRevision ?? world.Revision;
+                    if (world.Revision != baseRevision)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.LaunchBoat,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Status dunia telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (player.HasSentBoat || player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.LaunchBoat,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Karakter ini sudah pernah meluncurkan perahu kertas.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string nowUtc = FormatUtcNow();
+                    WorldState candidateWorld = world.Clone();
+                    if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                        candidateWorld.CreatedAtUtc = nowUtc;
+
+                    // Pre-eviction durable profile sync di bawah WorldLockScope yang sama:
+                    // pastikan pengirim lama yang akan di-evict dari history memiliki HasSentBoat=true durabel di disk
+                    // sebelum WorldState baru di-commit, sehingga bukti torn-write tidak pernah hilang.
+                    List<ContributionHistoryEntry> evictedEntries = CollectAndTrimLaunchBoatHistory(candidateWorld);
+                    for (int i = 0; i < evictedEntries.Count; i++)
+                    {
+                        ContributionHistoryEntry evicted = evictedEntries[i];
+                        string evictedPlayerId = evicted != null && evicted.ActorIds != null && evicted.ActorIds.Count > 0
+                            ? SanitizeIdentifier(evicted.ActorIds[0])
+                            : string.Empty;
+                        if (string.IsNullOrEmpty(evictedPlayerId) || string.Equals(evictedPlayerId, safePlayerId, StringComparison.Ordinal))
+                            continue;
+
+                        StoreLoadResult<PlayerState> evLoad = tx.LoadPlayerUnlocked(safeWorldId, evictedPlayerId);
+                        if (evLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || evLoad.IsReadOnly)
+                        {
+                            PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, world, player, "Profil pengirim lama hanya-baca sehingga riwayat tidak dapat digeser.");
+                        }
+                        if (evLoad.Status == StoreOperationStatus.IoError)
+                        {
+                            PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, world, player, "Gagal membaca profil pengirim lama sebelum pemangkasan riwayat.");
+                        }
+
+                        PlayerState evictedPlayer = evLoad.Value ?? PlayerState.CreateDefault(safeWorldId, evictedPlayerId);
+                        bool evMutated = ApplyEvictedLaunchBoatProof(world, evicted, evictedPlayer);
+                        if (evLoad.IsFreshDefault || evMutated)
+                        {
+                            evictedPlayer.UpdatedAtUtc = nowUtc;
+                            StoreSaveResult<PlayerState> evSave = tx.TryCommitPlayerUnlocked(
+                                evictedPlayer,
+                                worldAlreadyValidatedWritable: true,
+                                playerAlreadyValidatedWritable: true);
+                            if (!evSave.Succeeded || evSave.Status != StoreOperationStatus.Ok)
+                            {
+                                PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                                DiscoveryOutcome evOutcome = evSave.Status == StoreOperationStatus.ReadOnlyFutureSchema
+                                    ? DiscoveryOutcome.RejectedReadOnlyFutureSchema
+                                    : DiscoveryOutcome.RejectedStoreFailure;
+                                return BuildStoreRejection(evOutcome, DiscoveryActionIds.LaunchBoat, world, player, "Gagal menyinkronkan profil pengirim lama sebelum pemangkasan riwayat.");
+                            }
+                        }
+                    }
+
+                    candidateWorld.Revision = baseRevision + 1;
+                    candidateWorld.UpdatedAtUtc = nowUtc;
+                    candidateWorld.TotalBoatsSent = world.TotalBoatsSent + 1;
+                    candidateWorld.PaperBoat = new PaperBoatState
+                    {
+                        SenderPlayerId = safePlayerId,
+                        SenderDisplayName = resolvedName,
+                        Seal = canonicalSeal,
+                        LaunchedAtUtc = nowUtc,
+                        IsNpcDefault = false
+                    };
+                    int nextSeq = ComputeNextHistorySeq(world, candidateWorld.Revision);
+                    candidateWorld.History.Add(new ContributionHistoryEntry
+                    {
+                        Seq = nextSeq,
+                        EventType = DiscoveryActionIds.LaunchBoat,
+                        ActorIds = new List<string> { safePlayerId },
+                        ActorNames = new List<string> { resolvedName },
+                        AtUtc = nowUtc,
+                        Detail = canonicalSeal
+                    });
+
+                    StoreSaveResult<WorldState> worldSave = tx.TryCommitWorldUnlocked(candidateWorld, baseRevision, world);
+                    if (!worldSave.Succeeded)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        if (worldSave.Status == StoreOperationStatus.ReadOnlyFutureSchema)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.LaunchBoat, worldSave.LatestSnapshot ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                        if (worldSave.Status != StoreOperationStatus.StaleRevision)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.LaunchBoat, worldSave.LatestSnapshot ?? world, player, "Gagal menyimpan peluncuran perahu kertas.");
+
+                        WorldState latest = worldSave.LatestSnapshot ?? world;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.LaunchBoat,
+                            routeStage: latest.RouteStage,
+                            revision: latest.Revision,
+                            message: "Status dunia telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: latest.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    WorldState committedWorld = worldSave.LatestSnapshot ?? candidateWorld;
+
+                    transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+                    player.DisplayName = resolvedName;
+                    player.HasSentBoat = true;
+                    player.SentBoatSeal = canonicalSeal;
+                    if (!player.HasSubmittedRole(DiscoveryActionIds.LaunchBoat))
+                        player.SubmittedRoles.Add(DiscoveryActionIds.LaunchBoat);
+                    player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+                    player.UpdatedAtUtc = nowUtc;
+
+                    StoreSaveResult<PlayerState> playerSave = tx.TryCommitPlayerUnlocked(
+                        player,
+                        worldAlreadyValidatedWritable: true,
+                        playerAlreadyValidatedWritable: true);
+                    bool playerSyncPending = !playerSave.Succeeded || playerSave.Status != StoreOperationStatus.Ok;
+
+                    string launchMsg = "Perahu kertas bersegel " + canonicalSeal + " diluncurkan oleh " + resolvedName + ".";
+                    if (playerSyncPending)
+                        launchMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Success,
+                        succeeded: true,
+                        mutatedWorld: true,
+                        actionId: DiscoveryActionIds.LaunchBoat,
+                        routeStage: committedWorld.RouteStage,
+                        revision: committedWorld.Revision,
+                        message: launchMsg,
+                        worldSnapshot: committedWorld.Clone(),
+                        playerSnapshot: player.Clone(),
+                        playerSyncPending: playerSyncPending);
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.LaunchBoat, "Penyimpanan dunia sedang sibuk. Perahu belum diluncurkan.", "Gagal membaca penyimpanan dunia.");
         }
 
         private void PersistReconciledPlayerIfNeededUnlocked(IWorldTransactionScope tx, PlayerState player, bool reconciled)

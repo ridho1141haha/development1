@@ -53,6 +53,8 @@ namespace Raveldis.P2A.Discovery
         private int lifecycleGeneration;
         private bool isInstalled;
         private bool isConstructing;
+        private bool interruptedDuringConstruction;
+        private Action pendingConstructionCompletedCallback;
         private float constructionProgress;
         private string activeWorldId = string.Empty;
 
@@ -126,16 +128,20 @@ namespace Raveldis.P2A.Discovery
 
             if (!isActiveAndEnabled)
             {
+                pendingConstructionCompletedCallback = null;
                 ApplyCompletedState();
                 onConstructionCompleted?.Invoke();
                 return;
             }
 
+            pendingConstructionCompletedCallback = onConstructionCompleted;
             constructionCoroutine = StartCoroutine(RunConstructionRoutine(myGen, onDustPulse, onConstructionCompleted));
         }
 
         public void CancelConstructionAndHide()
         {
+            interruptedDuringConstruction = false;
+            pendingConstructionCompletedCallback = null;
             CancelConstructionInternal();
             ApplyHiddenState();
         }
@@ -155,6 +161,8 @@ namespace Raveldis.P2A.Discovery
         {
             isInstalled = false;
             isConstructing = false;
+            interruptedDuringConstruction = false;
+            pendingConstructionCompletedCallback = null;
             constructionProgress = 0f;
             if (ropeRouteCollider != null)
                 ropeRouteCollider.enabled = false;
@@ -167,6 +175,7 @@ namespace Raveldis.P2A.Discovery
         {
             isInstalled = true;
             isConstructing = false;
+            interruptedDuringConstruction = false;
             constructionProgress = 1f;
             if (visualRoot != null && !visualRoot.activeSelf)
                 visualRoot.SetActive(true);
@@ -223,6 +232,7 @@ namespace Raveldis.P2A.Discovery
                 yield break;
 
             constructionCoroutine = null;
+            pendingConstructionCompletedCallback = null;
             ApplyCompletedState();
             onConstructionCompleted?.Invoke();
         }
@@ -507,13 +517,30 @@ namespace Raveldis.P2A.Discovery
             return go;
         }
 
+        void OnEnable()
+        {
+            if (isInstalled && (interruptedDuringConstruction || constructionProgress < 1f || !IsColliderActive))
+            {
+                interruptedDuringConstruction = false;
+                Action pendingCallback = pendingConstructionCompletedCallback;
+                pendingConstructionCompletedCallback = null;
+                EnsureStructure();
+                ApplyCompletedState();
+                pendingCallback?.Invoke();
+            }
+        }
+
         void OnDisable()
         {
+            if (isInstalled && (isConstructing || constructionProgress < 1f || !IsColliderActive))
+                interruptedDuringConstruction = true;
             CancelConstructionInternal();
         }
 
         void OnDestroy()
         {
+            interruptedDuringConstruction = false;
+            pendingConstructionCompletedCallback = null;
             CancelConstructionInternal();
             if (colliderHost != null) Destroy(colliderHost);
             if (visualRoot != null) Destroy(visualRoot);

@@ -21,6 +21,7 @@ namespace Raveldis.P2A.Discovery
         public const string VerifySouth = "verify_south";
         public const string PickupRope = "pickup_rope";
         public const string InstallRope = "install_rope";
+        public const string InspectBoats = "inspect_boats";
         public const string LaunchBoat = "launch_boat";
     }
 }
