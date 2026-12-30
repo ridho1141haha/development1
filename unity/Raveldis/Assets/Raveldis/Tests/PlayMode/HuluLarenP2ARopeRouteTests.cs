@@ -95,14 +95,15 @@ public class HuluLarenP2ARopeRouteTests
         return new LocalJsonWorldStore(tempSaveDir, WorldStoreEnvironment.AutomatedTest, () => utcNow, faultHook);
     }
 
-    private IEnumerator WaitUntilGrounded(float maxSeconds = 0.6f)
+    private IEnumerator WaitUntilGrounded(float maxSeconds = 0.6f, string expectedSurface = null)
     {
         // Tunggu 1 frame terlebih dahulu agar CharacterMotor.Step memperbarui IsGrounded pada posisi baru pasca teleport
         yield return null;
         float elapsed = 0f;
         while (elapsed < maxSeconds)
         {
-            if (controller != null && controller.IsGrounded)
+            if (controller != null && controller.IsGrounded &&
+                (expectedSurface == null || controller.LastSupportSurface == expectedSurface))
                 break;
             elapsed += Time.deltaTime;
             yield return null;
@@ -667,11 +668,8 @@ public class HuluLarenP2ARopeRouteTests
         coordinator.SetCycleTime(9.5);
         int fallsBefore = controller.RiverFalls;
         var cc = controller.Player;
-        cc.enabled = false;
-        cc.transform.position = new Vector3(RopeBridgeController.CenterX, 0.23f, 0f);
-        cc.enabled = true;
-        Physics.SyncTransforms();
-        yield return WaitUntilGrounded();
+        controller.TeleportPlayerForSession(new Vector3(RopeBridgeController.CenterX, 0.23f, 0f), isNorth: false);
+        yield return WaitUntilGrounded(expectedSurface: RopeBridgeController.RopeRouteColliderName);
         for (int i = 0; i < 4; i++) yield return null;
         Assert.AreEqual(fallsBefore, controller.RiverFalls, "Step 11: Profil baru aman di atas jalur tali saat High tide.");
         Assert.AreEqual("RopeRoute", controller.LastSupportSurface);

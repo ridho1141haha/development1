@@ -285,6 +285,8 @@ namespace Raveldis.P2A
         public InspectablePropTarget WoodenCartTarget => woodenCartTarget;
         public InspectablePropTarget SouthRiverbankTarget => southRiverbankTarget;
 
+        private IDisposable desktopShadowOverride;
+
         void Awake()
         {
             if (model == null)
@@ -296,6 +298,8 @@ namespace Raveldis.P2A
         void OnEnable()
         {
             ActiveInstance = this;
+            if (gameObject.scene.name == "HuluLaren_P12_RC1")
+                desktopShadowOverride = Raveldis.P1.Diagnostics.QualityPresetExperiment.ApplyHuluLarenDesktopShadows();
             EnsureInteractionSubsystems();
             TryBindController();
             BroadcastSnapshot();
@@ -406,6 +410,8 @@ namespace Raveldis.P2A
 
         void OnDisable()
         {
+            desktopShadowOverride?.Dispose();
+            desktopShadowOverride = null;
             // P2A.4-C3.1: Jangan memutus atau membatalkan antrean async pada OnDisable agar
             // urutan OnDisable -> OnDestroy tetap menyelesaikan seluruh antrean yang sudah diterima secara graceful.
             ClearInteractionState();

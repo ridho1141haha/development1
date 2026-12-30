@@ -281,6 +281,10 @@ namespace Raveldis.P2A.Discovery
             AddMeshVisual(cluesRoot, "PaperScrap_Cluster_2", scrapMesh,
                 new Vector3(0.06f, 0.055f, -0.18f), new Vector3(0.85f, 1.0f, 0.85f), new Vector3(0f, -42f, 0f), yellowFoldMat);
 
+            PropMeshBatch.Build(cluesRoot);
+            PropMeshBatch.Build(yellowBoatA);
+            PropMeshBatch.Build(yellowBoatB);
+            PropMeshBatch.Build(blueBoatLatest);
             EnsureHighlightRing(0.82f, 0.06f);
             Physics.SyncTransforms();
         }

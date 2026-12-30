@@ -304,6 +304,9 @@ namespace Raveldis.Experiments.P12Environment
 
             // Low visual wooden perimeter markers along outer playable boundary (visual-only; physics handled by GrayboxWorld.WorldBoundaries)
             BuildPerimeterBoundaryVisuals(root.transform, fenceMat);
+            if (gameObject.scene.name == "HuluLaren_P12_RC1")
+                Raveldis.P2A.Discovery.PropMeshBatch.Build(root.transform, includeDescendants: true,
+                    zoneLength: 10f, zoneWidth: 10f);
 
             Debug.Log($"[RAVELDIS_ENV] BUILT_CHUNKED | grass={placedGrass} | wheat={placedWheat} | flowers={placedFlowers} | trees={treeSpecs.Length} | wind={windEnabled}");
             ApplyWindState();

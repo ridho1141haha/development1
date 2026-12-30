@@ -9,6 +9,40 @@ namespace Raveldis.P1.Diagnostics
     /// </summary>
     public static class QualityPresetExperiment
     {
+        public static System.IDisposable ApplyHuluLarenDesktopShadows()
+        {
+            if (!Application.isEditor && Application.platform != RuntimePlatform.WindowsPlayer)
+                return null;
+            if (QualitySettings.names[QualitySettings.GetQualityLevel()] != "PC" ||
+                !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset source))
+                return null;
+
+            return new DesktopShadowOverride(source);
+        }
+
+        private sealed class DesktopShadowOverride : System.IDisposable
+        {
+            private readonly RenderPipelineAsset previous;
+            private readonly UniversalRenderPipelineAsset asset;
+
+            public DesktopShadowOverride(UniversalRenderPipelineAsset source)
+            {
+                previous = QualitySettings.renderPipeline;
+                asset = Object.Instantiate(source);
+                asset.name = source.name + "_HuluLarenShadows";
+                asset.shadowCascadeCount = 2;
+                asset.shadowDistance = 25f;
+                QualitySettings.renderPipeline = asset;
+            }
+
+            public void Dispose()
+            {
+                if (QualitySettings.renderPipeline == asset)
+                    QualitySettings.renderPipeline = previous;
+                Object.Destroy(asset);
+            }
+        }
+
         public static QualityPresetType Parse(string name)
         {
             if (string.IsNullOrEmpty(name)) return QualityPresetType.Original;

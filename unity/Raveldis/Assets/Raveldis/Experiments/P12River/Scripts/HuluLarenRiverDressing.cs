@@ -342,6 +342,9 @@ namespace Raveldis.Experiments.P12River
                 p.GetComponent<Renderer>().sharedMaterial = pebbleMat;
             }
 
+            if (gameObject.scene.name == "HuluLaren_P12_RC1")
+                Raveldis.P2A.Discovery.PropMeshBatch.Build(root.transform, zoneLength: 10f, zoneWidth: 8f);
+
             // Visual-only submerged foundations under GrayboxWorld stepping stones & island so they never float over water
             var stoneBaseMat = new Material(propShader);
             runtimeMaterials.Add(stoneBaseMat);

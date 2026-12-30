@@ -267,7 +267,12 @@ namespace Raveldis.Experiments.P12Architecture
 
             // P1.2-011: Combine all static windmill/bridge/prop meshes by shared material (keep RotorHub dynamic!)
             var exclude = new HashSet<Transform>();
-            if (rotorHub != null) exclude.Add(rotorHub);
+            if (rotorHub != null)
+            {
+                exclude.Add(rotorHub);
+                if (gameObject.scene.name == "HuluLaren_P12_RC1")
+                    Raveldis.P2A.Discovery.PropMeshBatch.Build(rotorHub, includeDescendants: true);
+            }
             StaticBatchOptimizer.CombineByMaterial(root, exclude);
             var combinedRoot = root.transform.Find("CombinedStaticMeshes");
             if (combinedRoot != null)

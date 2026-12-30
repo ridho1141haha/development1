@@ -37,6 +37,7 @@ namespace Raveldis.P2A.Discovery
         private GameObject colliderHost;
         private BoxCollider ropeRouteCollider;
         private GameObject visualRoot;
+        private PropMeshBatch completedVisualBatch;
 
         private readonly List<Transform> anchorPosts = new List<Transform>(4);
         private readonly List<Vector3> anchorPostTargetPos = new List<Vector3>(4);
@@ -120,6 +121,7 @@ namespace Raveldis.P2A.Discovery
             isInstalled = true;
             isConstructing = true;
             constructionProgress = 0f;
+            completedVisualBatch?.SetBatched(false);
 
             if (visualRoot != null && !visualRoot.activeSelf)
                 visualRoot.SetActive(true);
@@ -181,6 +183,10 @@ namespace Raveldis.P2A.Discovery
                 visualRoot.SetActive(true);
 
             ApplyAnimationPose(1f);
+            if (completedVisualBatch == null)
+                completedVisualBatch = PropMeshBatch.Build(visualRoot.transform, includeDescendants: true, zoneLength: 5.5f);
+            else
+                completedVisualBatch.SetBatched(true);
 
             if (ropeRouteCollider != null)
                 ropeRouteCollider.enabled = true;
@@ -470,7 +476,7 @@ namespace Raveldis.P2A.Discovery
                 if (mr != null)
                 {
                     if (mat != null) mr.sharedMaterial = mat;
-                    mr.shadowCastingMode = ShadowCastingMode.On;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
                 }
 
                 ropeSegments.Add(seg.transform);
@@ -512,7 +518,10 @@ namespace Raveldis.P2A.Discovery
             if (mr != null)
             {
                 if (mat != null) mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.On;
+                // The deck and anchor timbers establish the bridge silhouette.
+                mr.shadowCastingMode = partName == "TimberPost" || partName.StartsWith("DeckPlank_", StringComparison.Ordinal)
+                    ? ShadowCastingMode.On
+                    : ShadowCastingMode.Off;
             }
             return go;
         }

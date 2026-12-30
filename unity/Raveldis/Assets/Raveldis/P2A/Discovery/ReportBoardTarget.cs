@@ -354,6 +354,12 @@ namespace Raveldis.P2A.Discovery
             AddPart(ropeInstalledEmblemGroup.transform, "RopeCoilBot", PrimitiveType.Cylinder, new Vector3(0f, -0.07f, 0f), new Vector3(0.22f, 0.035f, 0.22f), Vector3.zero, ropeBadgeMat);
             AddPart(ropeInstalledEmblemGroup.transform, "RopeKnotTag", PrimitiveType.Cube, new Vector3(-0.11f, -0.13f, 0.03f), new Vector3(0.06f, 0.18f, 0.06f), new Vector3(0f, 0f, 14f), ropeBadgeMat);
 
+            PropMeshBatch.Build(transform);
+            PropMeshBatch.Build(parchmentLeft.transform);
+            PropMeshBatch.Build(parchmentRight.transform);
+            PropMeshBatch.Build(pendingMarkerGroup.transform);
+            PropMeshBatch.Build(verifiedCrestGroup.transform);
+            PropMeshBatch.Build(ropeInstalledEmblemGroup.transform);
             EnsureHighlightRing(0.95f, 0.03f);
             Physics.SyncTransforms();
         }

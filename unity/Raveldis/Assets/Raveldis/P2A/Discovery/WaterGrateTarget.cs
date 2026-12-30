@@ -306,6 +306,7 @@ namespace Raveldis.P2A.Discovery
                 new Vector3(-0.34f, 0.05f, 0.08f), new Vector3(0.28f, 0.10f, 0.18f), new Vector3(0f, 12f, 0f), foamMat);
             AddPrimitiveVisual(highWaterFoamBar.transform, "FoamCrest_R", PrimitiveType.Cube,
                 new Vector3(0.32f, 0.06f, 0.06f), new Vector3(0.30f, 0.11f, 0.18f), new Vector3(0f, -14f, 0f), foamMat);
+            PropMeshBatch.Build(highWaterFoamBar.transform);
             highWaterFoamBar.SetActive(false);
 
             // Petunjuk diegetik identik dengan Klaster Perahu: tanda kapur "II" pada lintel selatan + atas lintel + sobekan kertas lipat serupa
@@ -325,6 +326,8 @@ namespace Raveldis.P2A.Discovery
                 new Vector3(-0.48f, 0.085f, -0.44f), new Vector3(0.95f, 1.0f, 0.95f), new Vector3(0f, 34f, 0f), yellowScrapDarkMat);
 
             // Perahu hanyut pra-alokasi (disembunyikan sampai commit peluncuran benar-benar sukses)
+            PropMeshBatch.Build(grateVisualRoot);
+            PropMeshBatch.Build(grateGateTransform);
             Mesh launchBoatMesh = BuildOrigamiBoatMesh("LaunchedPaperBoatMesh", 0.54f, 0.27f, 0.11f, 0.24f);
             launchedBoatRoot = new GameObject("LaunchedPaperBoatVisual");
             launchedBoatRoot.transform.SetParent(transform, false);
@@ -459,7 +462,11 @@ namespace Raveldis.P2A.Discovery
             if (mr != null)
             {
                 if (mat != null) mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.On;
+                // Keep the masonry and moving gate shadows. Flat clues and foam only receive shadows.
+                mr.shadowCastingMode = partName.StartsWith("CulvertPillar_", System.StringComparison.Ordinal) ||
+                    partName == "CulvertLintelTop" || parent.name == "GrateGateBars"
+                    ? ShadowCastingMode.On
+                    : ShadowCastingMode.Off;
             }
         }
 
@@ -481,7 +488,7 @@ namespace Raveldis.P2A.Discovery
             mf.sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             if (mat != null) mr.sharedMaterial = mat;
-            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         private void EnsureHighlightRing(float outerRadius, float localY)
