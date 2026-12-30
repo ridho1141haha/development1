@@ -21,6 +21,7 @@ namespace Raveldis.P1.Cam
         private float groundedAnchorY;
         private float currentDistance;
         private float targetDistance;
+        private float shoulderOffset;
         private bool initialized;
         private float landingBlendTimer;
 
@@ -30,6 +31,7 @@ namespace Raveldis.P1.Cam
         public float Pitch { get; private set; }
         public float TargetDistance => targetDistance;
         public float CurrentDistance => currentDistance;
+        public float ShoulderOffset => shoulderOffset;
         public Vector3 SmoothedPivot => smoothedPivot;
         public bool IsObstructed { get; private set; }
 
@@ -76,7 +78,7 @@ namespace Raveldis.P1.Cam
             targetDistance = Mathf.Clamp(targetDistance - zoomDelta, settings.MinZoom, settings.MaxZoom);
         }
 
-        public void SetOrientationForTest(float yaw, float pitch, float distance = -1f)
+        public void SetOrientation(float yaw, float pitch, float distance = -1f)
         {
             Yaw = yaw;
             Pitch = Mathf.Clamp(pitch, settings.MinPitch, settings.MaxPitch);
@@ -87,9 +89,19 @@ namespace Raveldis.P1.Cam
             }
         }
 
+        public void SetOrientationForTest(float yaw, float pitch, float distance = -1f)
+        {
+            SetOrientation(yaw, pitch, distance);
+        }
+
+        public void SetShoulderOffset(float offset)
+        {
+            shoulderOffset = offset;
+        }
+
         public void SnapToTarget(Vector3 playerPosition)
         {
-            Vector3 desiredPivot = playerPosition + Vector3.up * settings.PivotHeight;
+            Vector3 desiredPivot = GetTargetPivot(playerPosition);
             smoothedPivot = desiredPivot;
             groundedAnchorY = desiredPivot.y;
             currentDistance = targetDistance;
@@ -98,12 +110,20 @@ namespace Raveldis.P1.Cam
             ApplyTransformImmediate(smoothedPivot, currentDistance);
         }
 
+        private Vector3 GetTargetPivot(Vector3 playerPosition)
+        {
+            Vector3 pivot = playerPosition + Vector3.up * settings.PivotHeight;
+            if (Mathf.Abs(shoulderOffset) > 0.0001f)
+                pivot += Quaternion.Euler(0f, Yaw, 0f) * Vector3.right * shoulderOffset;
+            return pivot;
+        }
+
         public void StepTransform(Vector3 playerPosition, bool isGrounded, bool justLanded, float dt)
         {
             if (view == null) return;
             ApplyCameraLens();
 
-            Vector3 targetPivot = playerPosition + Vector3.up * settings.PivotHeight;
+            Vector3 targetPivot = GetTargetPivot(playerPosition);
             if (!initialized || dt <= 0f)
             {
                 SnapToTarget(playerPosition);

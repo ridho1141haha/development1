@@ -22,6 +22,7 @@ namespace Raveldis.P2A.Discovery
         public const float DefaultEnterRadius = 2.20f;
         public const float DefaultExitRadius = 2.55f;
         public const float LaunchDriftDurationSeconds = 2.8f;
+        public const float GrateVisualYawDegrees = 25f;
 
         private const string VerbLaunch = "Luncurkan";
         private const string VerbInspect = "Periksa";
@@ -34,6 +35,7 @@ namespace Raveldis.P2A.Discovery
         private readonly Vector3 localInteractionOffset = new Vector3(0f, 0.78f, 0f);
 
         private BoxCollider targetCollider;
+        private Transform grateVisualRoot;
         private Transform grateGateTransform;
         private GameObject highWaterFoamBar;
         private GameObject launchedBoatRoot;
@@ -243,6 +245,10 @@ namespace Raveldis.P2A.Discovery
             if (grateGateTransform != null)
                 return;
 
+            grateVisualRoot = new GameObject("WaterGrateVisualRoot").transform;
+            grateVisualRoot.SetParent(transform, false);
+            grateVisualRoot.localRotation = Quaternion.Euler(0f, GrateVisualYawDegrees, 0f);
+
             Shader litShader = Shader.Find("Raveldis/P1/Lit");
             if (litShader == null) litShader = Shader.Find("Universal Render Pipeline/Lit");
 
@@ -259,22 +265,22 @@ namespace Raveldis.P2A.Discovery
             Material emblemMat = MakeMat(litShader, new Color(0.96f, 0.91f, 0.76f, 1f));
 
             // Bingkai saluran batu hulu barat (gaya low-poly Hulu Laren)
-            AddPrimitiveVisual(transform, "CulvertFloor", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertFloor", PrimitiveType.Cube,
                 new Vector3(0f, 0.04f, 0.06f), new Vector3(1.16f, 0.08f, 0.84f), Vector3.zero, stoneDarkMat);
-            AddPrimitiveVisual(transform, "CulvertWaterBed", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertWaterBed", PrimitiveType.Cube,
                 new Vector3(0f, 0.09f, 0.10f), new Vector3(0.74f, 0.025f, 0.82f), Vector3.zero, channelWaterMat);
-            AddPrimitiveVisual(transform, "CulvertPillar_West", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertPillar_West", PrimitiveType.Cube,
                 new Vector3(-0.48f, 0.44f, 0.06f), new Vector3(0.24f, 0.82f, 0.78f), Vector3.zero, stoneWallMat);
-            AddPrimitiveVisual(transform, "CulvertPillar_East", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertPillar_East", PrimitiveType.Cube,
                 new Vector3(0.48f, 0.44f, 0.06f), new Vector3(0.24f, 0.82f, 0.78f), Vector3.zero, stoneWallMat);
-            AddPrimitiveVisual(transform, "CulvertLintelTop", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertLintelTop", PrimitiveType.Cube,
                 new Vector3(0f, 0.86f, 0.04f), new Vector3(1.26f, 0.18f, 0.84f), Vector3.zero, stoneWallMat);
-            AddPrimitiveVisual(transform, "CulvertGuideRail", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "CulvertGuideRail", PrimitiveType.Cube,
                 new Vector3(0f, 0.98f, 0.34f), new Vector3(0.86f, 0.06f, 0.08f), Vector3.zero, ironGrateMat);
 
             // Kisi besi/kayu bergerak (terangkat saat surut < 8s, turun penuh saat arus tinggi >= 8s)
             grateGateTransform = new GameObject("GrateGateBars").transform;
-            grateGateTransform.SetParent(transform, false);
+            grateGateTransform.SetParent(grateVisualRoot, false);
             grateGateTransform.localPosition = new Vector3(0f, 0.48f, 0.34f);
 
             AddPrimitiveVisual(grateGateTransform, "GrateCrossTop", PrimitiveType.Cube,
@@ -292,7 +298,7 @@ namespace Raveldis.P2A.Discovery
 
             // Buih penanda arus tinggi tepat di mulut kisi saat tertutup (jelas terlihat juga di grayscale)
             highWaterFoamBar = new GameObject("HighWaterGrateFoam");
-            highWaterFoamBar.transform.SetParent(transform, false);
+            highWaterFoamBar.transform.SetParent(grateVisualRoot, false);
             highWaterFoamBar.transform.localPosition = new Vector3(0f, 0.18f, 0.46f);
             AddPrimitiveVisual(highWaterFoamBar.transform, "FoamCrest_Main", PrimitiveType.Cube,
                 Vector3.zero, new Vector3(0.92f, 0.14f, 0.24f), Vector3.zero, foamMat);
@@ -303,19 +309,19 @@ namespace Raveldis.P2A.Discovery
             highWaterFoamBar.SetActive(false);
 
             // Petunjuk diegetik identik dengan Klaster Perahu: tanda kapur "II" pada lintel selatan + atas lintel + sobekan kertas lipat serupa
-            AddPrimitiveVisual(transform, "ChalkMark_II_Left", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "ChalkMark_II_Left", PrimitiveType.Cube,
                 new Vector3(-0.07f, 0.86f, -0.43f), new Vector3(0.042f, 0.14f, 0.018f), Vector3.zero, chalkMat);
-            AddPrimitiveVisual(transform, "ChalkMark_II_Right", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "ChalkMark_II_Right", PrimitiveType.Cube,
                 new Vector3(0.06f, 0.86f, -0.43f), new Vector3(0.042f, 0.14f, 0.018f), Vector3.zero, chalkMat);
-            AddPrimitiveVisual(transform, "ChalkMark_II_TopLeft", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "ChalkMark_II_TopLeft", PrimitiveType.Cube,
                 new Vector3(-0.07f, 0.958f, -0.14f), new Vector3(0.042f, 0.014f, 0.22f), Vector3.zero, chalkMat);
-            AddPrimitiveVisual(transform, "ChalkMark_II_TopRight", PrimitiveType.Cube,
+            AddPrimitiveVisual(grateVisualRoot, "ChalkMark_II_TopRight", PrimitiveType.Cube,
                 new Vector3(0.06f, 0.958f, -0.14f), new Vector3(0.042f, 0.014f, 0.22f), Vector3.zero, chalkMat);
 
             Mesh scrapMesh = BuildFoldedPaperScrapMesh("GrateFoldedPaperScrapMesh");
-            AddMeshVisual(transform, "PaperScrap_Grate_1", scrapMesh,
+            AddMeshVisual(grateVisualRoot, "PaperScrap_Grate_1", scrapMesh,
                 new Vector3(0.45f, 0.955f, -0.16f), new Vector3(1.1f, 1.0f, 1.1f), new Vector3(0f, -24f, 0f), yellowScrapMat);
-            AddMeshVisual(transform, "PaperScrap_Grate_2", scrapMesh,
+            AddMeshVisual(grateVisualRoot, "PaperScrap_Grate_2", scrapMesh,
                 new Vector3(-0.48f, 0.085f, -0.44f), new Vector3(0.95f, 1.0f, 0.95f), new Vector3(0f, 34f, 0f), yellowScrapDarkMat);
 
             // Perahu hanyut pra-alokasi (disembunyikan sampai commit peluncuran benar-benar sukses)

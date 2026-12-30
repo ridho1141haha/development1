@@ -10,6 +10,7 @@ namespace Raveldis.Experiments.P12Character
     /// Tekan [V] saat runtime untuk beralih antara Humanoid v2.1 dan balok merah fallback P1.1.
     /// Mendukung flag CLI -capturePreview untuk screenshot bukti D3D11 otomatis (HUMAN-01..12 subset).
     /// </summary>
+    [DefaultExecutionOrder(100)]
     public sealed class P12PreviewCharacterSpawner : MonoBehaviour
     {
         public GameObject humanoidPrefab;
@@ -24,20 +25,17 @@ namespace Raveldis.Experiments.P12Character
         public Animator ActiveAnimator => anim;
         public HumanoidLocomotionBridge LocomotionBridge => locomotionBridge;
 
-        IEnumerator Start()
+        void Start()
         {
-            // Wait 1 frame so HuluLarenP1.Start() always finishes creating BodyVisual first
-            yield return null;
             p1 = FindAnyObjectByType<HuluLarenP1>();
             if (p1 == null || p1.BodyVisual == null || humanoidPrefab == null)
             {
-                Debug.LogWarning("[RAVELDIS_PREVIEW] Waiting failed: missing HuluLarenP1/BodyVisual/humanoidPrefab.");
-                yield break;
+                Debug.LogWarning("[RAVELDIS_PREVIEW] Character preview not attached: missing HuluLarenP1/BodyVisual/humanoidPrefab; retaining fallback.");
+                return;
             }
 
             // Keep original red block renderers for instant [V] fallback toggle
             fallbackRenderers = p1.BodyVisual.GetComponentsInChildren<Renderer>(true);
-            SetFallbackVisible(false);
 
             spawnedHumanoid = Instantiate(humanoidPrefab, p1.BodyVisual, false);
             spawnedHumanoid.name = "CHR_Human_Prototype_Live";
@@ -66,7 +64,15 @@ namespace Raveldis.Experiments.P12Character
             spawnedHumanoid.transform.localPosition = Vector3.zero;
             if (anim != null) anim.Update(0f);
             AlignFootwearToGround();
+            p1.OrbitCamera?.SetShoulderOffset(0.30f);
+            p1.OrbitCamera?.SetOrientation(-25f, 18f);
+            p1.SnapCameraToPlayer();
+            SetFallbackVisible(false);
+            StartCoroutine(PostSpawnRoutine());
+        }
 
+        private IEnumerator PostSpawnRoutine()
+        {
             // Re-verify grounding after 0.15s once Idle breathing settles
             yield return new WaitForSeconds(0.15f);
             AlignFootwearToGround();

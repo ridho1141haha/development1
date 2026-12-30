@@ -12,6 +12,7 @@ using UnityEngine.InputSystem;
 
 // Koordinator siklus hidup dan urutan simulasi Hulu Laren P1.
 // File dan GUID asli dipertahankan untuk kompatibilitas scene HuluLarenP1.unity.
+[DefaultExecutionOrder(-100)]
 public sealed class HuluLarenP1 : MonoBehaviour
 {
     [SerializeField] private MovementSettings settings = new MovementSettings();

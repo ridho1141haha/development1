@@ -496,6 +496,32 @@ public class HuluLarenP12RegressionTests : InputTestFixture
     }
 
     [UnityTest]
+    public IEnumerator P12_12_ColdBoot_AttachesTravelerBeforeFirstRenderedFrame_AndKeepsCameraFree()
+    {
+        HuluLarenP1 p1 = SpawnCoreP1();
+        Component spawner = AttachHumanoidSpawner();
+
+        yield return null;
+
+        Type spawnerType = spawner.GetType();
+        Assert.AreEqual(typeof(void), spawnerType.GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).ReturnType,
+            "Character startup must not defer initialization through a yielding Start coroutine.");
+        var humanoid = spawnerType.GetProperty("SpawnedHumanoid").GetValue(spawner) as GameObject;
+        Assert.IsNotNull(humanoid, "Traveler must be attached during startup, before the first rendered frame.");
+        Transform fallbackCoat = FindChildDeep(p1.BodyVisual, "Coat");
+        Assert.IsNotNull(fallbackCoat);
+        Assert.IsFalse(fallbackCoat.GetComponent<Renderer>().enabled,
+            "The red fallback Coat must not render with the first-frame Traveler.");
+        Assert.AreEqual(-25f, p1.Yaw, 0.001f);
+        Assert.AreEqual(18f, p1.Pitch, 0.001f);
+        Assert.AreEqual(4.5f, p1.CameraCurrentDistance, 0.001f);
+        Assert.AreEqual(0.30f, p1.OrbitCamera.ShoulderOffset, 0.001f);
+
+        p1.OrbitCamera.ApplyLook(new Vector2(4f, 0f));
+        Assert.AreEqual(-21f, p1.Yaw, 0.001f, "The startup composition must not lock camera orbit.");
+    }
+
+    [UnityTest]
     public IEnumerator P12_10_RiverDetection_BothSides_AndWaterElevationSync()
     {
         HuluLarenP1 p1 = SpawnCoreP1();

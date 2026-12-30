@@ -120,10 +120,15 @@ public class HuluLarenP2APaperBoatIntegrationTests
 
         Assert.AreEqual(new Vector3(-9.50f, 0f, -5.30f), grate.transform.position);
         Assert.AreEqual(2.20f, grate.EnterRadius, 0.001f);
-        Assert.IsNotNull(grate.transform.Find("ChalkMark_II_Left"));
-        Assert.IsNotNull(grate.transform.Find("ChalkMark_II_Right"));
-        Assert.IsNotNull(grate.transform.Find("PaperScrap_Grate_1"));
+        Transform visualRoot = grate.transform.Find("WaterGrateVisualRoot");
+        Assert.IsNotNull(visualRoot);
+        Assert.AreEqual(25f, Mathf.DeltaAngle(0f, visualRoot.localEulerAngles.y), 0.001f);
+        Assert.IsNotNull(visualRoot.Find("ChalkMark_II_Left"));
+        Assert.IsNotNull(visualRoot.Find("ChalkMark_II_Right"));
+        Assert.IsNotNull(visualRoot.Find("PaperScrap_Grate_1"));
         Assert.IsNull(grate.transform.Find("MissionArrow"), "Must have no mission arrows.");
+        Assert.AreSame(grate.transform, grate.TargetCollider.transform, "Interaction collider must keep its unrotated gameplay root.");
+        Vector3 interactionPoint = grate.InteractionPoint;
 
         // Low/Telegraph (< 8.0s) -> terbuka
         grate.ApplyRiverPhase(2.0, force: true);
@@ -141,6 +146,7 @@ public class HuluLarenP2APaperBoatIntegrationTests
         grate.ApplyRiverPhase(0.5);
         Assert.IsTrue(grate.IsPhaseOpen);
         Assert.Greater(grate.GrateGateTransform.localPosition.y, 0.40f);
+        Assert.AreEqual(interactionPoint, grate.InteractionPoint, "Visual orientation and phase changes must not move InteractionPoint.");
     }
 
     [Test]

@@ -83,6 +83,10 @@ namespace Raveldis.P2A
         private bool captureP2A3ModeActive;
         private bool captureP2A4B2ModeActive;
         private bool benchmarkP2A4CModeActive;
+        private bool captureP2A6B1ModeActive;
+        private bool captureP2A6B1HighPhase;
+        private bool captureP2A6B1CameraCandidates;
+        private string captureP2A6B1Label;
         private bool captureP2A5ModeActive;
         private bool benchmarkP2A5ModeActive;
         private string captureOutputDir;
@@ -316,6 +320,8 @@ namespace Raveldis.P2A
                 StartCoroutine(RunP2A4CBenchmarkCliRoutine());
             else if (captureP2A5ModeActive)
                 StartCoroutine(CaptureP2A5EvidenceRoutine());
+            else if (captureP2A6B1ModeActive)
+                StartCoroutine(CaptureP2A6B1SpawnRoutine());
             else if (captureP2A4B2ModeActive)
                 StartCoroutine(CaptureP2A4B2EvidenceRoutine());
             else if (captureP2A3ModeActive)
@@ -2441,6 +2447,14 @@ namespace Raveldis.P2A
                     benchmarkP2A4CModeActive = true;
                 else if (string.Equals(args[i], "-raveldisCaptureP2A5Screenshots", StringComparison.OrdinalIgnoreCase))
                     captureP2A5ModeActive = true;
+                else if (string.Equals(args[i], "-raveldisCaptureP2A6B1Spawn", StringComparison.OrdinalIgnoreCase))
+                    captureP2A6B1ModeActive = true;
+                else if (string.Equals(args[i], "-raveldisCaptureP2A6B1High", StringComparison.OrdinalIgnoreCase))
+                    captureP2A6B1HighPhase = true;
+                else if (string.Equals(args[i], "-raveldisCaptureP2A6B1CameraCandidates", StringComparison.OrdinalIgnoreCase))
+                    captureP2A6B1CameraCandidates = true;
+                else if (string.Equals(args[i], "-raveldisCaptureLabel", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    captureP2A6B1Label = args[++i];
                 else if (string.Equals(args[i], "-raveldisBenchmarkP2A5", StringComparison.OrdinalIgnoreCase))
                     benchmarkP2A5ModeActive = true;
                 else if (string.Equals(args[i], "-raveldisReportDir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
@@ -2481,17 +2495,91 @@ namespace Raveldis.P2A
                 else if (string.Equals(args[i], "-raveldisReleaseFile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     verifyReleaseFile = args[++i];
             }
-            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive || benchmarkP2A4CModeActive || captureP2A5ModeActive || benchmarkP2A5ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
+            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive || benchmarkP2A4CModeActive || captureP2A5ModeActive || captureP2A6B1ModeActive || benchmarkP2A5ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
             {
                 string folder = benchmarkP2A5ModeActive
                     ? "P2A5Benchmark"
-                    : (captureP2A5ModeActive
-                        ? "P2A5Evidence"
-                        : (benchmarkP2A4CModeActive
-                            ? "P2A4CBenchmark"
-                            : (captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence")))));
+                    : (captureP2A6B1ModeActive
+                        ? "P2A6B1Evidence"
+                        : (captureP2A5ModeActive
+                            ? "P2A5Evidence"
+                            : (benchmarkP2A4CModeActive
+                                ? "P2A4CBenchmark"
+                                : (captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence"))))));
                 captureOutputDir = Path.Combine(Application.persistentDataPath, folder);
             }
+        }
+
+        private IEnumerator CaptureP2A6B1SpawnRoutine()
+        {
+            Directory.CreateDirectory(captureOutputDir);
+            Application.runInBackground = true;
+            autoAdvance = false;
+            SetCycleTime(captureP2A6B1HighPhase ? 9.5 : 2.0);
+
+            if (boundController == null || boundController.Player == null)
+            {
+                Debug.LogError("[RAVELDIS_P2A6B1_SS] P1 controller unavailable for first-frame spawn capture.");
+                if (quitAfterCapture)
+                    Application.Quit(1);
+                yield break;
+            }
+
+            yield return new WaitForEndOfFrame();
+
+            string fileName = string.IsNullOrWhiteSpace(captureP2A6B1Label)
+                ? "spawn.png"
+                : Path.GetFileName(captureP2A6B1Label);
+            if (!fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                fileName += ".png";
+            string screenshotPath = Path.Combine(captureOutputDir, fileName);
+            ScreenCapture.CaptureScreenshot(screenshotPath);
+            Transform fallbackCoat = boundController.BodyVisual != null ? boundController.BodyVisual.Find("Coat") : null;
+            Renderer fallbackRenderer = fallbackCoat != null ? fallbackCoat.GetComponent<Renderer>() : null;
+            bool travelerPresent = GameObject.Find("CHR_Human_Prototype_Live") != null;
+            bool fallbackVisible = fallbackRenderer != null && fallbackRenderer.enabled;
+            Debug.Log($"[RAVELDIS_P2A6B1_SS] FIRST_FRAME_CAPTURE file={screenshotPath} frame={Time.frameCount} travelerPresent={travelerPresent} fallbackVisible={fallbackVisible} world={activeWorldId} player={activePlayerId} high={captureP2A6B1HighPhase} yaw={boundController.Yaw:F1} pitch={boundController.Pitch:F1}");
+
+            if (captureP2A6B1CameraCandidates)
+            {
+                CaptureP2A6B1CameraCandidate(-10f, 18f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-10-pitch-18.png");
+                CaptureP2A6B1CameraCandidate(-18f, 18f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-18-pitch-18.png");
+                CaptureP2A6B1CameraCandidate(-25f, 18f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-25-pitch-18.png");
+                CaptureP2A6B1CameraCandidate(-30f, 18f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-30-pitch-18.png");
+                CaptureP2A6B1CameraCandidate(-10f, 18f, 0.30f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-10-shoulder-030.png");
+                CaptureP2A6B1CameraCandidate(-18f, 18f, 0.30f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-18-shoulder-030.png");
+                CaptureP2A6B1CameraCandidate(-25f, 18f, 0.30f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-25-shoulder-030.png");
+                CaptureP2A6B1CameraCandidate(-30f, 18f, 0.30f);
+                yield return CaptureP2A6B1CameraCandidateFrame("candidate-yaw-minus-30-shoulder-030.png");
+            }
+
+            yield return null;
+            yield return null;
+            if (quitAfterCapture)
+                Application.Quit(0);
+        }
+
+        private void CaptureP2A6B1CameraCandidate(float yaw, float pitch, float shoulderOffset = 0f)
+        {
+            boundController.OrbitCamera.SetShoulderOffset(shoulderOffset);
+            boundController.OrbitCamera.SetOrientation(yaw, pitch);
+            boundController.SnapCameraToPlayer();
+        }
+
+        private IEnumerator CaptureP2A6B1CameraCandidateFrame(string fileName)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(captureOutputDir, fileName));
+            Debug.Log($"[RAVELDIS_P2A6B1_SS] CAMERA_CANDIDATE file={fileName} frame={Time.frameCount} yaw={boundController.Yaw:F1} pitch={boundController.Pitch:F1} shoulder={boundController.OrbitCamera.ShoulderOffset:F2}");
+            yield return null;
+            yield return null;
         }
 
         private IEnumerator RunP2A5BenchmarkCliRoutine()
