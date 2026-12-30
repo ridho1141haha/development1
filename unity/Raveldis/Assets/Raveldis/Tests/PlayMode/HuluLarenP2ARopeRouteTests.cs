@@ -368,7 +368,19 @@ public class HuluLarenP2ARopeRouteTests
         bool exec = coordinator.InteractionResolver.TryExecuteActive(in ctx, interactPressed: true, expectedTargetId: coordinator.LastDisplayedTargetId);
         Assert.IsTrue(exec, "Eksekusi pemasangan di Board_South harus berhasil.");
 
-        // Segera setelah mulai: animasi sedang berjalan, collider BELUM aktif!
+        // Di bawah async runtime C3-B, animasi konstruksi baru dimulai SETELAH commit disk sah (tidak optimistik)
+        if (coordinator.HasAsyncDispatcher)
+        {
+            Assert.IsFalse(coordinator.RopeBridge.IsColliderActive, "Collider tidak boleh aktif sebelum commit & konstruksi selesai.");
+            float waitCommit = 0f;
+            while (!coordinator.RopeBridge.IsConstructing && waitCommit < 2.5f)
+            {
+                waitCommit += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        // Segera setelah commit sah: animasi sedang berjalan, collider BELUM aktif!
         Assert.IsTrue(coordinator.RopeBridge.IsConstructing, "Animasi pemasangan pertama harus berjalan.");
         Assert.IsFalse(coordinator.RopeBridge.IsColliderActive, "Collider RopeRoute TIDAK boleh aktif sebelum konstruksi selesai.");
 
@@ -679,6 +691,8 @@ public class HuluLarenP2ARopeRouteTests
         for (int i = 0; i < 3; i++) yield return null;
 
         Assert.IsTrue(controller.Crossing.VerifiedNorth, "Step 12: Sari harus memperoleh bukti utara sah lewat batu.");
+        Assert.IsTrue(coordinator.FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false).Succeeded);
+        coordinator.PumpAsyncCompletions(8);
         PlayerState pC = storeRun2.LoadPlayer(worldId, "player_c");
         Assert.IsTrue(pC.HasNorthProof, "Step 12: Bukti pribadi Sari wajib tersimpan di store.");
         Assert.IsFalse(pC.CarryingRope);
@@ -746,7 +760,7 @@ public class HuluLarenP2ARopeRouteTests
         Assert.IsFalse(coordinator.RopeBridge.IsConstructing, "Animasi konstruksi harus selesai dalam batas waktu.");
 
         // 3. Allocation steady-state terisolasi (60 warmup + 600 iterasi) vs whole-frame Unity
-        //    Kalibrasi counter Mono terlebih dahulu agar jujur tentang keterbatasan Mono
+        //    Kalibrasi counter GC.GetAllocatedBytesForCurrentThread & Mono terlebih dahulu agar jujur terhadap runtime aktif
         long monoCalibBefore = Profiler.GetMonoUsedSizeLong();
         byte[] calibProbe = new byte[4096];
         calibProbe[0] = 1;
@@ -755,6 +769,7 @@ public class HuluLarenP2ARopeRouteTests
         byte[] calibProbe2 = new byte[4096];
         calibProbe2[0] = 1;
         long threadCalibDelta = GC.GetAllocatedBytesForCurrentThread() - threadCalibBefore;
+        bool threadAllocCounterValid = threadCalibDelta >= 4096;
 
         // 3a. Pengukuran terisolasi komponen RopeRoute/Board/Pickup/Resolver steady-state (60 warmup + 600 iterasi)
         Vector3 southFrontIso = HuluLarenP2ACoordinator.BoardSouthPosition
@@ -771,6 +786,7 @@ public class HuluLarenP2ARopeRouteTests
             coordinator.RopeBridge.SyncFromWorldState(snapIso.RouteStage, snapIso.WorldId, false);
             coordinator.BoardSouthTarget.TickHighlightVisual(10.0 + w * 0.016);
         }
+        long isolatedThreadAllocBefore = threadAllocCounterValid ? GC.GetAllocatedBytesForCurrentThread() : 0;
         long isolatedMonoBefore = Profiler.GetMonoUsedSizeLong();
         var isoSw = Stopwatch.StartNew();
         for (int i = 0; i < 600; i++)
@@ -783,7 +799,13 @@ public class HuluLarenP2ARopeRouteTests
             coordinator.BoardSouthTarget.TickHighlightVisual(20.0 + i * 0.016);
         }
         isoSw.Stop();
+        long isolatedThreadAllocDelta = threadAllocCounterValid
+            ? GC.GetAllocatedBytesForCurrentThread() - isolatedThreadAllocBefore
+            : -1L;
         long isolatedMonoDelta = Profiler.GetMonoUsedSizeLong() - isolatedMonoBefore;
+        long effectiveIsolatedAllocDelta = threadAllocCounterValid ? isolatedThreadAllocDelta : isolatedMonoDelta;
+        string isoAllocSource = threadAllocCounterValid ? "ThreadCounter" : "MonoUsedFallback_Indicative";
+        bool isoAllocIndicative = !threadAllocCounterValid;
         double isolatedPerTickUs = (isoSw.Elapsed.TotalMilliseconds * 1000.0) / 600.0;
 
         for (int w = 0; w < 60; w++) yield return null;
@@ -839,13 +861,19 @@ public class HuluLarenP2ARopeRouteTests
             float savingsPct = ((bridgeDist - ropeDist) / bridgeDist) * 100f;
 
             Assert.Less(ropeDist, bridgeDist, "Jalur tali di X=-3.50 harus lebih singkat daripada jembatan kayu di X=-7.0.");
-            Assert.AreEqual(0, isolatedMonoDelta, "Jalur evaluasi steady-state RopeRoute/Board/Pickup terisolasi wajib 0 B managed allocation.");
+            Assert.AreEqual(
+                0,
+                effectiveIsolatedAllocDelta,
+                threadAllocCounterValid
+                    ? "Jalur evaluasi steady-state RopeRoute/Board/Pickup terisolasi wajib 0 B pada GC.GetAllocatedBytesForCurrentThread."
+                    : "Jalur evaluasi steady-state RopeRoute/Board/Pickup terisolasi wajib 0 B pada fallback indikatif Profiler.GetMonoUsedSizeLong.");
 
             Debug.Log(
                 $"[P2A4B2_METRICS] pickupMs_med={pickupMs[samples / 2]:F2} pickupMs_max={pickupMs[samples - 1]:F2} " +
                 $"installMs_med={installMs[samples / 2]:F2} installMs_max={installMs[samples - 1]:F2} " +
                 $"installSyncMs={syncFrameMs:F2} animFrames={animFrames} animMaxFrameMs={maxInstallFrameMs:F2} " +
-                $"monoCalibB={monoCalibDelta} threadCalibB={threadCalibDelta} gcRecValid={gcRec.Valid} " +
+                $"monoCalibB={monoCalibDelta} threadCalibB={threadCalibDelta} threadAllocValid={threadAllocCounterValid} gcRecValid={gcRec.Valid} " +
+                $"isoAllocSource={isoAllocSource} isoAllocIndicative={isoAllocIndicative} isoThreadAllocB={isolatedThreadAllocDelta} " +
                 $"isoMonoDeltaB={isolatedMonoDelta} isoPerTickUs={isolatedPerTickUs:F2} " +
                 $"idleMonoDeltaB={idleMonoDelta} idleGcRecSumB={idleGcTotal} " +
                 $"activeMonoDeltaB={activeMonoDelta} activeGcRecSumB={activeGcTotal} " +

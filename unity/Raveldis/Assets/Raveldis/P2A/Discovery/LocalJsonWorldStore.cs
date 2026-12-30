@@ -19,7 +19,7 @@ namespace Raveldis.P2A.Discovery
     /// - Reset marker persisten (.resetting) + pemulihan reset terputus, menghapus .bak/.tmp sebelum primary,
     ///   serta verifikasi setiap penghapusan tanpa menyentuh world lain maupun file lock aktif.
     /// </summary>
-    public sealed class LocalJsonWorldStore : IPersistentWorldStateStore
+    public sealed class LocalJsonWorldStore : IPersistentWorldStateStore, ITransactionalWorldStateStore
     {
         public const int MaxIdentifierLength = DiscoveryService.MaxIdentifierLength;
         public const string DefaultStorageFolderName = "RaveldisP2A";
@@ -40,6 +40,8 @@ namespace Raveldis.P2A.Discovery
         private readonly string locksDirectory;
         private readonly Func<DateTime> utcClock;
         private readonly Action<AtomicWriteStage, string> faultHook;
+        private readonly ConcurrentDictionary<string, byte> orphanCleanedWorlds =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
         public WorldStoreEnvironment Environment => environment;
         public string EnvironmentRootDirectory => environmentRootDirectory;
@@ -51,6 +53,20 @@ namespace Raveldis.P2A.Discovery
         public StoreOperationStatus LastPlayerOperationStatus { get; private set; } = StoreOperationStatus.Ok;
         public string LastDiagnosticMessage { get; private set; } = string.Empty;
         public bool LastWriteUsedWriteThroughFallback { get; private set; }
+
+        // Counter diagnostik zero-alloc untuk audit pengujian & benchmark P2A.4-C
+        public long LockAcquireCount { get; private set; }
+        public long WorldDiskReadCount { get; private set; }
+        public long PlayerDiskReadCount { get; private set; }
+        public long OrphanCleanupScanCount { get; private set; }
+
+        public void ResetDiagnosticCountersForTest()
+        {
+            LockAcquireCount = 0;
+            WorldDiskReadCount = 0;
+            PlayerDiskReadCount = 0;
+            OrphanCleanupScanCount = 0;
+        }
 
         public LocalJsonWorldStore(
             string baseRootDirectory = null,
@@ -248,6 +264,8 @@ namespace Raveldis.P2A.Discovery
 
             using (lockScope)
             {
+                LockAcquireCount++;
+                EnsureWorldOrphanCleanupUnlocked(worldId, isExplicitLoad: true);
                 return RecordWorldLoad(LoadWorldInternalUnlocked(worldId));
             }
         }
@@ -276,6 +294,7 @@ namespace Raveldis.P2A.Discovery
 
             using (lockScope)
             {
+                LockAcquireCount++;
                 StoreLoadResult<WorldState> diskLoad = LoadWorldInternalUnlocked(worldId);
                 if (diskLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || diskLoad.IsReadOnly)
                 {
@@ -363,6 +382,7 @@ namespace Raveldis.P2A.Discovery
 
             using (lockScope)
             {
+                LockAcquireCount++;
                 return RecordPlayerLoad(LoadPlayerInternalUnlocked(worldId, playerId));
             }
         }
@@ -392,6 +412,7 @@ namespace Raveldis.P2A.Discovery
 
             using (lockScope)
             {
+                LockAcquireCount++;
                 StoreLoadResult<WorldState> worldProbe = LoadWorldInternalUnlocked(worldId);
                 if (worldProbe.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldProbe.IsReadOnly)
                 {
@@ -480,6 +501,7 @@ namespace Raveldis.P2A.Discovery
 
             using (lockScope)
             {
+                LockAcquireCount++;
                 // Lindungi seluruh file world & player dengan schemaVersion lebih baru sebelum menyentuh reset marker
                 if (HasAnyFutureSchemaInWorldUnlocked(worldId, out string futureDiag))
                 {
@@ -515,9 +537,260 @@ namespace Raveldis.P2A.Discovery
                     return StoreOperationStatus.IoError;
                 }
 
+                orphanCleanedWorlds.TryRemove(worldId, out _);
                 LastWorldOperationStatus = StoreOperationStatus.Ok;
                 LastDiagnosticMessage = string.Empty;
                 return StoreOperationStatus.Ok;
+            }
+        }
+
+        // =====================================================================
+        // ITransactionalWorldStateStore (Single-Lock Transaction Consolidation)
+        // =====================================================================
+
+        public WorldTransactionResult<TResult> ExecuteWorldTransaction<TResult>(
+            string worldId,
+            Func<IWorldTransactionScope, TResult> transactionBody)
+        {
+            if (!IsValidIdentifier(worldId) || transactionBody == null)
+            {
+                LastWorldOperationStatus = StoreOperationStatus.InvalidIdentifier;
+                LastDiagnosticMessage = "Invalid worldId or null transaction body.";
+                return new WorldTransactionResult<TResult>(
+                    StoreOperationStatus.InvalidIdentifier,
+                    executed: false,
+                    value: default,
+                    diagnosticMessage: LastDiagnosticMessage);
+            }
+
+            StoreOperationStatus lockStatus = TryAcquireWorldLocks(worldId, out WorldLockScope lockScope, out string lockDiag);
+            if (lockStatus != StoreOperationStatus.Ok)
+            {
+                LastWorldOperationStatus = lockStatus;
+                LastDiagnosticMessage = lockDiag;
+                return new WorldTransactionResult<TResult>(
+                    lockStatus,
+                    executed: false,
+                    value: default,
+                    diagnosticMessage: lockDiag);
+            }
+
+            using (lockScope)
+            {
+                LockAcquireCount++;
+                var txScope = new WorldTransactionScopeImpl(this, worldId);
+                TResult result = transactionBody(txScope);
+                return new WorldTransactionResult<TResult>(
+                    StoreOperationStatus.Ok,
+                    executed: true,
+                    value: result);
+            }
+        }
+
+        private StoreSaveResult<WorldState> TryCommitWorldUnlockedInternal(
+            string expectedWorldId,
+            WorldState world,
+            int expectedRevision,
+            WorldState knownDiskWorld)
+        {
+            if (world == null
+                || !IsValidIdentifier(world.WorldId)
+                || !string.Equals(world.WorldId, expectedWorldId, StringComparison.Ordinal))
+            {
+                return RecordWorldSave(new StoreSaveResult<WorldState>(
+                    StoreOperationStatus.InvalidIdentifier,
+                    succeeded: false,
+                    latestSnapshot: WorldState.CreateDefault(string.Empty),
+                    diagnosticMessage: "Null world or mismatched worldId in transaction."));
+            }
+
+            WorldState diskWorld = knownDiskWorld ?? WorldState.CreateDefault(expectedWorldId);
+
+            // CAS berbasis revision disk terbaru yang sudah dibaca dalam lock yang sama + larangan rollback revision
+            if (diskWorld.Revision != expectedRevision || world.Revision != diskWorld.Revision + 1)
+            {
+                return RecordWorldSave(new StoreSaveResult<WorldState>(
+                    StoreOperationStatus.StaleRevision,
+                    succeeded: false,
+                    latestSnapshot: diskWorld.Clone(),
+                    diagnosticMessage: $"CAS mismatch: disk={diskWorld.Revision}, expected={expectedRevision}, candidate={world.Revision}."));
+            }
+
+            WorldState candidate = world.Clone();
+            candidate.NormalizeNullableContributions();
+
+            SchemaValidationStatus validation = WorldStateJsonSerializer.ValidateWorldState(candidate, expectedWorldId, out string valError);
+            if (validation != SchemaValidationStatus.Valid)
+            {
+                return RecordWorldSave(new StoreSaveResult<WorldState>(
+                    StoreOperationStatus.ValidationFailed,
+                    succeeded: false,
+                    latestSnapshot: diskWorld.Clone(),
+                    diagnosticMessage: valError));
+            }
+
+            string targetPath = GetWorldFilePath(expectedWorldId);
+            string backupPath = GetWorldBackupPath(expectedWorldId);
+            string json = WorldStateJsonSerializer.SerializeWorld(candidate);
+
+            if (!TryWriteAtomicFile(targetPath, backupPath, json, out string ioError))
+            {
+                return RecordWorldSave(new StoreSaveResult<WorldState>(
+                    StoreOperationStatus.IoError,
+                    succeeded: false,
+                    latestSnapshot: diskWorld.Clone(),
+                    diagnosticMessage: ioError));
+            }
+
+            return RecordWorldSave(new StoreSaveResult<WorldState>(
+                StoreOperationStatus.Ok,
+                succeeded: true,
+                latestSnapshot: candidate.Clone()));
+        }
+
+        private StoreSaveResult<PlayerState> TryCommitPlayerUnlockedInternal(
+            string expectedWorldId,
+            PlayerState player,
+            bool worldAlreadyValidatedWritable,
+            bool playerAlreadyValidatedWritable)
+        {
+            if (player == null
+                || !IsValidIdentifier(player.WorldId)
+                || !IsValidIdentifier(player.PlayerId)
+                || !string.Equals(player.WorldId, expectedWorldId, StringComparison.Ordinal))
+            {
+                return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                    StoreOperationStatus.InvalidIdentifier,
+                    succeeded: false,
+                    latestSnapshot: null,
+                    diagnosticMessage: "Null player or invalid/mismatched worldId/playerId in transaction."));
+            }
+
+            string playerId = player.PlayerId;
+            PlayerState fallbackSnapshot = null;
+
+            if (!worldAlreadyValidatedWritable)
+            {
+                StoreLoadResult<WorldState> worldProbe = LoadWorldInternalUnlocked(expectedWorldId);
+                if (worldProbe.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldProbe.IsReadOnly)
+                {
+                    return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                        StoreOperationStatus.ReadOnlyFutureSchema,
+                        succeeded: false,
+                        latestSnapshot: null,
+                        diagnosticMessage: worldProbe.DiagnosticMessage));
+                }
+
+                if (worldProbe.Status == StoreOperationStatus.IoError)
+                {
+                    return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                        StoreOperationStatus.IoError,
+                        succeeded: false,
+                        latestSnapshot: null,
+                        diagnosticMessage: worldProbe.DiagnosticMessage));
+                }
+            }
+
+            if (!playerAlreadyValidatedWritable)
+            {
+                StoreLoadResult<PlayerState> playerProbe = LoadPlayerInternalUnlocked(expectedWorldId, playerId);
+                fallbackSnapshot = playerProbe.Value;
+                if (playerProbe.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerProbe.IsReadOnly)
+                {
+                    return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                        StoreOperationStatus.ReadOnlyFutureSchema,
+                        succeeded: false,
+                        latestSnapshot: fallbackSnapshot,
+                        diagnosticMessage: playerProbe.DiagnosticMessage));
+                }
+
+                if (playerProbe.Status == StoreOperationStatus.IoError)
+                {
+                    return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                        StoreOperationStatus.IoError,
+                        succeeded: false,
+                        latestSnapshot: fallbackSnapshot,
+                        diagnosticMessage: playerProbe.DiagnosticMessage));
+                }
+            }
+
+            PlayerState candidate = player.Clone();
+            SchemaValidationStatus validation = WorldStateJsonSerializer.ValidatePlayerState(candidate, expectedWorldId, playerId, out string valError);
+            if (validation != SchemaValidationStatus.Valid)
+            {
+                return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                    StoreOperationStatus.ValidationFailed,
+                    succeeded: false,
+                    latestSnapshot: fallbackSnapshot,
+                    diagnosticMessage: valError));
+            }
+
+            string targetPath = GetPlayerFilePath(expectedWorldId, playerId);
+            string backupPath = GetPlayerBackupPath(expectedWorldId, playerId);
+            string json = WorldStateJsonSerializer.SerializePlayer(candidate);
+
+            if (!TryWriteAtomicFile(targetPath, backupPath, json, out string ioError))
+            {
+                return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                    StoreOperationStatus.IoError,
+                    succeeded: false,
+                    latestSnapshot: fallbackSnapshot,
+                    diagnosticMessage: ioError));
+            }
+
+            return RecordPlayerSave(new StoreSaveResult<PlayerState>(
+                StoreOperationStatus.Ok,
+                succeeded: true,
+                latestSnapshot: candidate.Clone()));
+        }
+
+        private sealed class WorldTransactionScopeImpl : IWorldTransactionScope
+        {
+            private readonly LocalJsonWorldStore owner;
+            private readonly string lockedWorldId;
+
+            public WorldTransactionScopeImpl(LocalJsonWorldStore owner, string lockedWorldId)
+            {
+                this.owner = owner;
+                this.lockedWorldId = lockedWorldId;
+            }
+
+            public StoreLoadResult<WorldState> LoadWorldUnlocked(string worldId)
+            {
+                if (!string.Equals(worldId, lockedWorldId, StringComparison.Ordinal))
+                {
+                    return owner.RecordWorldLoad(new StoreLoadResult<WorldState>(
+                        StoreOperationStatus.InvalidIdentifier,
+                        WorldState.CreateDefault(string.Empty),
+                        isReadOnly: false,
+                        diagnosticMessage: "Cross-world load rejected inside single-world transaction."));
+                }
+
+                return owner.RecordWorldLoad(owner.LoadWorldInternalUnlocked(worldId));
+            }
+
+            public StoreLoadResult<PlayerState> LoadPlayerUnlocked(string worldId, string playerId)
+            {
+                if (!string.Equals(worldId, lockedWorldId, StringComparison.Ordinal) || !IsValidIdentifier(playerId))
+                {
+                    return owner.RecordPlayerLoad(new StoreLoadResult<PlayerState>(
+                        StoreOperationStatus.InvalidIdentifier,
+                        PlayerState.CreateDefault(string.Empty, string.Empty),
+                        isReadOnly: false,
+                        diagnosticMessage: "Invalid playerId or cross-world load rejected inside single-world transaction."));
+                }
+
+                return owner.RecordPlayerLoad(owner.LoadPlayerInternalUnlocked(worldId, playerId));
+            }
+
+            public StoreSaveResult<WorldState> TryCommitWorldUnlocked(WorldState world, int expectedRevision, WorldState knownDiskWorld)
+            {
+                return owner.TryCommitWorldUnlockedInternal(lockedWorldId, world, expectedRevision, knownDiskWorld);
+            }
+
+            public StoreSaveResult<PlayerState> TryCommitPlayerUnlocked(PlayerState player, bool worldAlreadyValidatedWritable, bool playerAlreadyValidatedWritable)
+            {
+                return owner.TryCommitPlayerUnlockedInternal(lockedWorldId, player, worldAlreadyValidatedWritable, playerAlreadyValidatedWritable);
             }
         }
 
@@ -599,6 +872,7 @@ namespace Raveldis.P2A.Discovery
                         diagnosticMessage: "Failed to complete interrupted reset: " + resetErr);
                 }
 
+                orphanCleanedWorlds.TryRemove(worldId, out _);
                 return new StoreLoadResult<WorldState>(
                     StoreOperationStatus.RecoveredFresh,
                     WorldState.CreateDefault(worldId),
@@ -610,10 +884,10 @@ namespace Raveldis.P2A.Discovery
             string primaryPath = GetWorldFilePath(worldId);
             string backupPath = GetWorldBackupPath(worldId);
 
-            CleanupOrphanTempFiles(primaryPath);
-
             if (File.Exists(primaryPath))
             {
+                EnsureWorldOrphanCleanupUnlocked(worldId, isExplicitLoad: false);
+                WorldDiskReadCount++;
                 DeserializationResult<WorldState> primaryRes = TryReadAndDeserializeWorld(primaryPath, worldId);
                 if (primaryRes.Status == SchemaValidationStatus.Valid)
                     return new StoreLoadResult<WorldState>(StoreOperationStatus.Ok, primaryRes.Value.Clone(), isFreshDefault: false);
@@ -659,6 +933,8 @@ namespace Raveldis.P2A.Discovery
             string backupPath,
             string reason)
         {
+            CleanupOrphanTempFiles(primaryPath);
+
             if (File.Exists(backupPath))
             {
                 DeserializationResult<WorldState> bakRes = TryReadAndDeserializeWorld(backupPath, worldId);
@@ -738,6 +1014,7 @@ namespace Raveldis.P2A.Discovery
                         diagnosticMessage: "Failed to complete interrupted reset: " + resetErr);
                 }
 
+                orphanCleanedWorlds.TryRemove(worldId, out _);
                 return new StoreLoadResult<PlayerState>(
                     StoreOperationStatus.RecoveredFresh,
                     PlayerState.CreateDefault(worldId, playerId),
@@ -749,10 +1026,9 @@ namespace Raveldis.P2A.Discovery
             string primaryPath = GetPlayerFilePath(worldId, playerId);
             string backupPath = GetPlayerBackupPath(worldId, playerId);
 
-            CleanupOrphanTempFiles(primaryPath);
-
             if (File.Exists(primaryPath))
             {
+                PlayerDiskReadCount++;
                 DeserializationResult<PlayerState> primaryRes = TryReadAndDeserializePlayer(primaryPath, worldId, playerId);
                 if (primaryRes.Status == SchemaValidationStatus.Valid)
                     return new StoreLoadResult<PlayerState>(StoreOperationStatus.Ok, primaryRes.Value.Clone(), isFreshDefault: false);
@@ -797,6 +1073,8 @@ namespace Raveldis.P2A.Discovery
             string backupPath,
             string reason)
         {
+            CleanupOrphanTempFiles(primaryPath);
+
             if (File.Exists(backupPath))
             {
                 DeserializationResult<PlayerState> bakRes = TryReadAndDeserializePlayer(backupPath, worldId, playerId);
@@ -1148,7 +1426,6 @@ namespace Raveldis.P2A.Discovery
                     File.Move(tmpPath, targetPath);
                 }
 
-                CleanupOrphanTempFiles(targetPath);
                 return true;
             }
             catch (Exception ex)
@@ -1179,7 +1456,41 @@ namespace Raveldis.P2A.Discovery
             }
         }
 
-        private static void CleanupOrphanTempFiles(string primaryPath)
+        /// <summary>
+        /// Menjalankan pembersihan orphan .tmp.* sekali pada first-load per world per instance store
+        /// di bawah WorldLockScope. Untuk isExplicitLoad=false (transaksi pada world baru yang belum ada di disk),
+        /// tidak menandai world telah dibersihkan agar explicit first-load (termasuk P2A4_04) tetap membersihkan orphan.
+        /// </summary>
+        private void EnsureWorldOrphanCleanupUnlocked(string worldId, bool isExplicitLoad)
+        {
+            if (string.IsNullOrEmpty(worldId) || orphanCleanedWorlds.ContainsKey(worldId))
+                return;
+
+            string worldPrimary = GetWorldFilePath(worldId);
+            if (!isExplicitLoad && !File.Exists(worldPrimary))
+                return;
+
+            orphanCleanedWorlds[worldId] = 1;
+            CleanupOrphanTempFiles(worldPrimary);
+
+            string playerDir = GetPlayerWorldDirectory(worldId);
+            if (!string.IsNullOrEmpty(playerDir) && Directory.Exists(playerDir))
+            {
+                try
+                {
+                    OrphanCleanupScanCount++;
+                    string[] playerOrphans = Directory.GetFiles(playerDir, "player_*.tmp.*");
+                    for (int i = 0; i < playerOrphans.Length; i++)
+                        TryDeleteFileQuietly(playerOrphans[i]);
+                }
+                catch (Exception)
+                {
+                    // Non-fatal cleanup.
+                }
+            }
+        }
+
+        private void CleanupOrphanTempFiles(string primaryPath)
         {
             if (string.IsNullOrEmpty(primaryPath))
                 return;
@@ -1191,6 +1502,7 @@ namespace Raveldis.P2A.Discovery
 
             try
             {
+                OrphanCleanupScanCount++;
                 string[] orphans = Directory.GetFiles(dir, fileName + ".tmp.*");
                 for (int i = 0; i < orphans.Length; i++)
                     TryDeleteFileQuietly(orphans[i]);

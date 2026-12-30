@@ -34,6 +34,7 @@ namespace Raveldis.P2A
         public const string DefaultWorldId = "hulu_laren_shared";
         public const string DefaultPlayerId = "player_a";
         public const string DefaultDisplayName = "Kendi";
+        public const int MaxCompletionsPerFrame = 2;
 
         public static readonly Vector3 SouthRiverbankMarkerPosition = new Vector3(-2.85f, 0f, -6.55f);
         // Board_South berada pada posisi (1.8, -6.4) menghadap selatan-barat daya menuju SouthSpawn (0, -9).
@@ -77,6 +78,7 @@ namespace Raveldis.P2A
         private bool captureP2A2ModeActive;
         private bool captureP2A3ModeActive;
         private bool captureP2A4B2ModeActive;
+        private bool benchmarkP2A4CModeActive;
         private string captureOutputDir;
         private bool quitAfterCapture;
         private string customSaveRootDir;
@@ -127,10 +129,25 @@ namespace Raveldis.P2A
         private bool cachedPlayerHasSouthProof;
         private bool cachedPlayerCarryingRope;
         private int lastObservedCrossingSequence;
+        // P2A.4-C3-B Async Persistence Runtime (aktif untuk persistent store; sync fallback untuk in-memory store)
+        private long discoverySessionEpoch = 1;
+        private AsyncDiscoveryDispatcher asyncDiscoveryDispatcher;
+        private int asyncDrainTimeoutMs = AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs;
+        private AsyncDrainResult lastAsyncDrainResult = new AsyncDrainResult(true, false, 0, false, 0.0);
+        private bool lastLifecycleTransitionSucceeded = true;
+        private bool pendingNorthProofInFlight;
+        private bool pendingSouthProofInFlight;
+        private WorldState cachedWorldSnapshot;
+        private readonly List<AsyncDiscoveryCompletion> completionDrainBuffer = new List<AsyncDiscoveryCompletion>(4);
+        // P2A.4-C3.1 Graceful Shutdown: satu deadline bersama (maks 2500 ms) lintas callback lifecycle
+        private long activeShutdownDeadlineTicks;
+        private bool isShuttingDown;
+        private int shutdownCallbackCount;
 
         public static HuluLarenP2ACoordinator ActiveInstance { get; private set; }
 
         public event Action<RiverCycleSnapshot> OnSnapshotUpdated;
+        public event Action<AsyncDiscoveryCompletion, AsyncDiscoveryOperationMetrics, bool> OnAsyncCompletionApplied;
 
         public RiverCycleModel Model
         {
@@ -181,6 +198,20 @@ namespace Raveldis.P2A
         public bool CachedPlayerHasNorthProof => cachedPlayerHasNorthProof;
         public bool CachedPlayerHasSouthProof => cachedPlayerHasSouthProof;
         public bool CachedPlayerCarryingRope => cachedPlayerCarryingRope;
+        public long DiscoverySessionEpoch => discoverySessionEpoch;
+        public bool HasAsyncDispatcher => asyncDiscoveryDispatcher != null;
+        public AsyncDiscoveryDispatcher AsyncDispatcher => asyncDiscoveryDispatcher;
+        public AsyncDrainResult LastAsyncDrainResult => lastAsyncDrainResult;
+        public bool LastLifecycleTransitionSucceeded => lastLifecycleTransitionSucceeded;
+        public bool PendingNorthProofInFlight => pendingNorthProofInFlight;
+        public bool PendingSouthProofInFlight => pendingSouthProofInFlight;
+        public bool IsShuttingDown => isShuttingDown;
+        public int ShutdownCallbackCount => shutdownCallbackCount;
+        public bool HasPendingAsyncWork =>
+            asyncDiscoveryDispatcher != null &&
+            (asyncDiscoveryDispatcher.PendingQueueCount > 0 ||
+             asyncDiscoveryDispatcher.IsWorkerBusy ||
+             asyncDiscoveryDispatcher.PendingResultCount > 0);
 
         public InteractableRegistry InteractionRegistry
         {
@@ -242,6 +273,8 @@ namespace Raveldis.P2A
 
             if (!string.IsNullOrEmpty(verifyPersistenceStep))
                 StartCoroutine(VerifyPersistenceCliRoutine());
+            else if (benchmarkP2A4CModeActive)
+                StartCoroutine(RunP2A4CBenchmarkCliRoutine());
             else if (captureP2A4B2ModeActive)
                 StartCoroutine(CaptureP2A4B2EvidenceRoutine());
             else if (captureP2A3ModeActive)
@@ -267,17 +300,31 @@ namespace Raveldis.P2A
                     BroadcastSnapshot();
                 }
             }
+
+            // P2A.4-C3-B: Terapkan maksimal 2 completion async per frame normal di main thread
+            PumpAsyncCompletions(MaxCompletionsPerFrame);
         }
 
         void OnApplicationPause(bool pauseStatus)
         {
             paused = pauseStatus;
             if (pauseStatus)
+            {
                 ClearInteractionState();
+                FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+            }
+        }
+
+        void OnApplicationQuit()
+        {
+            isShuttingDown = true;
+            ShutdownAndClearAsyncDispatcher(source: "OnApplicationQuit");
         }
 
         void OnDisable()
         {
+            // P2A.4-C3.1: Jangan memutus atau membatalkan antrean async pada OnDisable agar
+            // urutan OnDisable -> OnDestroy tetap menyelesaikan seluruh antrean yang sudah diterima secara graceful.
             ClearInteractionState();
             interactionLos?.ClearRootValidationCache();
             UnbindController();
@@ -287,6 +334,8 @@ namespace Raveldis.P2A
 
         void OnDestroy()
         {
+            isShuttingDown = true;
+            ShutdownAndClearAsyncDispatcher(source: "OnDestroy");
             ClearInteractionState();
             interactionLos?.ClearRootValidationCache();
             UnbindController();
@@ -311,8 +360,9 @@ namespace Raveldis.P2A
         /// <summary>
         /// Mengonfigurasi sesi Discovery (mendukung injeksi IWorldStateStore dan utcClock terisolasi untuk pengujian).
         /// Membatalkan animasi konstruksi tali yang sedang berjalan dari world sebelumnya sebelum menyinkronkan world baru.
+        /// Jika drain atau penutupan worker lama timeout, konfigurasi baru dibatalkan (return false) dan worker kedua tidak dibuat.
         /// </summary>
-        public void ConfigureDiscoverySession(
+        public bool ConfigureDiscoverySession(
             IWorldStateStore store,
             string worldId,
             string playerId,
@@ -320,43 +370,104 @@ namespace Raveldis.P2A
             Func<DateTime> utcClock = null)
         {
             EnsureInteractionSubsystems();
+
+            if (asyncDiscoveryDispatcher != null)
+            {
+                AsyncDrainResult drain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: true);
+                if (!drain.Succeeded)
+                {
+                    lastLifecycleTransitionSucceeded = false;
+                    EmitDrainTimeoutWarning("Penyimpanan latar belakang belum selesai. Konfigurasi sesi dibatalkan.");
+                    return false;
+                }
+
+                AsyncDrainResult shut = ShutdownAndClearAsyncDispatcher();
+                if (!shut.Succeeded)
+                {
+                    lastLifecycleTransitionSucceeded = false;
+                    EmitDrainTimeoutWarning("Worker penyimpanan lama belum berhenti. Konfigurasi sesi dibatalkan.");
+                    return false;
+                }
+            }
+            else
+            {
+                discoverySessionEpoch++;
+            }
+
             ropeBridgeController?.CancelConstructionAndHide();
             ClearInteractionState();
-            discoveryService = new DiscoveryService(store ?? InMemoryWorldSessionStore.Shared, utcClock);
+            pendingNorthProofInFlight = false;
+            pendingSouthProofInFlight = false;
+            cachedWorldSnapshot = null;
+
+            IWorldStateStore resolvedStore = store ?? InMemoryWorldSessionStore.Shared;
+            discoveryService = new DiscoveryService(resolvedStore, utcClock);
+            cachedWorldRevision = -1;
+            cachedWorldStage = RouteStage.Unreported;
             activeWorldId = string.IsNullOrWhiteSpace(worldId) ? DefaultWorldId : DiscoveryService.SanitizeIdentifier(worldId);
             if (string.IsNullOrEmpty(activeWorldId)) activeWorldId = DefaultWorldId;
             activePlayerId = string.IsNullOrWhiteSpace(playerId) ? DefaultPlayerId : DiscoveryService.SanitizeIdentifier(playerId);
             if (string.IsNullOrEmpty(activePlayerId)) activePlayerId = DefaultPlayerId;
             activeDisplayName = DiscoveryService.SanitizeDisplayName(displayName);
 
+            EnsureAsyncDispatcherForCurrentStore();
             EnsureReportBoards();
             EnsureRopeSystems();
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+            lastLifecycleTransitionSucceeded = true;
+            return true;
         }
 
         /// <summary>
         /// Mereset world aktif secara aman untuk pengujian QA/otomatis:
-        /// membatalkan animasi tali yang mungkin masih berjalan, membersihkan store, dan menyinkronkan visual/collider.
+        /// menguras antrean async terlebih dahulu; jika timeout, reset dibatalkan (return false).
         /// </summary>
-        public void ResetActiveWorldForTest()
+        public bool ResetActiveWorldForTest()
         {
             EnsureInteractionSubsystems();
+            AsyncDrainResult drain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: true);
+            if (!drain.Succeeded)
+            {
+                lastLifecycleTransitionSucceeded = false;
+                EmitDrainTimeoutWarning("Penyimpanan latar belakang belum selesai. Reset dunia dibatalkan.");
+                return false;
+            }
+
+            DrainStaleCompletionQueueOnly();
             ropeBridgeController?.CancelConstructionAndHide();
             ClearInteractionState();
+            pendingNorthProofInFlight = false;
+            pendingSouthProofInFlight = false;
+            cachedWorldSnapshot = null;
+            cachedWorldRevision = -1;
+            cachedWorldStage = RouteStage.Unreported;
             discoveryService.ResetWorld(activeWorldId);
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+            lastLifecycleTransitionSucceeded = true;
+            return true;
         }
 
         /// <summary>
         /// Fasilitas QA lokal untuk mensimulasikan pergantian profil dua pemain dalam world bersama yang sama.
-        /// Tidak menambah menu produksi, tidak menggandakan event, dan memulihkan bukti profil baru secara senyap.
+        /// Jika drain async timeout, pergantian profil digagalkan secara aman (return false) tanpa merusak state aktif.
         /// </summary>
-        public void SwitchProfile(string playerId, string displayName)
+        public bool SwitchProfile(string playerId, string displayName)
         {
             EnsureInteractionSubsystems();
+            AsyncDrainResult drain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: true);
+            if (!drain.Succeeded)
+            {
+                lastLifecycleTransitionSucceeded = false;
+                EmitDrainTimeoutWarning("Penyimpanan latar belakang belum selesai. Pergantian profil dibatalkan.");
+                return false;
+            }
 
-            // 1. Pastikan progres bukti profil lama sudah tersimpan idempoten pada session store.
-            if (boundController != null && boundController.Crossing != null)
+            DrainStaleCompletionQueueOnly();
+            pendingNorthProofInFlight = false;
+            pendingSouthProofInFlight = false;
+
+            // 1. Pastikan progres bukti profil lama sudah tersimpan idempoten pada session store (khusus fallback sync).
+            if (asyncDiscoveryDispatcher == null && boundController != null && boundController.Crossing != null)
             {
                 if (boundController.Crossing.VerifiedNorth)
                     discoveryService.RecordPersonalProof(activeWorldId, activePlayerId, ProofDirection.North, activeDisplayName);
@@ -390,6 +501,487 @@ namespace Raveldis.P2A
             SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
             if (boundController != null && boundController.Crossing != null)
                 lastObservedCrossingSequence = boundController.Crossing.CrossingSequence;
+            lastLifecycleTransitionSucceeded = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Memasang AsyncDiscoveryDispatcher secara eksplisit (mis. dengan fault/delay hook untuk pengujian).
+        /// Memastikan worker lama berhenti penuh sebelum memasang dispatcher baru; bila timeout, pemasangan gagal.
+        /// </summary>
+        public bool AttachAsyncDispatcher(
+            AsyncDiscoveryDispatcher dispatcher,
+            int drainTimeoutMs = AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs)
+        {
+            if (ReferenceEquals(asyncDiscoveryDispatcher, dispatcher))
+            {
+                asyncDrainTimeoutMs = drainTimeoutMs > 0 ? drainTimeoutMs : AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs;
+                lastLifecycleTransitionSucceeded = true;
+                return true;
+            }
+
+            if (asyncDiscoveryDispatcher != null)
+            {
+                AsyncDrainResult drain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: true);
+                if (!drain.Succeeded)
+                {
+                    lastLifecycleTransitionSucceeded = false;
+                    return false;
+                }
+
+                AsyncDrainResult shut = ShutdownAndClearAsyncDispatcher();
+                if (!shut.Succeeded)
+                {
+                    lastLifecycleTransitionSucceeded = false;
+                    return false;
+                }
+            }
+
+            asyncDiscoveryDispatcher = dispatcher;
+            asyncDrainTimeoutMs = drainTimeoutMs > 0 ? drainTimeoutMs : AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs;
+            activeShutdownDeadlineTicks = 0;
+            isShuttingDown = false;
+            if (asyncDiscoveryDispatcher != null)
+                discoverySessionEpoch = asyncDiscoveryDispatcher.CurrentSessionEpoch;
+            lastLifecycleTransitionSucceeded = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Menjalankan penutupan graceful dispatcher aktif menggunakan satu deadline bersama (maks 2500 ms).
+        /// Aman dipanggil berulang dari OnApplicationQuit -&gt; OnDestroy tanpa menggandakan timeout atau double disposal.
+        /// </summary>
+        public AsyncDrainResult GracefulShutdownAsyncDispatcher(int? timeoutMsOverride = null, string source = "GracefulShutdown")
+        {
+            isShuttingDown = true;
+            return ShutdownAndClearAsyncDispatcher(timeoutMsOverride, source);
+        }
+
+        /// <summary>
+        /// Melepas dan menghentikan dispatcher aktif secara bersih sebelum mengganti dengan dispatcher kustom.
+        /// </summary>
+        public AsyncDrainResult DetachAndDisposeAsyncDispatcher(int? timeoutMsOverride = null)
+        {
+            AsyncDrainResult drain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: true, timeoutMsOverride: timeoutMsOverride);
+            if (!drain.Succeeded)
+            {
+                lastLifecycleTransitionSucceeded = false;
+                return drain;
+            }
+
+            AsyncDrainResult shut = ShutdownAndClearAsyncDispatcher(timeoutMsOverride, source: "DetachAndDispose");
+            lastLifecycleTransitionSucceeded = shut.Succeeded;
+            return shut;
+        }
+
+        /// <summary>
+        /// Menguras antrean async persistence hingga selesai atau batas timeout (default 2500 ms).
+        /// Timeout tidak pernah dianggap sukses (LastAsyncDrainResult.Succeeded == false, TimedOut == true).
+        /// </summary>
+        public AsyncDrainResult FlushAndDrainAsyncDispatcher(bool advanceSessionEpoch = true, int? timeoutMsOverride = null)
+        {
+            if (asyncDiscoveryDispatcher == null)
+            {
+                if (advanceSessionEpoch)
+                    discoverySessionEpoch++;
+                lastAsyncDrainResult = new AsyncDrainResult(true, false, 0, false, 0.0);
+                return lastAsyncDrainResult;
+            }
+
+            int timeout = timeoutMsOverride ?? asyncDrainTimeoutMs;
+            AsyncDrainResult drain = asyncDiscoveryDispatcher.FlushAndDrain(timeout, advanceSessionEpoch: false);
+            if (drain.Succeeded && advanceSessionEpoch)
+            {
+                discoverySessionEpoch = asyncDiscoveryDispatcher.AdvanceSessionEpoch();
+            }
+            lastAsyncDrainResult = drain;
+            return drain;
+        }
+
+        private AsyncDrainResult ShutdownAndClearAsyncDispatcher(int? timeoutMsOverride = null, string source = "Shutdown")
+        {
+            shutdownCallbackCount++;
+            if (asyncDiscoveryDispatcher == null)
+            {
+                lastAsyncDrainResult = new AsyncDrainResult(true, false, 0, false, 0.0);
+                return lastAsyncDrainResult;
+            }
+
+            int requestedTimeoutMs = timeoutMsOverride ?? asyncDrainTimeoutMs;
+            if (requestedTimeoutMs < 0)
+                requestedTimeoutMs = 0;
+            if (requestedTimeoutMs > AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs)
+                requestedTimeoutMs = AsyncDiscoveryDispatcher.DefaultDrainTimeoutMs;
+
+            if (activeShutdownDeadlineTicks == 0)
+            {
+                double ticksPerMs = System.Diagnostics.Stopwatch.Frequency / 1000.0;
+                activeShutdownDeadlineTicks = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(requestedTimeoutMs * ticksPerMs);
+            }
+
+            AsyncDiscoveryDispatcher target = asyncDiscoveryDispatcher;
+            AsyncDrainResult shut = target.GracefulShutdown(
+                timeoutMsOverride: requestedTimeoutMs,
+                sharedDeadlineTicks: activeShutdownDeadlineTicks);
+            lastAsyncDrainResult = shut;
+
+            if (!target.IsWorkerAlive)
+            {
+                asyncDiscoveryDispatcher = null;
+                activeShutdownDeadlineTicks = 0;
+            }
+
+            if (!string.IsNullOrEmpty(verifyPersistenceStep))
+            {
+                Debug.Log($"[RAVELDIS_P2A4C31_SHUTDOWN] source={source} succeeded={shut.Succeeded} timedOut={shut.TimedOut} elapsedMs={shut.ElapsedMs:F2} remQueue={shut.RemainingQueueCount} workerBusy={shut.WorkerStillBusy} workersAfter={AsyncDiscoveryDispatcher.ActiveWorkerCount}");
+            }
+
+            return shut;
+        }
+
+        private void EnsureAsyncDispatcherForCurrentStore()
+        {
+            if (discoveryService == null)
+                return;
+
+            if (!(discoveryService.Store is IPersistentWorldStateStore))
+                return;
+
+            if (asyncDiscoveryDispatcher != null && !asyncDiscoveryDispatcher.IsDisposed)
+                return;
+
+            asyncDiscoveryDispatcher = new AsyncDiscoveryDispatcher(
+                discoveryService,
+                AsyncDiscoveryDispatcher.DefaultQueueCapacity,
+                asyncDrainTimeoutMs);
+            activeShutdownDeadlineTicks = 0;
+            isShuttingDown = false;
+            discoverySessionEpoch = asyncDiscoveryDispatcher.CurrentSessionEpoch;
+        }
+
+        private void DrainStaleCompletionQueueOnly()
+        {
+            if (asyncDiscoveryDispatcher == null)
+                return;
+            completionDrainBuffer.Clear();
+            asyncDiscoveryDispatcher.DrainCompletedResults(completionDrainBuffer, int.MaxValue);
+            completionDrainBuffer.Clear();
+        }
+
+        private void EmitDrainTimeoutWarning(string message)
+        {
+            if (boundController == null || boundController.Notifications == null || string.IsNullOrEmpty(message))
+                return;
+            boundController.Notifications.Enqueue(message, NotificationCategory.Environment, FeedbackAccent.Warning, 3.2f);
+        }
+
+        /// <summary>
+        /// Menerapkan snapshot WorldState dan/atau PlayerState langsung ke cache, papan, rope pickup, dan jembatan
+        /// tanpa redundant disk reads. Menolak stale callback (SessionEpoch) dan stale revision secara deterministik.
+        /// </summary>
+        public bool ApplyDiscoverySnapshots(
+            WorldState worldSnapshot,
+            PlayerState playerSnapshot,
+            long callbackSessionEpoch,
+            bool restoreSilentProofToTracker = false,
+            bool playRopeConstructionAnimation = false,
+            string ropeCompletionToast = null,
+            bool ropeCompletionPendingSync = false)
+        {
+            EnsureInteractionSubsystems();
+
+            if (callbackSessionEpoch != discoverySessionEpoch)
+                return false;
+
+            if (worldSnapshot == null && playerSnapshot == null)
+                return false;
+
+            if (worldSnapshot != null &&
+                !string.IsNullOrEmpty(worldSnapshot.WorldId) &&
+                !string.Equals(worldSnapshot.WorldId, activeWorldId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (playerSnapshot != null)
+            {
+                if (!string.IsNullOrEmpty(playerSnapshot.WorldId) &&
+                    !string.Equals(playerSnapshot.WorldId, activeWorldId, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                if (!string.IsNullOrEmpty(playerSnapshot.PlayerId) &&
+                    !string.Equals(playerSnapshot.PlayerId, activePlayerId, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            if (worldSnapshot != null && cachedWorldRevision >= 0)
+            {
+                if (worldSnapshot.Revision < cachedWorldRevision)
+                    return false;
+                if (worldSnapshot.Revision == cachedWorldRevision && (int)worldSnapshot.RouteStage < (int)cachedWorldStage)
+                    return false;
+            }
+
+            if (worldSnapshot != null)
+            {
+                cachedWorldStage = worldSnapshot.RouteStage;
+                cachedWorldRevision = worldSnapshot.Revision;
+                cachedWorldSnapshot = worldSnapshot.Clone();
+            }
+
+            if (playerSnapshot != null)
+            {
+                cachedPlayerHasNorthProof = playerSnapshot.HasNorthProof;
+                cachedPlayerHasSouthProof = playerSnapshot.HasSouthProof;
+                cachedPlayerCarryingRope = playerSnapshot.CarryingRope;
+
+                if (restoreSilentProofToTracker && boundController != null && boundController.Crossing != null)
+                {
+                    boundController.Crossing.RestorePersonalProof(cachedPlayerHasNorthProof, cachedPlayerHasSouthProof);
+                    lastObservedCrossingSequence = boundController.Crossing.CrossingSequence;
+                }
+            }
+
+            RefreshCachedBoardAndPickupVisuals();
+
+            if (worldSnapshot != null)
+                SyncRopeRouteFromWorldState(worldSnapshot, playRopeConstructionAnimation, ropeCompletionToast, ropeCompletionPendingSync);
+
+            return true;
+        }
+
+        private void RefreshCachedBoardAndPickupVisuals()
+        {
+            bool effectiveNorth = cachedPlayerHasNorthProof || pendingNorthProofInFlight;
+            bool effectiveSouth = cachedPlayerHasSouthProof || pendingSouthProofInFlight;
+
+            boardNorthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, effectiveNorth, effectiveSouth, cachedPlayerCarryingRope);
+            boardSouthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, effectiveNorth, effectiveSouth, cachedPlayerCarryingRope);
+            if (ropePickupTarget != null)
+            {
+                ropePickupTarget.RefreshAvailability(cachedWorldStage, cachedPlayerCarryingRope);
+                if (ropePickupTarget.IsAvailable)
+                    interactionRegistry.Register(ropePickupTarget);
+                else
+                    interactionRegistry.Unregister(ropePickupTarget);
+            }
+        }
+
+        /// <summary>
+        /// Memompa maksimal maxCompletionsPerFrame (default 2) completion dari background worker di main thread,
+        /// menerapkan ApplyDiscoverySnapshots tanpa disk read redundan, dan memancarkan UI feedback hanya setelah commit sah.
+        /// </summary>
+        public int PumpAsyncCompletions(int maxCompletionsPerFrame = MaxCompletionsPerFrame)
+        {
+            if (asyncDiscoveryDispatcher == null || maxCompletionsPerFrame <= 0)
+                return 0;
+
+            completionDrainBuffer.Clear();
+            int count = asyncDiscoveryDispatcher.DrainCompletedResults(completionDrainBuffer, maxCompletionsPerFrame);
+            if (count == 0)
+                return 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                AsyncDiscoveryCompletion comp = completionDrainBuffer[i];
+                long applyStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+
+                bool matchesSession = !comp.IsCancelled
+                    && comp.SessionEpoch == discoverySessionEpoch
+                    && string.Equals(comp.WorldId, activeWorldId, StringComparison.Ordinal)
+                    && string.Equals(comp.PlayerId, activePlayerId, StringComparison.Ordinal);
+
+                if (matchesSession && comp.HasPersonalProofResult)
+                {
+                    if (comp.ProofDirection == ProofDirection.North)
+                        pendingNorthProofInFlight = false;
+                    else
+                        pendingSouthProofInFlight = false;
+                }
+
+                bool applied = false;
+                if (matchesSession)
+                {
+                    applied = ApplyAsyncCompletion(
+                        in comp,
+                        out _,
+                        restoreSilentProofToTracker: false,
+                        playRopeConstructionAnimation: true);
+
+                    if (comp.HasPersonalProofResult && !applied)
+                    {
+                        // Proof gagal: pastikan verb papan kembali ke Periksa dan tidak pernah memberi kredit
+                        RefreshCachedBoardAndPickupVisuals();
+                    }
+                    else if (comp.HasBoardSubmissionResult)
+                    {
+                        EmitFeedbackForBoardCompletion(in comp);
+                    }
+                }
+
+                double applyWithFeedbackMs = (System.Diagnostics.Stopwatch.GetTimestamp() - applyStartTicks) * (1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                AsyncDiscoveryOperationMetrics finalMetrics = comp.Metrics.WithMainThreadTiming(applyWithFeedbackMs, 0.0, 0.0);
+                OnAsyncCompletionApplied?.Invoke(comp, finalMetrics, applied);
+            }
+
+            completionDrainBuffer.Clear();
+            return count;
+        }
+
+        private void EmitFeedbackForBoardCompletion(in AsyncDiscoveryCompletion comp)
+        {
+            BoardSubmissionResult res = comp.BoardSubmissionResult;
+            switch (comp.Operation)
+            {
+                case AsyncDiscoveryOperation.PickupRope:
+                {
+                    Vector3 fxPos = ropePickupTarget != null ? ropePickupTarget.InteractionPoint : RopePickupPosition;
+                    EmitBoardFeedback(
+                        res.Message,
+                        isSuccess: res.Succeeded,
+                        accent: res.Succeeded ? FeedbackAccent.Discovery : FeedbackAccent.Warning,
+                        fxPoint: fxPos);
+                    break;
+                }
+                case AsyncDiscoveryOperation.SubmitNorthReport:
+                {
+                    Vector3 fxPos = boardNorthTarget != null ? boardNorthTarget.InteractionPoint : BoardNorthPosition;
+                    EmitBoardFeedback(
+                        res.Message,
+                        isSuccess: res.Succeeded,
+                        accent: res.Succeeded
+                            ? (res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Discovery)
+                            : FeedbackAccent.Neutral,
+                        fxPoint: fxPos);
+                    break;
+                }
+                case AsyncDiscoveryOperation.SubmitSouthVerification:
+                {
+                    Vector3 fxPos = boardSouthTarget != null ? boardSouthTarget.InteractionPoint : BoardSouthPosition;
+                    EmitBoardFeedback(
+                        res.Message,
+                        isSuccess: res.Succeeded,
+                        accent: res.Succeeded
+                            ? (res.PlayerSyncPending ? FeedbackAccent.Warning : FeedbackAccent.Success)
+                            : FeedbackAccent.Neutral,
+                        fxPoint: fxPos);
+                    break;
+                }
+                case AsyncDiscoveryOperation.InstallRope:
+                {
+                    // Bila InstallRope sukses, toast & FX dipancarkan oleh RopeBridgeController tepat setelah animasi 1.10s selesai.
+                    // Bila gagal, tampilkan feedback penolakan segera tanpa mengaktifkan konstruksi.
+                    if (!res.Succeeded)
+                    {
+                        Vector3 fxPos = boardSouthTarget != null ? boardSouthTarget.InteractionPoint : BoardSouthPosition;
+                        EmitBoardFeedback(res.Message, isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: fxPos);
+                    }
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Helper runtime/benchmark untuk men-trigger 4 aksi gameplay secara non-blocking melalui jalur async aktif.
+        /// </summary>
+        public AsyncDispatchEnqueueResult TriggerAsyncGameplayAction(
+            PersistenceBenchmarkAction action,
+            string worldId,
+            string playerId,
+            string displayName,
+            int? expectedRevisionOverride = null)
+        {
+            if (isShuttingDown)
+                return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedDisposed, 0, discoverySessionEpoch, 0.0, 0);
+
+            EnsureInteractionSubsystems();
+            EnsureAsyncDispatcherForCurrentStore();
+            if (asyncDiscoveryDispatcher == null)
+                return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedDisposed, 0, discoverySessionEpoch, 0.0, 0);
+
+            int expRev = expectedRevisionOverride ?? cachedWorldRevision;
+            switch (action)
+            {
+                case PersistenceBenchmarkAction.SubmitNorthReport:
+                    return asyncDiscoveryDispatcher.EnqueueSubmitNorthReport(worldId, playerId, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
+                case PersistenceBenchmarkAction.SubmitSouthVerification:
+                    return asyncDiscoveryDispatcher.EnqueueSubmitSouthVerification(worldId, playerId, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
+                case PersistenceBenchmarkAction.PickupRope:
+                    return asyncDiscoveryDispatcher.EnqueuePickupRope(worldId, playerId, displayName, sessionEpochOverride: discoverySessionEpoch);
+                case PersistenceBenchmarkAction.InstallRope:
+                    return asyncDiscoveryDispatcher.EnqueueInstallRope(worldId, playerId, displayName, expectedRevision: expRev, sessionEpochOverride: discoverySessionEpoch);
+                default:
+                    return new AsyncDispatchEnqueueResult(AsyncEnqueueStatus.RejectedInvalidArgument, 0, discoverySessionEpoch, 0.0, 0);
+            }
+        }
+
+        /// <summary>
+        /// Menerapkan hasil completion dari AsyncDiscoveryDispatcher di main thread tanpa disk read tambahan,
+        /// menolak callback/revision basi, dan memastikan proof gagal tidak pernah memperbarui cache proof.
+        /// </summary>
+        public bool ApplyAsyncCompletion(
+            in AsyncDiscoveryCompletion completion,
+            out AsyncDiscoveryOperationMetrics updatedMetrics,
+            bool restoreSilentProofToTracker = false,
+            bool playRopeConstructionAnimation = false,
+            double completionFrameMs = 0.0,
+            double triggerFrameMs = 0.0)
+        {
+            long applyStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            bool applied = false;
+
+            if (!completion.IsCancelled &&
+                completion.SessionEpoch == discoverySessionEpoch &&
+                string.Equals(completion.WorldId, activeWorldId, StringComparison.Ordinal) &&
+                string.Equals(completion.PlayerId, activePlayerId, StringComparison.Ordinal))
+            {
+                if (completion.HasPersonalProofResult)
+                {
+                    PersonalProofResult pr = completion.PersonalProofResult;
+                    // Proof gagal tidak boleh pernah diterapkan ke cache atau digunakan untuk submission
+                    if ((pr.Outcome == DiscoveryOutcome.Success || pr.Outcome == DiscoveryOutcome.AlreadyRecorded) &&
+                        pr.PlayerSnapshot != null)
+                    {
+                        applied = ApplyDiscoverySnapshots(
+                            worldSnapshot: null,
+                            playerSnapshot: pr.PlayerSnapshot,
+                            callbackSessionEpoch: completion.SessionEpoch,
+                            restoreSilentProofToTracker: restoreSilentProofToTracker);
+                    }
+                }
+                else if (completion.HasBoardSubmissionResult)
+                {
+                    BoardSubmissionResult br = completion.BoardSubmissionResult;
+                    bool shouldAnimateRope = playRopeConstructionAnimation &&
+                        completion.Operation == AsyncDiscoveryOperation.InstallRope &&
+                        br.Succeeded;
+
+                    applied = ApplyDiscoverySnapshots(
+                        worldSnapshot: br.WorldSnapshot,
+                        playerSnapshot: br.PlayerSnapshot,
+                        callbackSessionEpoch: completion.SessionEpoch,
+                        restoreSilentProofToTracker: restoreSilentProofToTracker,
+                        playRopeConstructionAnimation: shouldAnimateRope,
+                        ropeCompletionToast: shouldAnimateRope ? br.Message : null,
+                        ropeCompletionPendingSync: shouldAnimateRope && br.PlayerSyncPending);
+                }
+                else if (completion.HasReconcileResult && completion.ReconciledPlayerSnapshot != null)
+                {
+                    applied = ApplyDiscoverySnapshots(
+                        worldSnapshot: null,
+                        playerSnapshot: completion.ReconciledPlayerSnapshot,
+                        callbackSessionEpoch: completion.SessionEpoch,
+                        restoreSilentProofToTracker: restoreSilentProofToTracker);
+                }
+            }
+
+            double applyMs = (System.Diagnostics.Stopwatch.GetTimestamp() - applyStartTicks) * (1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            updatedMetrics = completion.Metrics.WithMainThreadTiming(applyMs, completionFrameMs, triggerFrameMs);
+            return applied;
         }
 
         public void SyncDiscoveryCacheAndBoards(
@@ -409,6 +1001,7 @@ namespace Raveldis.P2A
 
             cachedWorldStage = world.RouteStage;
             cachedWorldRevision = world.Revision;
+            cachedWorldSnapshot = world.Clone();
             cachedPlayerHasNorthProof = player.HasNorthProof;
             cachedPlayerHasSouthProof = player.HasSouthProof;
             cachedPlayerCarryingRope = player.CarryingRope;
@@ -419,16 +1012,7 @@ namespace Raveldis.P2A
                 lastObservedCrossingSequence = boundController.Crossing.CrossingSequence;
             }
 
-            boardNorthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof, cachedPlayerCarryingRope);
-            boardSouthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof, cachedPlayerCarryingRope);
-            if (ropePickupTarget != null)
-            {
-                ropePickupTarget.RefreshAvailability(cachedWorldStage, cachedPlayerCarryingRope);
-                if (ropePickupTarget.IsAvailable)
-                    interactionRegistry.Register(ropePickupTarget);
-                else
-                    interactionRegistry.Unregister(ropePickupTarget);
-            }
+            RefreshCachedBoardAndPickupVisuals();
             SyncRopeRouteFromWorldState(world, playRopeConstructionAnimation, ropeCompletionToast, ropeCompletionPendingSync);
         }
 
@@ -682,7 +1266,10 @@ namespace Raveldis.P2A
                 cachedDustPulseCallback = EmitConstructionDustPulse;
 
             if (discoveryService == null)
+            {
                 discoveryService = new DiscoveryService(CreateDefaultRuntimeStore());
+                EnsureAsyncDispatcherForCurrentStore();
+            }
         }
 
         private IWorldStateStore CreateDefaultRuntimeStore()
@@ -769,16 +1356,38 @@ namespace Raveldis.P2A
 
         private void HandleRopePickupInteracted(RopePickupTarget pickup)
         {
-            if (pickup == null)
+            if (pickup == null || isShuttingDown)
                 return;
 
             EnsureInteractionSubsystems();
+            if (asyncDiscoveryDispatcher != null)
+            {
+                AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueuePickupRope(
+                    activeWorldId,
+                    activePlayerId,
+                    activeDisplayName,
+                    sessionEpochOverride: discoverySessionEpoch);
+
+                if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                {
+                    EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: pickup.InteractionPoint);
+                }
+                else if (!enq.Accepted)
+                {
+                    EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: pickup.InteractionPoint);
+                }
+                return;
+            }
+
             BoardSubmissionResult res = discoveryService.PickupRope(
                 activeWorldId,
                 activePlayerId,
                 activeDisplayName);
 
-            SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+            if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+            else
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
             EmitBoardFeedback(
                 res.Message,
                 isSuccess: res.Succeeded,
@@ -820,10 +1429,74 @@ namespace Raveldis.P2A
 
         private void HandleBoardInteracted(ReportBoardTarget board)
         {
-            if (board == null)
+            if (board == null || isShuttingDown)
                 return;
 
             EnsureInteractionSubsystems();
+
+            if (asyncDiscoveryDispatcher != null)
+            {
+                if (board.IsNorthBoard)
+                {
+                    if (cachedWorldStage == RouteStage.Unreported && (cachedPlayerHasNorthProof || pendingNorthProofInFlight))
+                    {
+                        AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueSubmitNorthReport(
+                            activeWorldId,
+                            activePlayerId,
+                            activeDisplayName,
+                            expectedRevision: cachedWorldRevision,
+                            sessionEpochOverride: discoverySessionEpoch);
+
+                        if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                            EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                        else if (!enq.Accepted)
+                            EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: board.InteractionPoint);
+                        return;
+                    }
+
+                    WorldState cachedNorthSnap = cachedWorldSnapshot ?? WorldState.CreateDefault(activeWorldId);
+                    string cachedNorthMsg = DiscoveryService.FormatBoardInspectionMessage(isNorthBoard: true, cachedNorthSnap);
+                    EmitBoardFeedback(cachedNorthMsg, isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                    return;
+                }
+
+                if (cachedWorldStage == RouteStage.NorthReported && (cachedPlayerHasSouthProof || pendingSouthProofInFlight))
+                {
+                    AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueSubmitSouthVerification(
+                        activeWorldId,
+                        activePlayerId,
+                        activeDisplayName,
+                        expectedRevision: cachedWorldRevision,
+                        sessionEpochOverride: discoverySessionEpoch);
+
+                    if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                        EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                    else if (!enq.Accepted)
+                        EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: board.InteractionPoint);
+                    return;
+                }
+
+                if (cachedWorldStage == RouteStage.TwoWayVerified && cachedPlayerCarryingRope)
+                {
+                    AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueInstallRope(
+                        activeWorldId,
+                        activePlayerId,
+                        activeDisplayName,
+                        expectedRevision: cachedWorldRevision,
+                        sessionEpochOverride: discoverySessionEpoch);
+
+                    if (enq.Status == AsyncEnqueueStatus.RejectedInteractiveInFlight)
+                        EmitBoardFeedback("Menyimpan aksi sebelumnya...", isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                    else if (!enq.Accepted)
+                        EmitBoardFeedback("Penyimpanan sementara tidak tersedia. Coba lagi sesaat.", isSuccess: false, accent: FeedbackAccent.Warning, fxPoint: board.InteractionPoint);
+                    return;
+                }
+
+                WorldState cachedSouthSnap = cachedWorldSnapshot ?? WorldState.CreateDefault(activeWorldId);
+                string cachedSouthMsg = DiscoveryService.FormatBoardInspectionMessage(isNorthBoard: false, cachedSouthSnap);
+                EmitBoardFeedback(cachedSouthMsg, isSuccess: false, accent: FeedbackAccent.Neutral, fxPoint: board.InteractionPoint);
+                return;
+            }
 
             if (board.IsNorthBoard)
             {
@@ -835,7 +1508,10 @@ namespace Raveldis.P2A
                         activeDisplayName,
                         expectedRevision: cachedWorldRevision);
 
-                    SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+                    if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                        ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+                    else
+                        SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
                     EmitBoardFeedback(
                         res.Message,
                         isSuccess: res.Succeeded,
@@ -861,7 +1537,10 @@ namespace Raveldis.P2A
                     activeDisplayName,
                     expectedRevision: cachedWorldRevision);
 
-                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
+                if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                    ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+                else
+                    SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false);
                 EmitBoardFeedback(
                     res.Message,
                     isSuccess: res.Succeeded,
@@ -882,17 +1561,32 @@ namespace Raveldis.P2A
 
                 if (res.Succeeded)
                 {
-                    SyncDiscoveryCacheAndBoards(
-                        restoreSilentProofToTracker: false,
-                        playRopeConstructionAnimation: true,
-                        ropeCompletionToast: res.Message,
-                        ropeCompletionPendingSync: res.PlayerSyncPending);
+                    if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                    {
+                        ApplyDiscoverySnapshots(
+                            res.WorldSnapshot,
+                            res.PlayerSnapshot,
+                            discoverySessionEpoch,
+                            restoreSilentProofToTracker: false,
+                            playRopeConstructionAnimation: true,
+                            ropeCompletionToast: res.Message,
+                            ropeCompletionPendingSync: res.PlayerSyncPending);
+                    }
+                    else
+                    {
+                        SyncDiscoveryCacheAndBoards(
+                            restoreSilentProofToTracker: false,
+                            playRopeConstructionAnimation: true,
+                            ropeCompletionToast: res.Message,
+                            ropeCompletionPendingSync: res.PlayerSyncPending);
+                    }
                 }
                 else
                 {
-                    // Jangan pernah mengaktifkan konstruksi secara optimistik saat gagal;
-                    // jika profil lain sudah memasang, sinkronkan world terbaru & rekonsiliasi profil segera.
-                    SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false, playRopeConstructionAnimation: false);
+                    if (res.WorldSnapshot != null || res.PlayerSnapshot != null)
+                        ApplyDiscoverySnapshots(res.WorldSnapshot, res.PlayerSnapshot, discoverySessionEpoch);
+                    else
+                        SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: false, playRopeConstructionAnimation: false);
                     EmitBoardFeedback(
                         res.Message,
                         isSuccess: false,
@@ -1137,7 +1831,7 @@ namespace Raveldis.P2A
 
         private void HandlePostGroundEvaluated(in PlayerInputFrame input, float dt)
         {
-            if (!isActiveAndEnabled || paused || focusLost || boundController == null || boundController.Player == null)
+            if (!isActiveAndEnabled || paused || focusLost || isShuttingDown || boundController == null || boundController.Player == null)
             {
                 ClearInteractionState();
                 return;
@@ -1148,7 +1842,7 @@ namespace Raveldis.P2A
 
             EnsureInteractionSubsystems();
 
-            // P2A.3: catat personal proof hanya pada transisi CrossingSequence baru yang sah (0 B pada frame steady-state)
+            // P2A.3 / P2A.4-C3-B: catat personal proof hanya pada transisi CrossingSequence baru yang sah (0 B steady-state)
             CrossingTracker tracker = boundController.Crossing;
             if (tracker != null &&
                 tracker.JustCrossed &&
@@ -1157,19 +1851,38 @@ namespace Raveldis.P2A
             {
                 lastObservedCrossingSequence = tracker.CrossingSequence;
                 ProofDirection dir = tracker.CrossedToNorth ? ProofDirection.North : ProofDirection.South;
-                PersonalProofResult proofRes = discoveryService.RecordPersonalProof(
-                    activeWorldId,
-                    activePlayerId,
-                    dir,
-                    activeDisplayName);
-                if (proofRes.NewlyRecorded ||
-                    cachedPlayerHasNorthProof != proofRes.HasNorthProof ||
-                    cachedPlayerHasSouthProof != proofRes.HasSouthProof)
+                if (asyncDiscoveryDispatcher != null)
                 {
-                    cachedPlayerHasNorthProof = proofRes.HasNorthProof;
-                    cachedPlayerHasSouthProof = proofRes.HasSouthProof;
-                    boardNorthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof, cachedPlayerCarryingRope);
-                    boardSouthTarget?.RefreshCachedState(cachedWorldStage, cachedWorldRevision, cachedPlayerHasNorthProof, cachedPlayerHasSouthProof, cachedPlayerCarryingRope);
+                    AsyncDispatchEnqueueResult enq = asyncDiscoveryDispatcher.EnqueueRecordPersonalProof(
+                        activeWorldId,
+                        activePlayerId,
+                        dir,
+                        activeDisplayName,
+                        sessionEpochOverride: discoverySessionEpoch);
+                    if (enq.Accepted || enq.Status == AsyncEnqueueStatus.Deduplicated)
+                    {
+                        if (dir == ProofDirection.North)
+                            pendingNorthProofInFlight = true;
+                        else
+                            pendingSouthProofInFlight = true;
+                        RefreshCachedBoardAndPickupVisuals();
+                    }
+                }
+                else
+                {
+                    PersonalProofResult proofRes = discoveryService.RecordPersonalProof(
+                        activeWorldId,
+                        activePlayerId,
+                        dir,
+                        activeDisplayName);
+                    if (proofRes.NewlyRecorded ||
+                        cachedPlayerHasNorthProof != proofRes.HasNorthProof ||
+                        cachedPlayerHasSouthProof != proofRes.HasSouthProof)
+                    {
+                        cachedPlayerHasNorthProof = proofRes.HasNorthProof;
+                        cachedPlayerHasSouthProof = proofRes.HasSouthProof;
+                        RefreshCachedBoardAndPickupVisuals();
+                    }
                 }
             }
 
@@ -1277,6 +1990,8 @@ namespace Raveldis.P2A
                     captureP2A3ModeActive = true;
                 else if (string.Equals(args[i], "-raveldisCaptureP2A4B2Screenshots", StringComparison.OrdinalIgnoreCase))
                     captureP2A4B2ModeActive = true;
+                else if (string.Equals(args[i], "-raveldisBenchmarkP2A4C", StringComparison.OrdinalIgnoreCase))
+                    benchmarkP2A4CModeActive = true;
                 else if (string.Equals(args[i], "-raveldisReportDir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     captureOutputDir = args[++i];
                 else if (string.Equals(args[i], "-raveldisQuitOnDone", StringComparison.OrdinalIgnoreCase))
@@ -1315,10 +2030,85 @@ namespace Raveldis.P2A
                 else if (string.Equals(args[i], "-raveldisReleaseFile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                     verifyReleaseFile = args[++i];
             }
-            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
+            if ((captureModeActive || captureP2A2ModeActive || captureP2A3ModeActive || captureP2A4B2ModeActive || benchmarkP2A4CModeActive) && string.IsNullOrWhiteSpace(captureOutputDir))
             {
-                string folder = captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence"));
+                string folder = benchmarkP2A4CModeActive
+                    ? "P2A4CBenchmark"
+                    : (captureP2A4B2ModeActive ? "P2A4B2Evidence" : (captureP2A3ModeActive ? "P2A3Evidence" : (captureP2A2ModeActive ? "P2A2Evidence" : "P2A1Evidence")));
                 captureOutputDir = Path.Combine(Application.persistentDataPath, folder);
+            }
+        }
+
+        private IEnumerator RunP2A4CBenchmarkCliRoutine()
+        {
+            Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            autoAdvance = false;
+            SetCycleTime(2.0);
+            yield return null;
+            yield return null;
+            yield return null;
+
+            TryBindController();
+            EnsureDefaultInspectionTargets();
+            EnsureReportBoards();
+            EnsureRopeSystems();
+            yield return null;
+
+            Debug.Log(string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "[P2A4C_BENCH_CONFIG] gfx={0} device={1} res={2}x{3} fullScreen={4} fullScreenMode={5} vSync={6} targetFps={7} warmupFrames=15",
+                SystemInfo.graphicsDeviceType,
+                SystemInfo.graphicsDeviceName,
+                Screen.width,
+                Screen.height,
+                Screen.fullScreen,
+                Screen.fullScreenMode,
+                QualitySettings.vSyncCount,
+                Application.targetFrameRate));
+
+            // Direktori QA terisolasi (tidak pernah mengakses save produksi)
+            string isolatedQaBaseDir = !string.IsNullOrWhiteSpace(customSaveRootDir)
+                ? customSaveRootDir
+                : Path.Combine(Path.GetTempPath(), "raveldis_p2a4c_qa_cli_" + Guid.NewGuid().ToString("N"));
+            bool ownsQaTempDir = string.IsNullOrWhiteSpace(customSaveRootDir);
+
+            var runner = new PersistenceBenchmarkRunner(
+                PersistenceBenchmarkRunner.DefaultSampleCount,
+                PersistenceBenchmarkRunner.DefaultPreTriggerFrames,
+                PersistenceBenchmarkRunner.DefaultPostTriggerFrames);
+
+            PersistenceBenchmarkSuiteReport suiteReport = null;
+            try
+            {
+                yield return runner.RunAllActionsCoroutine(
+                    this,
+                    isolatedQaBaseDir,
+                    captureOutputDir,
+                    r => suiteReport = r);
+            }
+            finally
+            {
+                if (ownsQaTempDir)
+                {
+                    try
+                    {
+                        if (Directory.Exists(isolatedQaBaseDir))
+                            Directory.Delete(isolatedQaBaseDir, recursive: true);
+                    }
+                    catch (Exception)
+                    {
+                        // Best-effort isolated QA directory cleanup.
+                    }
+                }
+            }
+
+            if (quitAfterCapture)
+            {
+                int exitCode = (suiteReport != null && suiteReport.AllSamplesValid) ? 0 : 1;
+                Application.Quit(exitCode);
             }
         }
 
@@ -1507,6 +2297,8 @@ namespace Raveldis.P2A
                 TeleportPlayerWithoutReset(new Vector3(0f, 0.09f, 6.2f), 0f, 18f, 4.4f);
                 yield return WaitUntilGroundedOrTimeout(0.6f);
                 yield return WaitFixedFrames(3);
+                FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
                 PlayerState pC = discoveryService.GetPlayerSnapshot(activeWorldId, activePlayerId);
 
                 bool ok = w.RouteStage == RouteStage.RopeInstalled
@@ -1520,6 +2312,205 @@ namespace Raveldis.P2A
                     && !pC.CarryingRope;
 
                 Debug.Log($"[RAVELDIS_P2A4B2_EXE] B2_RESTART_P3 ok={ok} stage={w.RouteStage} rev={w.Revision} immediateBridge={immediateBridge} pickupHidden={pickupHidden} safeHigh={safeOnRopeAtHigh} ropeSurface={ropeSurfaceObserved} pCNorthProof={pC.HasNorthProof}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c3_bg_json_probe", StringComparison.OrdinalIgnoreCase))
+            {
+                // Validasi runtime Windows Standalone bahwa UnityEngine.JsonUtility + LocalJsonWorldStore
+                // berjalan penuh pada background worker thread untuk siklus 4 aksi lengkap tanpa exception.
+                ResetActiveWorldForTest();
+                bool hasAsync = HasAsyncDispatcher && AsyncDispatcher != null && AsyncDispatcher.IsWorkerAlive;
+                int mainTid = System.Threading.Thread.CurrentThread.ManagedThreadId;
+
+                AsyncDispatchEnqueueResult e1 = AsyncDispatcher.EnqueueRecordPersonalProof(activeWorldId, "player_a", ProofDirection.North, "Kendi", discoverySessionEpoch);
+                AsyncDispatchEnqueueResult e2 = AsyncDispatcher.EnqueueSubmitNorthReport(activeWorldId, "player_a", "Kendi", expectedRevision: 0, sessionEpochOverride: discoverySessionEpoch);
+                AsyncDrainResult d1 = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
+
+                AsyncDispatchEnqueueResult e3 = AsyncDispatcher.EnqueueRecordPersonalProof(activeWorldId, "player_b", ProofDirection.South, "Ranting", discoverySessionEpoch);
+                AsyncDispatchEnqueueResult e4 = AsyncDispatcher.EnqueueSubmitSouthVerification(activeWorldId, "player_b", "Ranting", expectedRevision: 1, sessionEpochOverride: discoverySessionEpoch);
+                AsyncDrainResult d2 = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
+
+                AsyncDispatchEnqueueResult e5 = AsyncDispatcher.EnqueuePickupRope(activeWorldId, "player_a", "Kendi", sessionEpochOverride: discoverySessionEpoch);
+                AsyncDrainResult d3 = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
+
+                AsyncDispatchEnqueueResult e6 = AsyncDispatcher.EnqueueInstallRope(activeWorldId, "player_a", "Kendi", expectedRevision: 2, sessionEpochOverride: discoverySessionEpoch);
+                AsyncDrainResult d4 = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
+
+                int workerTid = AsyncDispatcher != null ? AsyncDispatcher.WorkerManagedThreadId : -1;
+                var freshStore = new LocalJsonWorldStore(localStore.EnvironmentRootDirectory != null ? Directory.GetParent(localStore.EnvironmentRootDirectory)?.FullName : null, WorldStoreEnvironment.QA);
+                StoreLoadResult<WorldState> reloadedW = freshStore.LoadWorldWithStatus(activeWorldId);
+                StoreLoadResult<PlayerState> reloadedP = freshStore.LoadPlayerWithStatus(activeWorldId, "player_a");
+
+                AsyncDrainResult shut = DetachAndDisposeAsyncDispatcher(2500);
+                int workersAfter = AsyncDiscoveryDispatcher.ActiveWorkerCount;
+
+                bool ok = hasAsync
+                    && workerTid != mainTid
+                    && e1.Accepted && e2.Accepted && e3.Accepted && e4.Accepted && e5.Accepted && e6.Accepted
+                    && d1.Succeeded && d2.Succeeded && d3.Succeeded && d4.Succeeded
+                    && reloadedW.Status == StoreOperationStatus.Ok
+                    && reloadedW.Value.Revision == 3
+                    && reloadedW.Value.RouteStage == RouteStage.RopeInstalled
+                    && reloadedW.Value.History.Count == 3
+                    && reloadedP.Status == StoreOperationStatus.Ok
+                    && !reloadedP.Value.CarryingRope
+                    && reloadedP.Value.HasSubmittedRole(DiscoveryActionIds.InstallRope)
+                    && shut.Succeeded
+                    && workersAfter == 0;
+
+                Debug.Log($"[RAVELDIS_P2A4C3_EXE] C3_BG_JSON_PROBE ok={ok} hasAsync={hasAsync} mainTid={mainTid} workerTid={workerTid} rev={reloadedW.Value?.Revision} stage={reloadedW.Value?.RouteStage} hist={reloadedW.Value?.History?.Count} shutOk={shut.Succeeded} workersAfter={workersAfter}");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c3_forced_timeout", StringComparison.OrdinalIgnoreCase))
+            {
+                // Validasi forced drain timeout pada Windows Standalone:
+                // SwitchProfile / ResetActiveWorldForTest / ConfigureDiscoverySession wajib gagal aman tanpa membuat worker kedua,
+                // lalu commit kritis tetap tersimpan utuh setelah worker selesai.
+                ResetActiveWorldForTest();
+                discoveryService.RecordPersonalProof(activeWorldId, "player_a", ProofDirection.North, "Kendi");
+                DetachAndDisposeAsyncDispatcher(2500);
+
+                using (var entered = new System.Threading.ManualResetEventSlim(false))
+                using (var release = new System.Threading.ManualResetEventSlim(false))
+                {
+                    var delayedDispatcher = new AsyncDiscoveryDispatcher(
+                        discoveryService,
+                        disposeDrainTimeoutMs: 2500,
+                        workerBeforeExecuteHookForTest: _ =>
+                        {
+                            entered.Set();
+                            release.Wait(4000);
+                        });
+
+                    AttachAsyncDispatcher(delayedDispatcher, drainTimeoutMs: 60);
+                    delayedDispatcher.EnqueueSubmitNorthReport(activeWorldId, "player_a", "Kendi", expectedRevision: 0, sessionEpochOverride: discoverySessionEpoch);
+                    bool workerEntered = entered.Wait(2000);
+
+                    bool switchBlocked = !SwitchProfile("player_b", "Ranting");
+                    bool resetBlocked = !ResetActiveWorldForTest();
+                    bool configBlocked = !ConfigureDiscoverySession(localStore, "other_world", "player_b", "Ranting");
+                    bool profileUnchanged = string.Equals(activePlayerId, "player_a", StringComparison.Ordinal);
+                    int workersDuringTimeout = AsyncDiscoveryDispatcher.ActiveWorkerCount;
+
+                    // Uji ownership guard menolak worker kedua pada direktori yang sama saat worker lama masih hidup
+                    bool duplicateRejected = false;
+                    try
+                    {
+                        using (new AsyncDiscoveryDispatcher(discoveryService)) { }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        duplicateRejected = true;
+                    }
+
+                    release.Set();
+                    AsyncDrainResult finalDrain = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false, timeoutMsOverride: 2500);
+                    PumpAsyncCompletions(8);
+                    WorldState persisted = localStore.LoadWorld(activeWorldId);
+                    AsyncDrainResult shut = DetachAndDisposeAsyncDispatcher(2500);
+
+                    bool ok = workerEntered
+                        && switchBlocked && resetBlocked && configBlocked
+                        && profileUnchanged
+                        && workersDuringTimeout == 1
+                        && duplicateRejected
+                        && finalDrain.Succeeded
+                        && persisted.Revision == 1
+                        && persisted.RouteStage == RouteStage.NorthReported
+                        && shut.Succeeded
+                        && AsyncDiscoveryDispatcher.ActiveWorkerCount == 0;
+
+                    Debug.Log($"[RAVELDIS_P2A4C3_EXE] C3_FORCED_TIMEOUT ok={ok} entered={workerEntered} switchBlocked={switchBlocked} resetBlocked={resetBlocked} configBlocked={configBlocked} dupRejected={duplicateRejected} workersDuring={workersDuringTimeout} finalRev={persisted.Revision} workersAfter={AsyncDiscoveryDispatcher.ActiveWorkerCount}");
+                    Application.Quit(ok ? 0 : 1);
+                    yield break;
+                }
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c31_quit_north_submit", StringComparison.OrdinalIgnoreCase))
+            {
+                // P2A.4-C3.1: Enqueue RecordPersonalProof(North) + SubmitNorthReport(rev=0) lalu LANGSUNG Application.Quit(0)
+                // TANPA FlushAndDrain manual — biarkan OnApplicationQuit -> OnDestroy menyelesaikannya secara graceful.
+                ResetActiveWorldForTest();
+                AsyncDispatchEnqueueResult e1 = AsyncDispatcher.EnqueueRecordPersonalProof(activeWorldId, "player_a", ProofDirection.North, "Kendi", discoverySessionEpoch);
+                AsyncDispatchEnqueueResult e2 = AsyncDispatcher.EnqueueSubmitNorthReport(activeWorldId, "player_a", "Kendi", expectedRevision: 0, sessionEpochOverride: discoverySessionEpoch);
+                bool ok = e1.Accepted && e2.Accepted;
+                Debug.Log($"[RAVELDIS_P2A4C31_EXE] C31_QUIT_NORTH_SUBMIT enqProof={e1.Status} enqNorth={e2.Status} world={activeWorldId} immediateQuit=true");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c31_quit_north_verify_and_pickup_submit", StringComparison.OrdinalIgnoreCase))
+            {
+                // Cold Process 2: Verifikasi NorthReported dari graceful quit Process 1 bertahan di disk tanpa duplikat,
+                // lanjutkan ke TwoWayVerified (rev=2), lalu enqueue PickupRope dan LANGSUNG Application.Quit(0)!
+                WorldState wBefore = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pABefore = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                bool northSurvived = wBefore.RouteStage == RouteStage.NorthReported
+                    && wBefore.Revision == 1
+                    && wBefore.History.Count == 1
+                    && wBefore.FirstFinder?.PrimaryDisplayName == "Kendi"
+                    && pABefore.HasNorthProof
+                    && pABefore.HasSubmittedRole(DiscoveryActionIds.ReportNorth);
+
+                AsyncDispatchEnqueueResult e3 = AsyncDispatcher.EnqueueRecordPersonalProof(activeWorldId, "player_b", ProofDirection.South, "Ranting", discoverySessionEpoch);
+                AsyncDispatchEnqueueResult e4 = AsyncDispatcher.EnqueueSubmitSouthVerification(activeWorldId, "player_b", "Ranting", expectedRevision: 1, sessionEpochOverride: discoverySessionEpoch);
+                AsyncDrainResult dVerify = FlushAndDrainAsyncDispatcher(advanceSessionEpoch: false);
+                PumpAsyncCompletions(8);
+
+                AsyncDispatchEnqueueResult ePick = AsyncDispatcher.EnqueuePickupRope(activeWorldId, "player_a", "Kendi", sessionEpochOverride: discoverySessionEpoch);
+                bool ok = northSurvived && e3.Accepted && e4.Accepted && dVerify.Succeeded && ePick.Accepted;
+                Debug.Log($"[RAVELDIS_P2A4C31_EXE] C31_NORTH_VERIFY_AND_PICKUP_SUBMIT northSurvived={northSurvived} revBefore={wBefore.Revision} histBefore={wBefore.History.Count} enqPickup={ePick.Status} immediateQuit=true");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c31_quit_pickup_verify_and_install_submit", StringComparison.OrdinalIgnoreCase))
+            {
+                // Cold Process 3: Verifikasi PickupRope dari graceful quit Process 2 bertahan di disk (rev tetap 2, CarryingRope=true),
+                // lalu enqueue InstallRope(rev=2) dan LANGSUNG Application.Quit(0)!
+                WorldState wBefore = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pABefore = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                bool pickupSurvived = wBefore.RouteStage == RouteStage.TwoWayVerified
+                    && wBefore.Revision == 2
+                    && wBefore.History.Count == 2
+                    && pABefore.CarryingRope;
+
+                AsyncDispatchEnqueueResult eInstall = AsyncDispatcher.EnqueueInstallRope(activeWorldId, "player_a", "Kendi", expectedRevision: 2, sessionEpochOverride: discoverySessionEpoch);
+                bool ok = pickupSurvived && eInstall.Accepted;
+                Debug.Log($"[RAVELDIS_P2A4C31_EXE] C31_PICKUP_VERIFY_AND_INSTALL_SUBMIT pickupSurvived={pickupSurvived} revBefore={wBefore.Revision} carryingBefore={pABefore.CarryingRope} enqInstall={eInstall.Status} immediateQuit=true");
+                Application.Quit(ok ? 0 : 1);
+                yield break;
+            }
+
+            if (string.Equals(verifyPersistenceStep, "c31_quit_install_verify", StringComparison.OrdinalIgnoreCase))
+            {
+                // Cold Process 4: Verifikasi InstallRope dari graceful quit Process 3 bertahan utuh di disk,
+                // jembatan langsung aktif tanpa replay animasi, CarryingRope=false, rev=3, hist=3, tanpa duplikat!
+                SyncDiscoveryCacheAndBoards(restoreSilentProofToTracker: true);
+                WorldState w = discoveryService.GetWorldSnapshot(activeWorldId);
+                PlayerState pA = discoveryService.GetPlayerSnapshot(activeWorldId, "player_a");
+                bool immediateBridge = ropeBridgeController != null
+                    && ropeBridgeController.IsInstalled
+                    && !ropeBridgeController.IsConstructing
+                    && ropeBridgeController.IsColliderActive;
+                bool ok = w.RouteStage == RouteStage.RopeInstalled
+                    && w.Revision == 3
+                    && w.History.Count == 3
+                    && w.FirstFinder?.PrimaryDisplayName == "Kendi"
+                    && w.VerifiedReturn?.PrimaryDisplayName == "Ranting"
+                    && w.RopeInstalled?.PrimaryDisplayName == "Kendi"
+                    && !pA.CarryingRope
+                    && pA.HasSubmittedRole(DiscoveryActionIds.InstallRope)
+                    && immediateBridge;
+                Debug.Log($"[RAVELDIS_P2A4C31_EXE] C31_INSTALL_VERIFY ok={ok} stage={w.RouteStage} rev={w.Revision} hist={w.History.Count} carrying={pA.CarryingRope} immediateBridge={immediateBridge}");
                 Application.Quit(ok ? 0 : 1);
                 yield break;
             }

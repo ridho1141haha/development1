@@ -103,4 +103,50 @@ namespace Raveldis.P2A.Discovery
         StoreSaveResult<PlayerState> TrySavePlayerWithStatus(PlayerState player);
         StoreOperationStatus ResetWorldWithStatus(string worldId);
     }
+
+    /// <summary>
+    /// Konteks operasi di dalam satu WorldLockScope eksklusif pada store transaksional.
+    /// Seluruh pembacaan dan penulisan dilakukan tanpa mengakuisisi ulang lock atau melakukan probe disk redundan.
+    /// </summary>
+    public interface IWorldTransactionScope
+    {
+        StoreLoadResult<WorldState> LoadWorldUnlocked(string worldId);
+        StoreLoadResult<PlayerState> LoadPlayerUnlocked(string worldId, string playerId);
+        StoreSaveResult<WorldState> TryCommitWorldUnlocked(WorldState world, int expectedRevision, WorldState knownDiskWorld);
+        StoreSaveResult<PlayerState> TryCommitPlayerUnlocked(PlayerState player, bool worldAlreadyValidatedWritable, bool playerAlreadyValidatedWritable);
+    }
+
+    /// <summary>
+    /// Hasil pembungkus eksekusi transaksi tunggal per world.
+    /// </summary>
+    public readonly struct WorldTransactionResult<TResult>
+    {
+        public readonly StoreOperationStatus LockStatus;
+        public readonly bool Executed;
+        public readonly TResult Value;
+        public readonly string DiagnosticMessage;
+
+        public WorldTransactionResult(
+            StoreOperationStatus lockStatus,
+            bool executed,
+            TResult value,
+            string diagnosticMessage = null)
+        {
+            LockStatus = lockStatus;
+            Executed = executed;
+            Value = value;
+            DiagnosticMessage = diagnosticMessage ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Kontrak ekstensi opsional untuk konsolidasi transaksi di bawah satu WorldLockScope.
+    /// Kompatibel penuh dengan IPersistentWorldStateStore dan IWorldStateStore.
+    /// </summary>
+    public interface ITransactionalWorldStateStore : IPersistentWorldStateStore
+    {
+        WorldTransactionResult<TResult> ExecuteWorldTransaction<TResult>(
+            string worldId,
+            Func<IWorldTransactionScope, TResult> transactionBody);
+    }
 }

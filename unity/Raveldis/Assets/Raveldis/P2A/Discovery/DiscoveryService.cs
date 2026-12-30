@@ -15,6 +15,7 @@ namespace Raveldis.P2A.Discovery
 
         private readonly IWorldStateStore store;
         private readonly IPersistentWorldStateStore persistentStore;
+        private readonly ITransactionalWorldStateStore transactionalStore;
         private readonly Func<DateTime> utcClock;
         private readonly Action<AtomicWriteStage, string> transactionFaultHook;
 
@@ -27,6 +28,7 @@ namespace Raveldis.P2A.Discovery
         {
             this.store = store ?? InMemoryWorldSessionStore.Shared;
             this.persistentStore = this.store as IPersistentWorldStateStore;
+            this.transactionalStore = this.store as ITransactionalWorldStateStore;
             this.utcClock = utcClock ?? (() => DateTime.UtcNow);
             this.transactionFaultHook = transactionFaultHook;
         }
@@ -203,6 +205,9 @@ namespace Raveldis.P2A.Discovery
                     worldSnapshot: null,
                     playerSnapshot: null);
             }
+
+            if (transactionalStore != null)
+                return SubmitNorthReportTransactional(safeWorldId, safePlayerId, displayName, expectedRevision);
 
             WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
             if (worldLoadStatus == StoreOperationStatus.StoreBusy)
@@ -390,6 +395,9 @@ namespace Raveldis.P2A.Discovery
                     worldSnapshot: null,
                     playerSnapshot: null);
             }
+
+            if (transactionalStore != null)
+                return SubmitSouthVerificationTransactional(safeWorldId, safePlayerId, displayName, expectedRevision);
 
             WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
             if (worldLoadStatus == StoreOperationStatus.StoreBusy)
@@ -598,6 +606,9 @@ namespace Raveldis.P2A.Discovery
                     playerSnapshot: null);
             }
 
+            if (transactionalStore != null)
+                return PickupRopeTransactional(safeWorldId, safePlayerId, displayName);
+
             WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
             if (worldLoadStatus == StoreOperationStatus.StoreBusy)
                 return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, DiscoveryActionIds.PickupRope, world, null, "Penyimpanan dunia sedang sibuk. Gulungan tali belum diambil.");
@@ -716,6 +727,9 @@ namespace Raveldis.P2A.Discovery
                     worldSnapshot: null,
                     playerSnapshot: null);
             }
+
+            if (transactionalStore != null)
+                return InstallRopeTransactional(safeWorldId, safePlayerId, displayName, expectedRevision);
 
             WorldState world = LoadWorldInternal(safeWorldId, out StoreOperationStatus worldLoadStatus, out bool worldReadOnly);
             if (worldLoadStatus == StoreOperationStatus.StoreBusy)
@@ -1172,6 +1186,716 @@ namespace Raveldis.P2A.Discovery
             }
 
             return mutated;
+        }
+
+        // =====================================================================
+        // Single-Lock Consolidated Transactions (P2A.4-C1)
+        // LoadWorldUnlocked -> LoadPlayerUnlocked -> Reconcile -> Validate CAS -> Commit World -> Fault Hook -> Commit Player
+        // =====================================================================
+
+        private BoardSubmissionResult SubmitNorthReportTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string displayName,
+            int? expectedRevision)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, world, null, "Gagal membaca penyimpanan dunia.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, world, player, "Gagal membaca penyimpanan profil.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+
+                    int baseRevision = expectedRevision ?? world.Revision;
+                    if (world.Revision != baseRevision)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.ReportNorth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Status papan telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage != RouteStage.Unreported || world.FirstFinder != null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        string finderName = world.FirstFinder != null && !string.IsNullOrEmpty(world.FirstFinder.PrimaryDisplayName)
+                            ? world.FirstFinder.PrimaryDisplayName
+                            : PlayerState.DefaultDisplayName;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.ReportNorth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur utara sudah dicatat " + finderName + ".",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (player.HasSubmittedRole(DiscoveryActionIds.ReportNorth))
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.ReportNorth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Laporan utara sudah pernah diajukan.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (!player.HasNorthProof)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedMissingProof,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.ReportNorth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Belum ada bukti jalur utara lewat batu dan pulau.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string nowUtc = FormatUtcNow();
+                    WorldState candidateWorld = world.Clone();
+                    if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                        candidateWorld.CreatedAtUtc = nowUtc;
+
+                    candidateWorld.RouteStage = RouteStage.NorthReported;
+                    candidateWorld.Revision = baseRevision + 1;
+                    candidateWorld.UpdatedAtUtc = nowUtc;
+                    candidateWorld.FirstFinder = new ContributionCredit
+                    {
+                        Role = DiscoveryActionIds.ReportNorth,
+                        Members = new List<CreditMember> { new CreditMember(safePlayerId, resolvedName) },
+                        RecordedAtUtc = nowUtc,
+                        SubmissionKey = DiscoveryActionIds.ReportNorth + ":" + safeWorldId
+                    };
+                    candidateWorld.History.Add(new ContributionHistoryEntry
+                    {
+                        Seq = candidateWorld.Revision,
+                        EventType = DiscoveryActionIds.ReportNorth,
+                        ActorIds = new List<string> { safePlayerId },
+                        ActorNames = new List<string> { resolvedName },
+                        AtUtc = nowUtc,
+                        Detail = string.Empty
+                    });
+
+                    StoreSaveResult<WorldState> worldSave = tx.TryCommitWorldUnlocked(candidateWorld, baseRevision, world);
+                    if (!worldSave.Succeeded)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        if (worldSave.Status == StoreOperationStatus.ReadOnlyFutureSchema)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.ReportNorth, worldSave.LatestSnapshot ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                        if (worldSave.Status != StoreOperationStatus.StaleRevision)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.ReportNorth, worldSave.LatestSnapshot ?? world, player, "Gagal menyimpan perubahan papan dunia.");
+
+                        WorldState latest = worldSave.LatestSnapshot ?? world;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.ReportNorth,
+                            routeStage: latest.RouteStage,
+                            revision: latest.Revision,
+                            message: "Status papan telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: latest.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    WorldState committedWorld = worldSave.LatestSnapshot ?? candidateWorld;
+
+                    // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+                    transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+                    player.DisplayName = resolvedName;
+                    if (!player.HasSubmittedRole(DiscoveryActionIds.ReportNorth))
+                        player.SubmittedRoles.Add(DiscoveryActionIds.ReportNorth);
+                    player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+                    player.UpdatedAtUtc = nowUtc;
+
+                    StoreSaveResult<PlayerState> playerSave = tx.TryCommitPlayerUnlocked(
+                        player,
+                        worldAlreadyValidatedWritable: true,
+                        playerAlreadyValidatedWritable: true);
+                    bool playerSyncPending = !playerSave.Succeeded || playerSave.Status != StoreOperationStatus.Ok;
+
+                    string successMsg = "Jalur utara dicatat " + resolvedName + ". Buktikan perjalanan pulang lewat batu dan pulau.";
+                    if (playerSyncPending)
+                        successMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Success,
+                        succeeded: true,
+                        mutatedWorld: true,
+                        actionId: DiscoveryActionIds.ReportNorth,
+                        routeStage: committedWorld.RouteStage,
+                        revision: committedWorld.Revision,
+                        message: successMsg,
+                        worldSnapshot: committedWorld.Clone(),
+                        playerSnapshot: player.Clone(),
+                        playerSyncPending: playerSyncPending);
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.ReportNorth, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.", "Gagal membaca penyimpanan dunia.");
+        }
+
+        private BoardSubmissionResult SubmitSouthVerificationTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string displayName,
+            int? expectedRevision)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, world, null, "Gagal membaca penyimpanan dunia.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, world, player, "Data pemain berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, world, player, "Gagal membaca penyimpanan profil.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+
+                    int baseRevision = expectedRevision ?? world.Revision;
+                    if (world.Revision != baseRevision)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Status papan telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage == RouteStage.Unreported || world.FirstFinder == null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedWrongStage,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Papan masih kosong. Laporkan lintasan di Papan Utara dulu.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage >= RouteStage.TwoWayVerified || world.VerifiedReturn != null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        string finderName = world.FirstFinder != null && !string.IsNullOrEmpty(world.FirstFinder.PrimaryDisplayName)
+                            ? world.FirstFinder.PrimaryDisplayName
+                            : PlayerState.DefaultDisplayName;
+                        string verifierName = world.VerifiedReturn != null && !string.IsNullOrEmpty(world.VerifiedReturn.PrimaryDisplayName)
+                            ? world.VerifiedReturn.PrimaryDisplayName
+                            : PlayerState.DefaultDisplayName;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur dua arah sah. Penemu " + finderName + ", pemeriksa " + verifierName + ".",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (player.HasSubmittedRole(DiscoveryActionIds.VerifySouth))
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Verifikasi selatan sudah pernah diajukan.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (!player.HasSouthProof)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedMissingProof,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Belum ada bukti pulang ke selatan lewat batu dan pulau.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string nowUtc = FormatUtcNow();
+                    WorldState candidateWorld = world.Clone();
+                    if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                        candidateWorld.CreatedAtUtc = nowUtc;
+
+                    candidateWorld.RouteStage = RouteStage.TwoWayVerified;
+                    candidateWorld.Revision = baseRevision + 1;
+                    candidateWorld.UpdatedAtUtc = nowUtc;
+                    candidateWorld.VerifiedReturn = new ContributionCredit
+                    {
+                        Role = DiscoveryActionIds.VerifySouth,
+                        Members = new List<CreditMember> { new CreditMember(safePlayerId, resolvedName) },
+                        RecordedAtUtc = nowUtc,
+                        SubmissionKey = DiscoveryActionIds.VerifySouth + ":" + safeWorldId
+                    };
+                    candidateWorld.History.Add(new ContributionHistoryEntry
+                    {
+                        Seq = candidateWorld.Revision,
+                        EventType = DiscoveryActionIds.VerifySouth,
+                        ActorIds = new List<string> { safePlayerId },
+                        ActorNames = new List<string> { resolvedName },
+                        AtUtc = nowUtc,
+                        Detail = string.Empty
+                    });
+
+                    StoreSaveResult<WorldState> worldSave = tx.TryCommitWorldUnlocked(candidateWorld, baseRevision, world);
+                    if (!worldSave.Succeeded)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        if (worldSave.Status == StoreOperationStatus.ReadOnlyFutureSchema)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.VerifySouth, worldSave.LatestSnapshot ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                        if (worldSave.Status != StoreOperationStatus.StaleRevision)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.VerifySouth, worldSave.LatestSnapshot ?? world, player, "Gagal menyimpan perubahan papan dunia.");
+
+                        WorldState latest = worldSave.LatestSnapshot ?? world;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.VerifySouth,
+                            routeStage: latest.RouteStage,
+                            revision: latest.Revision,
+                            message: "Status papan telah berubah. Periksa kembali catatan terbaru.",
+                            worldSnapshot: latest.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    WorldState committedWorld = worldSave.LatestSnapshot ?? candidateWorld;
+
+                    // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+                    transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+                    player.DisplayName = resolvedName;
+                    if (!player.HasSubmittedRole(DiscoveryActionIds.VerifySouth))
+                        player.SubmittedRoles.Add(DiscoveryActionIds.VerifySouth);
+                    player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+                    player.UpdatedAtUtc = nowUtc;
+
+                    StoreSaveResult<PlayerState> playerSave = tx.TryCommitPlayerUnlocked(
+                        player,
+                        worldAlreadyValidatedWritable: true,
+                        playerAlreadyValidatedWritable: true);
+                    bool playerSyncPending = !playerSave.Succeeded || playerSave.Status != StoreOperationStatus.Ok;
+
+                    string firstFinderName = committedWorld.FirstFinder != null && !string.IsNullOrEmpty(committedWorld.FirstFinder.PrimaryDisplayName)
+                        ? committedWorld.FirstFinder.PrimaryDisplayName
+                        : PlayerState.DefaultDisplayName;
+
+                    string verifyMsg = "Jalur dua arah sah. Penemu " + firstFinderName + ", pemeriksa " + resolvedName + ".";
+                    if (playerSyncPending)
+                        verifyMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Success,
+                        succeeded: true,
+                        mutatedWorld: true,
+                        actionId: DiscoveryActionIds.VerifySouth,
+                        routeStage: committedWorld.RouteStage,
+                        revision: committedWorld.Revision,
+                        message: verifyMsg,
+                        worldSnapshot: committedWorld.Clone(),
+                        playerSnapshot: player.Clone(),
+                        playerSyncPending: playerSyncPending);
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.VerifySouth, "Penyimpanan dunia sedang sibuk. Coba lagi sesaat.", "Gagal membaca penyimpanan dunia.");
+        }
+
+        private BoardSubmissionResult PickupRopeTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string displayName)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, null, "Gagal membaca penyimpanan dunia. Gulungan tali belum diambil.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, player, "Gagal membaca penyimpanan profil. Gulungan tali belum diambil.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+
+                    if (world.RouteStage >= RouteStage.RopeInstalled || world.RopeInstalled != null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.PickupRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur tali sudah terpasang di seberang sungai.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage != RouteStage.TwoWayVerified)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedWrongStage,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.PickupRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur dua arah belum disahkan. Sahkan laporan di Papan Selatan dahulu.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (player.CarryingRope)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.AlreadyRecorded,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.PickupRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Kamu sudah membawa gulungan tali. Pasang jalur penyeberangan di Papan Selatan.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+                    PlayerState candidatePlayer = player.Clone();
+                    candidatePlayer.DisplayName = resolvedName;
+                    candidatePlayer.CarryingRope = true;
+                    candidatePlayer.UpdatedAtUtc = FormatUtcNow();
+
+                    // Pengambilan tali HANYA menyimpan PlayerState secara atomik dan TIDAK mengubah WorldState.Revision.
+                    StoreSaveResult<PlayerState> saveRes = tx.TryCommitPlayerUnlocked(
+                        candidatePlayer,
+                        worldAlreadyValidatedWritable: true,
+                        playerAlreadyValidatedWritable: true);
+                    if (saveRes.Status == StoreOperationStatus.ReadOnlyFutureSchema)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.PickupRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (!saveRes.Succeeded || saveRes.Status != StoreOperationStatus.Ok)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.PickupRope, world, player, "Gagal menyimpan pengambilan tali. Coba lagi.");
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Success,
+                        succeeded: true,
+                        mutatedWorld: false,
+                        actionId: DiscoveryActionIds.PickupRope,
+                        routeStage: world.RouteStage,
+                        revision: world.Revision,
+                        message: "Gulungan tali siap digunakan. Pasang jalur penyeberangan di Papan Selatan.",
+                        worldSnapshot: world.Clone(),
+                        playerSnapshot: candidatePlayer.Clone());
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.PickupRope, "Penyimpanan dunia sedang sibuk. Gulungan tali belum diambil.", "Gagal membaca penyimpanan dunia. Gulungan tali belum diambil.");
+        }
+
+        private BoardSubmissionResult InstallRopeTransactional(
+            string safeWorldId,
+            string safePlayerId,
+            string displayName,
+            int? expectedRevision)
+        {
+            WorldTransactionResult<BoardSubmissionResult> txResult = transactionalStore.ExecuteWorldTransaction(
+                safeWorldId,
+                tx =>
+                {
+                    StoreLoadResult<WorldState> worldLoad = tx.LoadWorldUnlocked(safeWorldId);
+                    WorldState world = worldLoad.Value ?? WorldState.CreateDefault(safeWorldId);
+                    if (worldLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || worldLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, world, null, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (worldLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, world, null, "Gagal membaca penyimpanan dunia. Jalur tali belum dipasang.");
+
+                    StoreLoadResult<PlayerState> playerLoad = tx.LoadPlayerUnlocked(safeWorldId, safePlayerId);
+                    PlayerState player = playerLoad.Value ?? PlayerState.CreateDefault(safeWorldId, safePlayerId);
+                    if (playerLoad.Status == StoreOperationStatus.ReadOnlyFutureSchema || playerLoad.IsReadOnly)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, world, player, "Data profil berasal dari versi lebih baru dan dibuka hanya-baca.");
+                    if (playerLoad.Status == StoreOperationStatus.IoError)
+                        return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, world, player, "Gagal membaca penyimpanan profil. Jalur tali belum dipasang.");
+
+                    bool reconciled = ApplyIdempotentReconciliation(world, player);
+                    string resolvedName = ResolveDisplayName(displayName, player.DisplayName);
+
+                    int baseRevision = expectedRevision ?? world.Revision;
+                    if (world.Revision != baseRevision)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        string staleMsg = world.RouteStage >= RouteStage.RopeInstalled && world.RopeInstalled != null
+                            ? "Jalur tali sudah dipasang " + (string.IsNullOrEmpty(world.RopeInstalled.PrimaryDisplayName) ? PlayerState.DefaultDisplayName : world.RopeInstalled.PrimaryDisplayName) + "."
+                            : "Status papan telah berubah. Periksa kembali catatan terbaru.";
+
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: staleMsg,
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage >= RouteStage.RopeInstalled || world.RopeInstalled != null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        string installerName = world.RopeInstalled != null && !string.IsNullOrEmpty(world.RopeInstalled.PrimaryDisplayName)
+                            ? world.RopeInstalled.PrimaryDisplayName
+                            : PlayerState.DefaultDisplayName;
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur tali sudah dipasang " + installerName + ".",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (world.RouteStage != RouteStage.TwoWayVerified || world.FirstFinder == null || world.VerifiedReturn == null)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedWrongStage,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Jalur dua arah harus disahkan dahulu sebelum memasang tali.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedDuplicateSubmission,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Pemasangan jalur tali sudah pernah dicatat.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    if (!player.CarryingRope)
+                    {
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, reconciled);
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedMissingProof,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: world.RouteStage,
+                            revision: world.Revision,
+                            message: "Ambil gulungan tali di dekat gerobak kayu terlebih dahulu.",
+                            worldSnapshot: world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    string nowUtc = FormatUtcNow();
+                    WorldState candidateWorld = world.Clone();
+                    if (string.IsNullOrEmpty(candidateWorld.CreatedAtUtc))
+                        candidateWorld.CreatedAtUtc = nowUtc;
+
+                    candidateWorld.RouteStage = RouteStage.RopeInstalled;
+                    candidateWorld.Revision = baseRevision + 1;
+                    candidateWorld.UpdatedAtUtc = nowUtc;
+                    candidateWorld.RopeInstalled = new ContributionCredit
+                    {
+                        Role = DiscoveryActionIds.InstallRope,
+                        Members = new List<CreditMember> { new CreditMember(safePlayerId, resolvedName) },
+                        RecordedAtUtc = nowUtc,
+                        SubmissionKey = DiscoveryActionIds.InstallRope + ":" + safeWorldId
+                    };
+                    candidateWorld.History.Add(new ContributionHistoryEntry
+                    {
+                        Seq = candidateWorld.Revision,
+                        EventType = DiscoveryActionIds.InstallRope,
+                        ActorIds = new List<string> { safePlayerId },
+                        ActorNames = new List<string> { resolvedName },
+                        AtUtc = nowUtc,
+                        Detail = string.Empty
+                    });
+
+                    // Transaction safety (world-first): CAS disk wajib berhasil sebelum mengonsumsi CarryingRope atau membangun jembatan.
+                    StoreSaveResult<WorldState> worldSave = tx.TryCommitWorldUnlocked(candidateWorld, baseRevision, world);
+                    if (!worldSave.Succeeded)
+                    {
+                        if (worldSave.Status == StoreOperationStatus.ReadOnlyFutureSchema)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedReadOnlyFutureSchema, DiscoveryActionIds.InstallRope, worldSave.LatestSnapshot ?? world, player, "Data dunia berasal dari versi lebih baru dan dibuka hanya-baca.");
+                        if (worldSave.Status != StoreOperationStatus.StaleRevision)
+                            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, DiscoveryActionIds.InstallRope, worldSave.LatestSnapshot ?? world, player, "Gagal menyimpan pemasangan jalur tali. Gulungan tali tetap disimpan.");
+
+                        WorldState latest = worldSave.LatestSnapshot ?? world;
+                        bool staleReconciled = reconciled || (latest != null && ApplyIdempotentReconciliation(latest, player));
+                        PersistReconciledPlayerIfNeededUnlocked(tx, player, staleReconciled);
+
+                        string conflictMsg = latest != null && latest.RouteStage >= RouteStage.RopeInstalled && latest.RopeInstalled != null
+                            ? "Jalur tali sudah dipasang " + (string.IsNullOrEmpty(latest.RopeInstalled.PrimaryDisplayName) ? PlayerState.DefaultDisplayName : latest.RopeInstalled.PrimaryDisplayName) + "."
+                            : "Status papan telah berubah. Periksa kembali catatan terbaru.";
+
+                        return new BoardSubmissionResult(
+                            DiscoveryOutcome.RejectedStaleRevision,
+                            succeeded: false,
+                            mutatedWorld: false,
+                            actionId: DiscoveryActionIds.InstallRope,
+                            routeStage: latest != null ? latest.RouteStage : world.RouteStage,
+                            revision: latest != null ? latest.Revision : world.Revision,
+                            message: conflictMsg,
+                            worldSnapshot: latest != null ? latest.Clone() : world.Clone(),
+                            playerSnapshot: player.Clone());
+                    }
+
+                    WorldState committedWorld = worldSave.LatestSnapshot ?? candidateWorld;
+
+                    // Fault-injection hook opsional untuk pengujian interrupted transaction pasca commit world
+                    transactionFaultHook?.Invoke(AtomicWriteStage.AfterWorldCommitBeforePlayerSave, safeWorldId);
+
+                    player.DisplayName = resolvedName;
+                    player.CarryingRope = false;
+                    if (!player.HasSubmittedRole(DiscoveryActionIds.InstallRope))
+                        player.SubmittedRoles.Add(DiscoveryActionIds.InstallRope);
+                    player.LastSyncedWorldRevision = Math.Max(player.LastSyncedWorldRevision, committedWorld.Revision);
+                    player.UpdatedAtUtc = nowUtc;
+
+                    StoreSaveResult<PlayerState> playerSave = tx.TryCommitPlayerUnlocked(
+                        player,
+                        worldAlreadyValidatedWritable: true,
+                        playerAlreadyValidatedWritable: true);
+                    bool playerSyncPending = !playerSave.Succeeded || playerSave.Status != StoreOperationStatus.Ok;
+
+                    string installMsg = "Jalur tali terpasang oleh " + resolvedName + ". Lintasan aman siap dilalui meski arus tinggi.";
+                    if (playerSyncPending)
+                        installMsg += " Sinkronisasi profil tertunda dan akan dipulihkan otomatis.";
+
+                    return new BoardSubmissionResult(
+                        DiscoveryOutcome.Success,
+                        succeeded: true,
+                        mutatedWorld: true,
+                        actionId: DiscoveryActionIds.InstallRope,
+                        routeStage: committedWorld.RouteStage,
+                        revision: committedWorld.Revision,
+                        message: installMsg,
+                        worldSnapshot: committedWorld.Clone(),
+                        playerSnapshot: player.Clone(),
+                        playerSyncPending: playerSyncPending);
+                });
+
+            return txResult.Executed
+                ? txResult.Value
+                : MapTransactionLockFailure(txResult.LockStatus, DiscoveryActionIds.InstallRope, "Penyimpanan dunia sedang sibuk. Pemasangan jalur tali dibatalkan.", "Gagal membaca penyimpanan dunia. Jalur tali belum dipasang.");
+        }
+
+        private void PersistReconciledPlayerIfNeededUnlocked(IWorldTransactionScope tx, PlayerState player, bool reconciled)
+        {
+            if (!reconciled || player == null)
+                return;
+
+            player.UpdatedAtUtc = FormatUtcNow();
+            tx.TryCommitPlayerUnlocked(player, worldAlreadyValidatedWritable: true, playerAlreadyValidatedWritable: true);
+        }
+
+        private static BoardSubmissionResult MapTransactionLockFailure(
+            StoreOperationStatus lockStatus,
+            string actionId,
+            string busyMessage,
+            string ioErrorMessage)
+        {
+            if (lockStatus == StoreOperationStatus.StoreBusy)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedStoreBusy, actionId, null, null, busyMessage);
+            if (lockStatus == StoreOperationStatus.InvalidIdentifier)
+                return BuildStoreRejection(DiscoveryOutcome.RejectedInvalidArgument, actionId, null, null, "Identitas dunia atau pemain tidak valid.");
+            return BuildStoreRejection(DiscoveryOutcome.RejectedStoreFailure, actionId, null, null, ioErrorMessage);
         }
 
         private static BoardSubmissionResult BuildStoreRejection(
