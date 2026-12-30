@@ -56,6 +56,8 @@ ROUTES = {
 }
 ROUTE_COLORS = {"Batu": "#ffe4ab", "Rendah": "#78eeee", "Kapur": "#fa9064", "Gerbang": "#eee1c6"}
 # Image-space (grid) pixels.
+# Regrade only the mill-channel approaches. Keep the western lowland basin.
+BANK_BLEND_M = 14
 LANDMARKS = [(88, 582, "Dusun Tanggul"), (335, 514, "Pondok Kapur"), (430, 572, "Sumur"),
              (628, 620, "Kincir"), (505, 786, "Ladang Aldren"), (620, 690, "Gerbang barat"),
              (692, 686, "Gandum Emas"), (792, 434, "Lumbung")]
@@ -133,11 +135,68 @@ def hole_cell(x, z):
     return -HOLE <= x < HOLE and -HOLE <= z < HOLE
 
 
-def generate(seed=SEED):
+def protected_sample(x, z):
+    """Lock the P2A approach, world boundary and each landmark footing."""
+    return (in_hole(x, z, 8) or x in (X0, X1) or z in (Z0, Z1)
+            or any(abs(x - (X0 + u * STEP)) <= 6 and abs(z - (Z1 - v * STEP)) <= 6
+                   for u, v, _ in LANDMARKS))
+
+
+def grade_channel_banks(a):
+    """Round dry banks only. Connected water, the bed and the P2A join stay fixed."""
+    for x in range(CHANNEL_X[0] + STEP, CHANNEL_X[1], STEP):
+        axis = channel_axis(x)
+        level = channel_bed(x) + CHANNEL_DEPTH
+        # The east elbow is the steepest part. Taper out at the core and channel endpoints.
+        blend = smooth((x - 24) / 36) * smooth((CHANNEL_X[1] - x) / 28)
+        if not blend:
+            continue
+        i = (x - X0) // STEP
+        axis_row = round((axis - Z0) / STEP)
+        for direction in (-1, 1):
+            rows = range(axis_row, axis_row + direction * 23, direction)
+            wet_edge = next((j - direction for j in rows if a[j * N + i] >= level), None)
+            if wet_edge is None:
+                continue
+            span = round(BANK_BLEND_M / STEP)
+            outer = wet_edge + direction * span
+            bank_top = a[outer * N + i]
+            for offset in range(1, span):
+                j = wet_edge + direction * offset
+                k = j * N + i
+                z = Z0 + STEP * j
+                if a[k] >= level and not protected_sample(x, z):
+                    target = level + max(0.0, bank_top - level) * smooth(offset / span)
+                    a[k] += (min(a[k], target) - a[k]) * blend
+
+
+def drain_isolated_channel_pockets(a):
+    """Feather the dry western bank depressions to the Rami datum.
+
+    A level comparison alone cannot model a pond. Keep the western closed
+    lowland and connected water intact. Correct just the shallow pockets
+    left by the artificial channel's bank cut outside its wet cross-section.
+    """
+    wet = all_water(a)
+    for x in range(CHANNEL_X[0] + STEP, -24, STEP):
+        i = (x - X0) // STEP
+        axis = channel_axis(x)
+        level = surface(x)
+        lo = max(0, int((axis - 34 - Z0) / STEP))
+        hi = min(N, int((axis + 34 - Z0) / STEP) + 1)
+        for j in range(lo, hi):
+            k = j * N + i
+            z = Z0 + STEP * j
+            if not wet[k] and 0 < level - a[k] <= .1 and not protected_sample(x, z):
+                a[k] = level + .002
+
+
+def generate(seed=SEED, *, regrade=True):
     phase = random.Random(seed).random() * 6.28
     ridge = Image.new("L", (N, N))
     ImageDraw.Draw(ridge).line(pixels(ROUTES["Kapur"]), 255, 34, joint="curve")
     mask = ridge.filter(ImageFilter.GaussianBlur(9)).load()
+    soft_ridge = ridge.filter(ImageFilter.GaussianBlur(11)).load()
     low = Image.new("L", (N, N))
     low_draw = ImageDraw.Draw(low)
     low_points = pixels(ROUTES["Rendah"])
@@ -162,7 +221,12 @@ def generate(seed=SEED):
             west = exp(-((x + 1020) / 470) ** 2)
             hills = west * (29 * exp(-((z - 1070) / 320) ** 2) + 21 * exp(-((z + 720) / 210) ** 2))
             h = 1.6 + hills + (0.65 + hills * .09) * sin(x / 76 + phase) * sin(z / 67)
-            h += 7.2 * mask[i, N - 1 - j] / 255
+            ridge_row = N - 1 - j
+            ridge_weight = mask[i, ridge_row]
+            if (regrade and ridge_weight != soft_ridge[i, ridge_row] and not protected_sample(x, z)
+                    and not (CHANNEL_X[0] < x < CHANNEL_X[1] and abs(z - channel_axis(x)) < 46)):
+                ridge_weight = soft_ridge[i, ridge_row]
+            h += 7.2 * ridge_weight / 255
             bw = batum[i, N - 1 - j] / 255
             batu_target = surface(x) + FLOOD_RISE + BATU_FLOOD_CLEARANCE
             h += (batu_target - h) * bw
@@ -181,6 +245,9 @@ def generate(seed=SEED):
                 width = 3 + 22 * smooth((-x - 60) / 180)
                 h += (channel_bed(x) - h) * cut * (1 - smooth((abs(z - channel_axis(x)) - CHANNEL_HALF) / width))
             heights.append(h)
+    if regrade:
+        grade_channel_banks(heights)
+        drain_isolated_channel_pockets(heights)
     return heights
 
 
@@ -333,7 +400,8 @@ def metrics(a, s, water, seed=SEED):
              and not in_hole(*to_xz(k % N, k // N))]
     fs = sorted(v for _, v in first)
     seam, interior = seam_stats(a)
-    lone = sum(1 for k in range(N * N) if not water[k] and a[k] < surface(X0 + STEP * (k % N)))
+    lone = sum(1 for k in range(N * N) if not water[k]
+               and not in_hole(*to_xz(k % N, k // N)) and a[k] < surface(X0 + STEP * (k % N)))
     return {
         "seed": seed, "pillow": PIL_VERSION, "grid": [N, N], "step_m": STEP,
         "extent_x": [X0, X1], "extent_z": [Z0, Z1], "sectors": 16, "hole_half_m": HOLE,

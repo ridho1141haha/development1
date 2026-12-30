@@ -12,6 +12,8 @@ PREVIEW = ROOT / "unity/Raveldis/Assets/Editor/P2B/TerrainPreview.cs"
 A = t.generate(t.SEED)
 RIVER = t.river_mask(A)
 WATER = t.all_water(A)
+BASELINE = t.generate(t.SEED, regrade=False)
+BASELINE_WATER = t.all_water(BASELINE)
 
 
 def at(x, z):
@@ -107,7 +109,19 @@ class Water(unittest.TestCase):
                     x, z = t.to_xz(k % t.N, k // t.N)
                     self.assertLess(abs(z - t.channel_axis(x)), 45)
                     self.assertFalse(RIVER[k])
+        def disconnected(heights):
+            return {k for k, h in enumerate(heights)
+                    if not WATER[k] and not t.in_hole(*t.to_xz(k % t.N, k // t.N))
+                    and h < t.surface(t.X0 + t.STEP * (k % t.N))}
+        before, after = disconnected(BASELINE), disconnected(A)
+        self.assertEqual((len(before), len(after)), (709, 628))
+        self.assertTrue(after < before)
+        self.assertTrue(all(A[k] == BASELINE[k] for k in after))
         self.assertLess(t.channel_bed(t.CHANNEL_X[1]), t.channel_bed(t.CHANNEL_X[0]))
+        self.assertEqual(WATER, BASELINE_WATER)
+        for k, wet in enumerate(WATER):
+            if wet:
+                self.assertEqual(A[k], BASELINE[k], k)
         self.assertAlmostEqual(t.channel_bed(0) + t.CHANNEL_DEPTH, -0.18, places=6)  # P1 RiverSurfaceY
 
 
@@ -135,6 +149,9 @@ class ProtectedCore(unittest.TestCase):
         self.assertIn("x >= -Hole && x < Hole && z >= -Hole && z < Hole", src)
 
     def test_hole_ring_is_flush_and_dry(self):
+        for k, (before, after) in enumerate(zip(BASELINE, A)):
+            if before != after:
+                self.assertFalse(t.protected_sample(*t.to_xz(k % t.N, k // t.N)))
         ring = {(x, z) for s in range(-t.HOLE, t.HOLE + 1, t.STEP) for e in (-t.HOLE, t.HOLE)
                 for x, z in ((s, e), (e, s))}
         for x, z in ring:
@@ -150,6 +167,13 @@ class Routes(unittest.TestCase):
     STATS = {n: t.route_stats(t.route_profile(A, p, WATER)) for n, p in t.ROUTES.items()}
 
     def test_routes_are_walkable(self):
+        slope = t.slopes(A)
+        approach_slopes = (slope[(z - t.Z0) // t.STEP * t.N + (x - t.X0) // t.STEP]
+                           for z in range(-250, 251, t.STEP) for x in range(-250, 251, t.STEP)
+                           if not t.in_hole(x, z))
+        self.assertLess(max(approach_slopes), 36)
+        baseline_kapur = t.route_stats(t.route_profile(BASELINE, t.ROUTES["Kapur"]))
+        self.assertLess(self.STATS["Kapur"]["max_grade_deg"], baseline_kapur["max_grade_deg"])
         for name, s in self.STATS.items():
             self.assertLess(s["max_grade_deg"], 5 if name == "Gerbang" else 25, (name, s))
             self.assertEqual(s["water_crossings"], 0, (name, s))
