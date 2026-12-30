@@ -23,9 +23,14 @@ namespace Raveldis.P2B.Editor
         {
             string path = EditorUtility.OpenFilePanel("P2B heightfield", "", "bin");
             if (string.IsNullOrEmpty(path)) return;
-            var h = Load(path);
+            var root = BuildPreview(Load(path), NewSceneMode.Additive);
+            Selection.activeGameObject = root;
+            SceneView.lastActiveSceneView?.FrameSelected();
+        }
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        static GameObject BuildPreview(float[] h, NewSceneMode mode)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, mode);
             var root = new GameObject("P2B transient preview");
             SceneManager.MoveGameObjectToScene(root, scene);
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -41,8 +46,62 @@ namespace Raveldis.P2B.Editor
                 tile.AddComponent<MeshRenderer>().sharedMaterial = mat;
                 tile.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
-            Selection.activeGameObject = root;
-            SceneView.lastActiveSceneView?.FrameSelected();
+            return root;
+        }
+
+        // Use a graphics-enabled batch editor for the terrain-only player view.
+        static void CapturePlayerView()
+        {
+            var args = Environment.GetCommandLineArgs();
+            string terrain = ReadArgument(args, "-p2bTerrain");
+            string output = ReadArgument(args, "-p2bImage");
+            if (!Application.isBatchMode) throw new InvalidOperationException("Capture requires batch mode");
+            var h = Load(terrain);
+            var root = BuildPreview(h, NewSceneMode.Single);
+
+            var light = new GameObject("Preview sun").AddComponent<Light>();
+            light.transform.SetParent(root.transform, false);
+            light.type = LightType.Directional;
+            light.intensity = 1.4f;
+            light.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+
+            var camera = new GameObject("Player eye").AddComponent<Camera>();
+            camera.transform.SetParent(root.transform, false);
+            const int x = -36, z = -26;
+            float ground = h[(z - Z0) / Step * N + (x - X0) / Step];
+            camera.transform.SetPositionAndRotation(new Vector3(x, ground + 1.65f, z),
+                Quaternion.Euler(3f, -65f, 0f));
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(.66f, .78f, .88f);
+            camera.farClipPlane = 1800f;
+
+            const int width = 1600, height = 900;
+            var target = RenderTexture.GetTemporary(width, height, 24);
+            var previous = RenderTexture.active;
+            var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                File.WriteAllBytes(output, image.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.DestroyImmediate(image);
+            }
+        }
+
+        static string ReadArgument(string[] args, string name)
+        {
+            int index = Array.IndexOf(args, name);
+            if (index < 0 || index + 1 >= args.Length)
+                throw new InvalidOperationException($"Missing {name} PATH");
+            return args[index + 1];
         }
 
         /// <summary>
